@@ -1,0 +1,16 @@
+{
+  "name": "finlog",
+  "version": "1.0.0",
+  "description": "Personal Expense & Asset Accumulation Web App (Finlog)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "deploy": "powershell -ExecutionPolicy Bypass -File ./deploy-cloud.ps1 -Action deploy",
+    "cloud:pull": "powershell -ExecutionPolicy Bypass -File ./deploy-cloud.ps1 -Action pull",
+    "cloud:push": "powershell -ExecutionPolicy Bypass -File ./deploy-cloud.ps1 -Action push"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

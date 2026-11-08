@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinLog — 스마트 가계부</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- LANDING QUIZ GATE -->
+  <section id="landingGate" class="landing-gate">
+    <div class="landing-bg-glow"></div>
+    <div id="landingCard" class="landing-card">
+      <div class="landing-brand-pill">
+        <svg class="svg-icon sm" viewBox="0 0 28 28" fill="none">
+          <path d="M7 20V8H15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M7 13.5H12.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M14.5 11.5V20H21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+          <circle cx="19.5" cy="8" r="1.9" fill="#10b981"/>
+        </svg>
+        <span>FinLog Secret</span>
+      </div>
+
+      <!-- Animated Character / Emoticon Stage -->
+      <div id="quizEmojiStage" class="quiz-emoji-stage">
+        <div class="stuckyi-pair">
+          <span class="plant-pot pot-left" id="potLeftEmoji">🪴</span>
+          <span class="plant-pot pot-right" id="potRightEmoji">🌵</span>
+        </div>
+        <div id="quizStatusBubble" class="quiz-status-bubble">암호를 대라닝겐 👀</div>
+      </div>
+
+      <!-- STEP 1: Quiz Password -->
+      <div id="quizStepView">
+        <h1 class="landing-quiz-title">Q. 우리 스투키 이름은?</h1>
+
+        <form id="quizGateForm" class="quiz-gate-form" autocomplete="off">
+          <div class="quiz-input-wrap">
+            <input
+              type="text"
+              id="quizAnswerInput"
+              placeholder="스투키 이름을 입력하세요"
+              autocomplete="off"
+              required
+            />
+            <button type="submit" id="quizSubmitBtn" class="btn btn-primary quiz-submit-btn" aria-label="입장하기">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </form>
+
+        <!-- Witty Wrong / Right Reaction Box -->
+        <div id="quizReactionBox" class="quiz-reaction-box hidden" aria-live="polite">
+          <div id="quizReactionTitle" class="quiz-reaction-title">너는 누구냐!!!</div>
+          <div id="quizReactionSub" class="quiz-reaction-sub">삐빅— 침입자 감지! 🤨🚨</div>
+        </div>
+      </div>
+
+      <!-- STEP 2: User Profile Selection (우담 / 희환 / 공동) -->
+      <div id="userSelectStepView" class="user-select-step hidden">
+        <h1 class="landing-quiz-title">누구의 가계부를 열까요?</h1>
+        <p class="user-select-sub">카테고리는 함께 공유되고, 지출·자산 데이터는 각 가계부별로 분리 저장됩니다.</p>
+
+        <div class="user-select-grid">
+          <button type="button" class="user-profile-card woodam" onclick="selectFinlogUser('woodam')">
+            <div class="user-profile-avatar woodam">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a5 5 0 0 1 5 5c0 2.76-2.24 5-5 5s-5-2.24-5-5a5 5 0 0 1 5-5Z"/>
+                <path d="M4 20c0-3.87 3.58-7 8-7s8 3.13 8 7"/>
+              </svg>
+            </div>
+            <div class="user-profile-info">
+              <strong class="user-profile-name">우담</strong>
+              <span class="user-profile-meta" id="userMeta-woodam">우담의 개인 가계부</span>
+            </div>
+            <span class="user-profile-arrow">→</span>
+          </button>
+
+          <button type="button" class="user-profile-card heehwan" onclick="selectFinlogUser('heehwan')">
+            <div class="user-profile-avatar heehwan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a5 5 0 0 1 5 5c0 2.76-2.24 5-5 5s-5-2.24-5-5a5 5 0 0 1 5-5Z"/>
+                <path d="M4 20c0-3.87 3.58-7 8-7s8 3.13 8 7"/>
+              </svg>
+            </div>
+            <div class="user-profile-info">
+              <strong class="user-profile-name">희환</strong>
+              <span class="user-profile-meta" id="userMeta-heehwan">희환의 개인 가계부</span>
+            </div>
+            <span class="user-profile-arrow">→</span>
+          </button>
+
+          <button type="button" class="user-profile-card shared" onclick="selectFinlogUser('shared')">
+            <div class="user-profile-avatar shared">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <div class="user-profile-info">
+              <strong class="user-profile-name">공동</strong>
+              <span class="user-profile-meta" id="userMeta-shared">데이트 · 함께 쓴 지출 가계부</span>
+            </div>
+            <span class="user-profile-arrow">→</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="appShell" class="app-shell hidden">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="brand-area">
+        <div class="brand-logo" aria-hidden="true" title="FinLog">
+          <svg viewBox="0 0 32 32" fill="none" width="26" height="26">
+            <!-- F: Left Ledger / Chart Stem -->
+            <path d="M8.5 22.5V9.5H17.5" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M8.5 15.5H14.5" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round"/>
+            <!-- L: Right Nested Ledger / Rising Axis -->
+            <path d="M16.5 13.5V22.5H23.5" stroke="#c7d2fe" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- i / Growth Accent Dot -->
+            <circle cx="22" cy="9.5" r="2.2" fill="#34d399"/>
+          </svg>
+        </div>
+        <span class="brand-title">Fin<span class="brand-title-log">Log</span></span>
+        <div class="header-user-switcher-wrap" id="headerUserSwitcherWrap">
+          <button type="button" id="headerUserSwitchBtn" class="header-user-pill heehwan" title="클릭하여 가계부 빠른 전환 (우담 / 희환 / 공동)" aria-expanded="false">
+            <span class="user-dot"></span>
+            <span id="headerUserNameLabel">희환</span>
+            <svg class="svg-icon xs user-pill-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <!-- Quick In-Place Profile Switcher Popover -->
+          <div id="headerUserPopover" class="finlog-user-popover hidden" role="menu" aria-label="가계부 빠른 전환">
+            <div class="user-popover-head">
+              <span>가계부 전환</span>
+              <button type="button" id="openFullProfileScreenBtn" class="text-link-btn">전체 화면 ↗</button>
+            </div>
+            <div id="headerUserPopoverList" class="user-popover-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Finlog Theme Month Selector -->
+      <div class="month-selector-bar" id="monthSelectorBar">
+        <button type="button" id="prevMonthBtn" class="icon-btn" title="이전 달" aria-label="이전 달">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+
+        <div class="custom-month-picker-wrap">
+          <button type="button" id="monthPickerTrigger" class="month-trigger-btn">
+            <svg class="svg-icon sm text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <rect x="3" y="4" width="18" height="17" rx="3"/>
+              <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/>
+            </svg>
+            <span class="month-label" id="selectedMonthLabel">2026년 10월</span>
+            <svg class="svg-icon xs text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <!-- Custom Month Picker Popover -->
+          <div id="monthPickerPopover" class="finlog-popover month-popover hidden">
+            <div class="popover-year-bar">
+              <button type="button" id="pickerPrevYearBtn" class="icon-btn" aria-label="이전 연도">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <strong id="pickerYearLabel" class="popover-year-title">2026년</strong>
+              <button type="button" id="pickerNextYearBtn" class="icon-btn" aria-label="다음 연도">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                  <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+            <div id="pickerMonthGrid" class="month-grid-12"></div>
+            <div class="popover-footer">
+              <button type="button" id="popoverThisMonthBtn" class="btn btn-primary btn-sm btn-block">이번 달</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" id="nextMonthBtn" class="icon-btn" title="다음 달" aria-label="다음 달">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" id="currentMonthBtn" class="btn btn-ghost btn-sm">오늘</button>
+      </div>
+
+      <!-- Top Right Settings Trigger -->
+      <div class="header-actions">
+        <button type="button" id="openDataModalBtn" class="action-pill-btn" title="설정 메뉴 열기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>설정</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Primary Main Navigation Menu (지출 내역 / 월간 결산 / 자산 현황) -->
+    <nav class="main-tabs main-gnb-bar" role="tablist" aria-label="메인 메뉴">
+      <button type="button" class="tab-btn active" data-tab="tab-expenses" data-accent="indigo">
+        <span class="main-tab-icon-wrap">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <rect x="3" y="4" width="18" height="16" rx="3"/>
+            <path d="M3 10h18M8 15h4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="main-tab-label">지출 내역</span>
+        <span class="main-tab-meta-pill" id="navTabExpenseBadge">0건</span>
+      </button>
+
+      <button type="button" class="tab-btn" data-tab="tab-analytics" data-accent="violet">
+        <span class="main-tab-icon-wrap">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="main-tab-label">월간 결산</span>
+        <span class="main-tab-meta-pill" id="navTabReportBadge">리포트</span>
+      </button>
+
+      <button type="button" class="tab-btn" data-tab="tab-assets" data-accent="emerald">
+        <span class="main-tab-icon-wrap">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="main-tab-label">자산 현황</span>
+        <span class="main-tab-meta-pill" id="navTabAssetBadge">0계좌</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: 지출 내역 -->
+    <main id="tab-expenses" class="tab-panel active">
+      <!-- MAIN HERO: 핵심 지표 + 전월 대비 + 도넛 차트 + 목표 트래킹 -->
+      <div class="card expense-donut-hero-card">
+        <div class="donut-hero-header">
+          <div class="donut-hero-title-group">
+            <div class="donut-hero-icon-badge">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21.21 15.89A10 10 0 1 1 8 2.83" stroke-linecap="round"/>
+                <path d="M22 12A10 10 0 0 0 12 2v10z" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="donut-hero-heading-row">
+              <h2 class="card-title"><span class="month-text-inline">2026년 10월</span> 지출 요약</h2>
+              <span class="count-pill" id="donutHeroSummaryBadge">0건 · 0원</span>
+            </div>
+          </div>
+
+          <div class="donut-hero-controls">
+            <div class="segmented-control" role="group" aria-label="도넛 차트 범위">
+              <button type="button" class="seg-btn active" data-scope="all">전체</button>
+              <button type="button" class="seg-btn" data-scope="consume">소비만</button>
+            </div>
+            <div class="slide-view-switcher" role="group" aria-label="도넛 뷰 전환">
+              <button type="button" id="expDonutMainModeBtn" class="slide-pill-btn active">분류별</button>
+              <button type="button" id="expDonutSubModeBtn" class="slide-pill-btn">상세분류</button>
+            </div>
+            <button type="button" id="openBudgetModalBtn" class="btn btn-outline btn-sm">
+              <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="12" cy="12" r="9"/>
+                <circle cx="12" cy="12" r="5"/>
+                <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+              </svg>
+              <span>목표 설정</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 한눈에 보는 당월 소비 요약 (1. 전월 대비 변화 · 2. 목표 대비 진행률) -->
+        <section class="summary-glance-grid" id="expenseSummaryGlanceGrid">
+          <!-- 1. 전월 대비 당월 소비 변화 -->
+          <div class="summary-glance-card" id="glanceMomCard">
+            <div class="glance-card-head">
+              <span class="glance-card-title" id="glanceMomTitle">전월 대비 소비</span>
+              <span class="glance-status-pill" id="glanceMomBadge">-</span>
+            </div>
+            <div class="glance-value-row">
+              <strong class="glance-main-val" id="glanceMomCurrVal">0원</strong>
+              <span class="glance-vs-text" id="glanceMomPrevTxt">전월 0원</span>
+            </div>
+            <div class="glance-sub-row" id="glanceMomSubTxt">-</div>
+          </div>
+
+          <!-- 2. 목표 대비 당월 소비 진행률 -->
+          <div class="summary-glance-card" id="glanceTargetCard" onclick="openBudgetModal()" title="클릭하여 월별 목표 지출 설정">
+            <div class="glance-card-head">
+              <span class="glance-card-title" id="glanceTargetTitle">목표 대비 진행률</span>
+              <span class="glance-status-pill" id="glanceTargetBadge">목표 미설정</span>
+            </div>
+            <div class="glance-value-row">
+              <strong class="glance-main-val" id="glanceTargetCurrVal">0원</strong>
+              <span class="glance-vs-text" id="glanceTargetTotalTxt">/ 목표 0원</span>
+            </div>
+            <div class="glance-target-bar hidden" id="glanceTargetBar">
+              <div class="glance-target-fill" id="glanceTargetFill" style="width: 0%"></div>
+            </div>
+            <div class="glance-sub-row" id="glanceTargetSubTxt">클릭하여 카테고리별 월 목표를 설정하세요</div>
+          </div>
+        </section>
+
+        <!-- 할부 진행 및 다음 달 예정 할부 요약 배너 (할부 내역 존재 시 자동 노출) -->
+        <div id="installmentOverviewBanner" class="installment-overview-banner hidden"></div>
+
+        <hr class="hero-section-divider" />
+
+        <!-- View 1: 3. 카테고리별 통합 현황 (도넛 차트 + 카테고리별 당월·전월비·목표 대비) -->
+        <div id="expMainDonutPane" class="exp-donut-main-pane">
+          <div class="exp-donut-hero-split">
+            <div class="exp-donut-canvas-stage" id="cat1DonutClickArea">
+              <canvas id="cat1PieChart"></canvas>
+              <div class="donut-center-overlay" id="cat1DonutCenterOverlay">
+                <span class="donut-center-label" id="cat1DonutCenterLabel">전체 지출</span>
+                <strong class="donut-center-value" id="cat1DonutCenterValue">0원</strong>
+                <span class="donut-center-count" id="cat1DonutCenterCount">0건</span>
+              </div>
+            </div>
+            <div class="cat-breakdown-wrap">
+              <div class="cat-breakdown-head">
+                <span class="cat-breakdown-head-title">카테고리별 현황 (당월 · 전월비 · 목표 달성)</span>
+                <span class="cat-breakdown-head-hint">클릭 시 내역 필터</span>
+              </div>
+              <div class="cat-breakdown-grid" id="cat1BreakdownList"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- View 2: 카테고리별 상세분류 도넛 그리드 -->
+        <div id="expSubDonutPane" class="exp-donut-sub-pane hidden">
+          <div id="perCategorySubChartsGrid" class="per-category-pie-grid"></div>
+        </div>
+      </div>
+
+      <!-- SUB SECTION: 상세 지출 내역 리스트 -->
+      <div class="card list-card mt-20">
+        <!-- Top Action & Search Bar -->
+        <div class="expense-top-bar">
+          <div class="expense-title-group">
+            <h2 class="card-title"><span class="month-text-inline">2026년 10월</span> 상세 지출 내역</h2>
+            <span class="count-pill" id="expenseListSummaryText">0건 · 0원</span>
+          </div>
+
+          <div class="filter-bar">
+            <div class="slide-view-switcher exp-sort-switcher" id="expenseSortBar" role="group" aria-label="지출 내역 정렬 및 보기">
+              <button type="button" class="slide-pill-btn exp-sort-btn active" data-exp-sort="date-group">일자별</button>
+              <button type="button" class="slide-pill-btn exp-sort-btn" data-exp-sort="latest">최신순</button>
+              <button type="button" class="slide-pill-btn exp-sort-btn" data-exp-sort="amount-desc">고액순</button>
+            </div>
+            <div class="search-input-wrap">
+              <svg class="svg-icon sm text-muted search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="7"/>
+                <path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+              </svg>
+              <input type="search" id="searchExpenseInput" placeholder="내역·장소·메모 검색..." />
+            </div>
+            <select id="filterCategory1" class="hidden" aria-label="분류 필터">
+              <option value="ALL">전체 분류</option>
+            </select>
+            <select id="filterCategory2" aria-label="상세분류 필터">
+              <option value="ALL">전체 상세분류</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Visual Category Icon Filter Strip -->
+        <div id="categoryIconFilterBar" class="cat-icon-filter-bar"></div>
+
+        <!-- Active Filter Summary & Quick Reset Bar -->
+        <div id="activeFilterNoticeBar" class="active-filter-notice hidden"></div>
+
+        <!-- Sleek '+' Add Box -->
+        <button type="button" id="openAddExpenseBoxBtn" class="add-expense-plus-box">
+          <span class="plus-box-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="18" height="18">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>지출 추가</span>
+        </button>
+
+        <!-- Icon-First Expense List -->
+        <div id="expenseTableBody" class="expense-feed-list"></div>
+      </div>
+    </main>
+
+    <!-- TAB 2: 월간 결산 -->
+    <main id="tab-analytics" class="tab-panel">
+      <!-- STATE A: 해당 월이 끝나기 전 — '리포트 생성 중' 화면 (콤팩트) -->
+      <div id="analyticsGeneratingState" class="card report-generating-card hidden">
+        <div class="report-gen-badge">
+          <span class="report-gen-pulse-dot"></span>
+          <span id="reportGenStatusBadgeText">결산 집계 중</span>
+        </div>
+        <div class="report-gen-icon-circle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="M8 13h4"/>
+            <path d="M8 17h8"/>
+          </svg>
+        </div>
+        <h2 class="report-gen-title" id="reportGenTitle">2026년 10월 결산 집계 중</h2>
+
+        <div class="report-gen-progress-box" id="reportGenProgressBox">
+          <div class="report-gen-progress-top">
+            <span id="reportGenProgressLabel">10월 진행률</span>
+            <strong id="reportGenProgressDday">발행 D-4</strong>
+          </div>
+          <div class="report-gen-progress-track">
+            <div class="report-gen-progress-fill" id="reportGenProgressFill" style="width: 85%;"></div>
+          </div>
+          <div class="report-gen-progress-foot" id="reportGenReleaseDateText">
+            발행 예정: 2026.11.01 00:00
+          </div>
+        </div>
+
+        <div class="report-gen-actions">
+          <button type="button" id="goPrevClosedMonthReportBtn" class="btn btn-outline btn-sm">
+            ← 지난달 결산 보기
+          </button>
+          <button type="button" id="previewCurrMonthReportBtn" class="btn btn-primary btn-sm">
+            실시간 중간 결산 미리보기 →
+          </button>
+        </div>
+      </div>
+
+      <!-- STATE B: 해당 월 종료 후 (또는 중간 결산 미리보기) — 자동 생성된 월간 결산 리포트 -->
+      <div id="analyticsCompletedReport">
+        <div class="analytics-toolbar card">
+          <div class="expense-title-group">
+            <h2 class="section-heading"><span class="month-text-inline">2026년 9월</span> 월간 결산</h2>
+            <span id="reportCompleteStatusPill" class="report-complete-pill">결산 완료</span>
+            <span class="vs-pill">기준: <span id="prevMonthTextInline">2026년 8월</span></span>
+            <button type="button" id="exitReportPreviewBtn" class="btn btn-ghost btn-xs hidden">집계 화면으로</button>
+          </div>
+          <div class="segmented-control" role="group" aria-label="결산 리포트 범위">
+            <button type="button" class="seg-btn active" data-scope="all">전체</button>
+            <button type="button" class="seg-btn" data-scope="consume">소비만</button>
+          </div>
+        </div>
+
+        <!-- 4대 기간 비교 요약 카드 보드 -->
+        <div class="card">
+          <div class="card-header list-header-wrap" style="margin-bottom: 12px;">
+            <div class="section-mini-head" style="margin-bottom: 0;">
+              <svg class="svg-icon sm text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <rect x="3" y="4" width="18" height="17" rx="3"/>
+                <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/>
+              </svg>
+              <h3 class="card-title">기간별 비교 요약</h3>
+            </div>
+          </div>
+
+          <div id="periodSummary4Grid" class="period-summary-4-grid"></div>
+        </div>
+
+        <!-- 상세 비교 기준 선택 탭 + 핵심 지표 + 누적 흐름 브릿지 + 카테고리별 증감 보드 -->
+        <div class="card mt-20">
+          <div class="report-period-header">
+            <div class="section-mini-head" style="margin-bottom: 0;">
+              <svg class="svg-icon sm text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round"/>
+              </svg>
+              <h3 class="card-title" id="activePeriodReportTitle">전월 비교</h3>
+            </div>
+
+            <div class="report-period-tabs" id="reportPeriodTabBar" role="tablist">
+              <button type="button" class="report-period-tab active" data-period="mom">전월</button>
+              <button type="button" class="report-period-tab" data-period="qoq">전 분기</button>
+              <button type="button" class="report-period-tab" data-period="hoh">전 반기</button>
+              <button type="button" class="report-period-tab" data-period="yoy">전 년도</button>
+            </div>
+          </div>
+
+          <!-- 4대 지표 비교 (총 지출, 순수 소비, 월간 저축, 일평균 소비) -->
+          <div class="comparison-overview-grid mt-14" id="comparisonOverviewGrid"></div>
+
+          <!-- 누적 막대 & 카테고리 증감 흐름 브릿지 -->
+          <div class="report-bridge-wrap mt-20">
+            <div class="section-mini-head" style="margin-bottom: 10px;">
+              <h4 style="font-size: 14px; font-weight: 700; color: #334155;" id="bridgeSectionSubTitle">구간별 구성 비중 비교</h4>
+            </div>
+            <div id="stackedBridgeContainer" class="stacked-bridge-container"></div>
+          </div>
+
+          <!-- 카테고리별 양방향 막대 증감 보드 -->
+          <div class="report-mom-section mt-20">
+            <div class="card-header list-header-wrap" style="margin-bottom: 12px;">
+              <div class="section-mini-head" style="margin-bottom: 0;">
+                <h4 style="font-size: 14px; font-weight: 700; color: #334155;" id="catCompareSectionSubTitle">분류별 증감 비교</h4>
+              </div>
+              <div class="slide-view-switcher" role="group" aria-label="비교 정렬">
+                <button type="button" class="slide-pill-btn comp-sort-btn active" data-sort="curr">당월순</button>
+                <button type="button" class="slide-pill-btn comp-sort-btn" data-sort="diff">증감순</button>
+              </div>
+            </div>
+
+            <div class="mom-visual-legend">
+              <div class="mom-legend-left">
+                <span class="mom-legend-chip curr"><i class="dot"></i>당월</span>
+                <span class="mom-legend-chip prev"><i class="dot"></i><span id="momLegendBaselineText">전월</span></span>
+              </div>
+            </div>
+
+            <div id="compareVisualBoard" class="mom-visual-board"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: 자산 현황 -->
+    <main id="tab-assets" class="tab-panel">
+      <!-- Sleek Asset Hero -->
+      <div class="asset-hero-card card">
+        <div class="asset-hero-top-row">
+          <div class="asset-hero-left">
+            <div class="hero-vault-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="16" rx="3"/>
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 8v8M8 12h8" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <span class="hero-mini-label">총 저축 자산</span>
+              <h2 class="asset-hero-title"><span id="assetHeroTotal" class="text-indigo">0원</span></h2>
+            </div>
+          </div>
+
+          <div class="asset-hero-stats">
+            <div class="stat-chip indigo">
+              <span>시작 전 보유액</span>
+              <strong id="assetHeroInitialSum">0원</strong>
+            </div>
+            <div class="stat-chip emerald">
+              <span>이달 저축</span>
+              <strong id="assetHeroMonthSaving">0원</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stacked Share Bar across all accounts -->
+        <div class="total-share-bar-section">
+          <div id="heroAccountShareBar" class="hero-share-bar"></div>
+          <div id="heroAccountShareLegend" class="hero-share-legend"></div>
+        </div>
+      </div>
+
+      <!-- Account Cards Grid -->
+      <div class="card mt-20">
+        <div class="card-header list-header-wrap" style="margin-bottom: 14px;">
+          <div class="section-mini-head" style="margin-bottom: 0;">
+            <svg class="svg-icon sm text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h3 class="card-title">저축 계좌</h3>
+          </div>
+          <button type="button" id="toggleAssetFormBtn" class="btn btn-primary btn-sm">
+            <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+              <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+            </svg>
+            <span>계좌 추가</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Account Form -->
+        <form id="assetForm" class="asset-inline-form hidden">
+          <div class="modal-header" style="margin-bottom: 10px;">
+            <h4 id="assetFormTitle" style="font-size: 14px; font-weight: 700;">저축 계좌 등록</h4>
+            <button type="button" id="assetCancelEditBtn" class="icon-btn" title="닫기">✕</button>
+          </div>
+          <input type="hidden" id="assetId" value="" />
+          <div class="form-row-5 asset-form-grid">
+            <div class="form-group">
+              <label for="assetName">계좌명 <span class="req">*</span></label>
+              <input type="text" id="assetName" placeholder="예: 청년 도약 정기적금" required />
+            </div>
+            <div class="form-group">
+              <label for="assetType">유형</label>
+              <select id="assetType">
+                <option value="예금/비상금">예금/비상금</option>
+                <option value="정기적금">정기적금</option>
+                <option value="자유적금">자유적금</option>
+                <option value="주택청약">주택청약</option>
+                <option value="주식/ETF">주식/ETF</option>
+                <option value="연금저축">연금저축</option>
+                <option value="기타자산">기타자산</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="assetInitialAmount">시작 전 보유액 (원)</label>
+              <input type="text" inputmode="numeric" id="assetInitialAmount" placeholder="0" value="0" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="assetTargetAmount">목표 금액 (원, 선택)</label>
+              <input type="text" inputmode="numeric" id="assetTargetAmount" placeholder="미설정 (예: 10,000,000)" autocomplete="off" />
+            </div>
+            <div class="form-group">
+              <label for="assetMemo">메모</label>
+              <input type="text" id="assetMemo" placeholder="만기일 등" />
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; margin-top: 10px;">
+            <button type="submit" id="assetSubmitBtn" class="btn btn-primary btn-sm">저장</button>
+          </div>
+        </form>
+
+        <div class="account-accumulation-grid" id="assetCardsList"></div>
+      </div>
+
+      <div class="analytics-grid-2 mt-20">
+        <!-- Left: Account Share Doughnut & Monthly Growth -->
+        <div class="card">
+          <div class="section-mini-head">
+            <svg class="svg-icon sm text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+              <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+            </svg>
+            <h3 class="card-title">계좌별 비중 & 월별 추이</h3>
+          </div>
+          <div class="chart-split">
+            <div class="chart-canvas-wrap" style="height: 200px;">
+              <canvas id="accountSharePieChart"></canvas>
+            </div>
+            <div class="cat-breakdown-list" id="accountShareBreakdownList"></div>
+          </div>
+
+          <hr class="divider" style="margin: 18px 0;" />
+
+          <div class="bar-chart-wrap" style="height: 195px;">
+            <canvas id="assetGrowthChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Right: Account-filtered Savings Records -->
+        <div class="card">
+          <div class="section-mini-head">
+            <svg class="svg-icon sm text-emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" stroke-linecap="round"/>
+            </svg>
+            <h3 class="card-title" id="savingTableHeading">저축 적립 내역</h3>
+          </div>
+
+          <div class="account-filter-pills" id="accountFilterPills"></div>
+          <div id="selectedAccountSummaryBanner" class="selected-account-banner"></div>
+
+          <div class="table-responsive" style="max-height: 380px;">
+            <table class="data-table compact-table">
+              <thead>
+                <tr>
+                  <th>일시</th>
+                  <th>내역</th>
+                  <th>계좌</th>
+                  <th class="text-right">금액</th>
+                </tr>
+              </thead>
+              <tbody id="savingRecordsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Floating Quick Expense Action Button -->
+    <button type="button" id="fabAddExpenseBtn" class="fab-add-expense-btn" title="빠른 지출 기록 (단축키: N)" aria-label="빠른 지출 기록">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="20" height="20">
+        <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+      </svg>
+      <span class="fab-label">지출 기록</span>
+    </button>
+  </div>
+
+  <!-- POPUP MODAL: 분류 및 상세분류 관리 -->
+  <div id="categoryManageModal" class="modal-backdrop hidden">
+    <div class="modal-box modal-box-xl">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="2"/>
+            <rect x="14" y="3" width="7" height="7" rx="2"/>
+            <rect x="3" y="14" width="7" height="7" rx="2"/>
+            <path d="M14 17.5h7M17.5 14v7" stroke-linecap="round"/>
+          </svg>
+          <h3 style="font-size: 18px; font-weight: 700;">분류 관리</h3>
+        </div>
+        <button type="button" id="closeCategoryManagerBtn" class="icon-btn" title="닫기">✕</button>
+      </div>
+
+      <form id="addGroupForm" class="category-add-banner">
+        <div class="form-group">
+          <label>아이콘·색상</label>
+          <button type="button" id="newGroupStyleBtn" class="new-cat-style-btn" title="아이콘 및 색상 선택">
+            <span id="newGroupPreviewAvatar" class="cat-svg-avatar sm"></span>
+            <span class="style-btn-label">선택 ▾</span>
+          </button>
+        </div>
+        <div class="form-group">
+          <label for="newGroupNameInput">새 분류 <span class="req">*</span></label>
+          <input type="text" id="newGroupNameInput" placeholder="예: 반려동물" required />
+        </div>
+        <div class="form-group">
+          <label for="newGroupFirstSubInput">첫 상세분류 <span class="req">*</span></label>
+          <input type="text" id="newGroupFirstSubInput" placeholder="예: 사료/간식" required />
+        </div>
+        <button type="submit" class="btn btn-primary">＋ 추가</button>
+      </form>
+
+      <div id="categoryManagerGrid" class="category-manager-grid"></div>
+    </div>
+  </div>
+
+  <!-- POPUP MODAL: 분류 수정 (이름 + 아이콘 + 색상 지정) -->
+  <div id="categoryEditModal" class="modal-backdrop hidden" style="z-index: 1100;">
+    <div class="modal-box modal-box-lg">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <h3 id="catEditModalTitle" style="font-size: 18px; font-weight: 700;">분류 꾸미기</h3>
+        </div>
+        <button type="button" id="closeCatEditModalBtn" class="icon-btn" title="닫기">✕</button>
+      </div>
+
+      <form id="categoryEditForm" class="stack-form">
+        <input type="hidden" id="catEditMode" value="edit" />
+        <input type="hidden" id="catEditOldName" value="" />
+
+        <!-- Live Preview Banner -->
+        <div class="cat-edit-preview-bar">
+          <div id="catEditLiveAvatar" class="cat-svg-avatar"></div>
+          <div class="cat-edit-preview-info">
+            <span class="preview-micro-label">미리보기</span>
+            <strong id="catEditLiveName" class="preview-cat-name">식비</strong>
+          </div>
+          <span id="catEditLiveChip" class="cat-edit-sample-chip"></span>
+        </div>
+
+        <div class="form-group" id="catEditNameGroup">
+          <label for="catEditNameInput">분류명 <span class="req">*</span></label>
+          <input type="text" id="catEditNameInput" placeholder="분류 이름 입력" required />
+        </div>
+
+        <!-- Color Palette Selection -->
+        <div class="form-group">
+          <div class="label-with-action">
+            <label>테마 색상</label>
+            <label class="custom-color-picker-label" title="직접 색상 고르기">
+              <span>직접 선택</span>
+              <input type="color" id="catEditCustomColorInput" value="#4f46e5" />
+            </label>
+          </div>
+          <div id="catEditColorGrid" class="cat-color-swatch-grid"></div>
+        </div>
+
+        <!-- Icon Library Selection -->
+        <div class="form-group">
+          <label>가계부 아이콘 선택</label>
+          <div id="catEditIconGrid" class="cat-icon-picker-grid"></div>
+        </div>
+
+        <div class="form-actions" style="justify-content: flex-end; margin-top: 6px;">
+          <button type="button" id="cancelCatEditModalBtn" class="btn btn-outline">취소</button>
+          <button type="submit" id="saveCatEditModalBtn" class="btn btn-primary">적용하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP MODAL: 새 지출 기록 / 지출 수정 -->
+  <div id="expenseModal" class="modal-backdrop hidden">
+    <div class="modal-box modal-box-lg">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+          </svg>
+          <h3 id="expenseFormTitle" style="font-size: 18px; font-weight: 700;">지출 기록</h3>
+        </div>
+        <button type="button" id="closeExpenseModalBtn" class="icon-btn" title="닫기">✕</button>
+      </div>
+
+      <form id="expenseForm" class="stack-form">
+        <input type="hidden" id="expenseId" value="" />
+
+        <!-- 할부 수정 시 회차 및 일괄 반영 안내 배너 -->
+        <div id="expEditInstallmentNotice" class="inst-edit-notice-banner hidden"></div>
+
+        <div class="form-group exp-title-autocomplete-wrap" id="expTitleAutocompleteWrap">
+          <label for="expTitle">지출 명 <span class="req">*</span></label>
+          <input type="text" id="expTitle" placeholder="예: 스타벅스, 점심 식사, 청년적금" autocomplete="off" required />
+          <div id="expTitleSuggestMenu" class="exp-title-suggest-menu hidden" role="listbox" aria-label="이전 지출 명 추천"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="expCategory1">분류 <span class="req">*</span></label>
+            <select id="expCategory1" required></select>
+          </div>
+
+          <div class="form-group">
+            <div class="label-with-action">
+              <label for="expCategory2">상세분류 <span class="req">*</span></label>
+              <button type="button" id="goManageCategoryBtn" class="text-link-btn">편집 ↗</button>
+            </div>
+            <select id="expCategory2" required></select>
+          </div>
+        </div>
+
+        <!-- Auto-shown when 분류 === '저축' -->
+        <div id="savingAssetLinkBox" class="saving-link-banner hidden">
+          <div class="form-group" style="margin: 0;">
+            <div class="label-with-action">
+              <label for="expLinkedAsset" style="color:#059669;">저축 계좌 선택 <span class="req">*</span></label>
+              <button type="button" id="toggleQuickNewAssetBtn" class="text-link-btn" style="color: #059669;">＋ 새 계좌</button>
+            </div>
+            <select id="expLinkedAsset"></select>
+          </div>
+
+          <div id="quickNewAssetBox" class="quick-new-asset-box hidden">
+            <div class="form-row-2">
+              <input type="text" id="quickAssetName" placeholder="새 계좌명" />
+              <input type="text" id="quickAssetMemo" placeholder="메모 (선택)" />
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:8px;">
+              <button type="button" id="cancelQuickAssetBtn" class="btn btn-ghost btn-sm">취소</button>
+              <button type="button" id="saveQuickAssetBtn" class="btn btn-primary btn-sm">등록</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 금액 (한 줄 처리) -->
+        <div class="form-group exp-amount-group" id="expAmountInstallmentRow">
+          <label for="expAmount" id="expAmountLabel">금액 (원) <span class="req">*</span></label>
+          <input type="text" inputmode="numeric" id="expAmount" placeholder="0" autocomplete="off" required />
+          <div class="quick-amount-bar">
+            <button type="button" class="chip-btn" data-add-amount="1000">+1천</button>
+            <button type="button" class="chip-btn" data-add-amount="5000">+5천</button>
+            <button type="button" class="chip-btn" data-add-amount="10000">+1만</button>
+            <button type="button" class="chip-btn" data-add-amount="50000">+5만</button>
+            <button type="button" class="chip-btn" data-add-amount="100000">+10만</button>
+            <button type="button" class="chip-btn chip-reset" data-reset-amount="true">초기화</button>
+          </div>
+        </div>
+
+        <!-- 4. 사용 장소 (한 줄 처리) -->
+        <div class="form-group">
+          <label for="expPlace">사용 장소 <span class="opt-label">(선택)</span></label>
+          <input type="text" id="expPlace" placeholder="예: 스타벅스 강남점, 쿠팡, 카카오바이크" />
+        </div>
+
+        <!-- 5. 할부 유무 및 할부 개월수 선택 (한 줄 처리: 체크박스 클릭 시 드롭박스 입력창 활성화) -->
+        <div class="form-group exp-installment-group" id="expInstallmentGroup">
+          <div class="inst-check-control-box" id="expInstallmentBox">
+            <label class="inst-checkbox-label" for="expInstallmentCheck">
+              <input type="checkbox" id="expInstallmentCheck" class="inst-checkbox-input" />
+              <span class="inst-checkbox-text">할부 결제</span>
+              <span class="inst-mode-state-pill" id="expInstallmentModePill">일시불</span>
+            </label>
+
+            <div class="inst-select-input-area disabled" id="expInstallmentInputArea">
+              <select id="expInstallmentMonths" disabled>
+                <option value="2">2개월 할부</option>
+                <option value="3">3개월 할부</option>
+                <option value="4">4개월 할부</option>
+                <option value="5">5개월 할부</option>
+                <option value="6">6개월 할부</option>
+                <option value="9">9개월 할부</option>
+                <option value="10">10개월 할부</option>
+                <option value="12">12개월 할부</option>
+                <option value="18">18개월 할부</option>
+                <option value="24">24개월 할부</option>
+                <option value="36">36개월 할부</option>
+              </select>
+              <div class="quick-installment-bar" role="group" aria-label="자주 쓰는 할부 개월 빠른 선택">
+                <button type="button" class="chip-btn inst-chip" data-inst-months="2" disabled>2개월</button>
+                <button type="button" class="chip-btn inst-chip" data-inst-months="3" disabled>3개월</button>
+                <button type="button" class="chip-btn inst-chip" data-inst-months="6" disabled>6개월</button>
+                <button type="button" class="chip-btn inst-chip" data-inst-months="12" disabled>12개월</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="expInstallmentPreviewBox" class="installment-preview-banner hidden"></div>
+
+        <!-- 6. 일시 (한 줄 처리) -->
+        <div class="form-group">
+          <label>일시 <span class="req">*</span></label>
+          <input type="hidden" id="expDatetime" required />
+
+          <div class="custom-dt-wrapper" id="customDtWrapper">
+            <button type="button" id="dtPickerTriggerBtn" class="dt-trigger-btn">
+              <div class="dt-trigger-left">
+                <svg class="svg-icon sm text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="3" y="4" width="18" height="17" rx="3"/>
+                  <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/>
+                </svg>
+                <span id="dtDisplayDateText" class="dt-date-text">2026년 10월 20일 (화)</span>
+                <span class="dt-divider">·</span>
+                <span id="dtDisplayTimeText" class="dt-time-text">14:30</span>
+              </div>
+              <span class="dt-change-label">변경 ▾</span>
+            </button>
+
+            <div id="dtPickerPopover" class="finlog-dt-popover hidden">
+              <div class="dt-popover-top">
+                <div class="dt-quick-days">
+                  <button type="button" class="chip-btn" id="dtQuickTodayBtn">오늘</button>
+                  <button type="button" class="chip-btn" id="dtQuickYesterdayBtn">어제</button>
+                  <button type="button" class="chip-btn" id="dtQuickNowBtn">지금</button>
+                </div>
+              </div>
+
+              <div class="dt-popover-body">
+                <div class="dt-cal-section">
+                  <div class="dt-cal-header">
+                    <button type="button" id="calPrevMonthBtn" class="icon-btn">◀</button>
+                    <strong id="calMonthYearTitle">2026년 10월</strong>
+                    <button type="button" id="calNextMonthBtn" class="icon-btn">▶</button>
+                  </div>
+                  <div class="dt-cal-weekdays">
+                    <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+                  </div>
+                  <div id="calDaysGrid" class="dt-cal-days"></div>
+                </div>
+
+                <div class="dt-time-section">
+                  <div class="dt-time-columns">
+                    <div class="dt-time-col">
+                      <span class="dt-col-label">시</span>
+                      <div id="dtHourList" class="dt-scroll-list"></div>
+                    </div>
+                    <div class="dt-time-col">
+                      <span class="dt-col-label">분</span>
+                      <div id="dtMinuteList" class="dt-scroll-list"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="dt-popover-footer">
+                <span id="dtPreviewFooterText" class="dt-preview-text">2026-10-20 14:30</span>
+                <button type="button" id="dtConfirmBtn" class="btn btn-primary btn-sm">확인</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. 메모 (한 줄 처리) -->
+        <div class="form-group">
+          <label for="expMemo">메모 <span class="opt-label">(선택)</span></label>
+          <input type="text" id="expMemo" placeholder="간단한 메모" />
+        </div>
+
+        <div class="form-actions exp-modal-footer-bar">
+          <div id="expenseEditExtraActions" class="exp-edit-extra-actions hidden">
+            <button type="button" id="expenseModalDeleteBtn" class="btn btn-danger btn-sm" title="이 지출 내역 삭제">삭제</button>
+            <button type="button" id="expenseModalDuplicateBtn" class="btn btn-outline btn-sm" title="동일한 내용으로 오늘 날짜에 새 지출 등록">오늘 날짜로 복제</button>
+          </div>
+          <div class="exp-submit-right-actions">
+            <button type="button" id="expenseCancelModalBtn" class="btn btn-outline">취소</button>
+            <button type="submit" id="expenseSubmitBtn" class="btn btn-primary">저장</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP MODAL: 카테고리별 월 목표 지출 설정 -->
+  <div id="budgetModal" class="modal-backdrop hidden">
+    <div class="modal-box modal-box-lg">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="9"/>
+            <circle cx="12" cy="12" r="5"/>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+          </svg>
+          <h3 style="font-size: 18px; font-weight: 700;">월별 목표 지출 설정</h3>
+        </div>
+        <button type="button" id="closeBudgetModalBtn" class="icon-btn" title="닫기">✕</button>
+      </div>
+
+      <form id="budgetForm" class="stack-form">
+        <div class="budget-modal-summary-bar">
+          <div>
+            <span class="budget-summary-label">월 목표 합계</span>
+            <strong id="budgetModalTotalSum" class="budget-summary-total">0원</strong>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="fillPrevMonthBudgetsBtn" class="btn btn-outline btn-sm">전월 지출로 채우기</button>
+            <button type="button" id="clearAllBudgetsBtn" class="btn btn-ghost btn-sm">전체 초기화</button>
+          </div>
+        </div>
+
+        <div id="budgetCategoryInputsList" class="budget-inputs-list"></div>
+
+        <div class="form-actions" style="justify-content: flex-end; margin-top: 6px;">
+          <button type="button" id="cancelBudgetModalBtn" class="btn btn-outline">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Unified Settings Modal (분류 관리 / 목표 설정 / 내보내기·백업 / 월별 삭제 / 초기화 / 잠금) -->
+  <div id="dataModal" class="modal-backdrop hidden">
+    <div class="modal-box settings-modal-box">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <h3 style="font-size: 18px; font-weight: 700;">설정</h3>
+        </div>
+        <button type="button" id="closeDataModalBtn" class="icon-btn" title="닫기">✕</button>
+      </div>
+
+      <div class="stack-form">
+        <div class="settings-section-card">
+          <div class="settings-sec-title">맞춤 설정 및 보안</div>
+          <div class="settings-quick-grid">
+            <button type="button" id="openCategoryManagerBtn" class="settings-action-tile">
+              <span class="tile-icon indigo">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="3" y="3" width="7" height="7" rx="2"/>
+                  <rect x="14" y="3" width="7" height="7" rx="2"/>
+                  <rect x="3" y="14" width="7" height="7" rx="2"/>
+                  <path d="M14 17.5h7M17.5 14v7" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="tile-texts">
+                <strong>분류·아이콘 관리</strong>
+                <small>카테고리·색상 편집</small>
+              </span>
+            </button>
+
+            <button type="button" id="openBudgetFromSettingsBtn" class="settings-action-tile">
+              <span class="tile-icon rose">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <circle cx="12" cy="12" r="9"/>
+                  <circle cx="12" cy="12" r="5"/>
+                  <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+                </svg>
+              </span>
+              <span class="tile-texts">
+                <strong>월 목표 지출 설정</strong>
+                <small>분류별 월 예산 관리</small>
+              </span>
+            </button>
+
+            <button type="button" id="switchUserFromSettingsBtn" class="settings-action-tile">
+              <span class="tile-icon emerald">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M17 11l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="tile-texts">
+                <strong>가계부 전환</strong>
+                <small>우담 · 희환 · 공동</small>
+              </span>
+            </button>
+
+            <button type="button" id="openDevReqFromSettingsBtn" class="settings-action-tile">
+              <span class="tile-icon amber">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <path d="M12 20h9" stroke-linecap="round"/>
+                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="tile-texts">
+                <strong>기능 개발 요구사항</strong>
+                <small>요구사항 보드</small>
+              </span>
+            </button>
+
+            <button type="button" id="lockAppBtn" class="settings-action-tile">
+              <span class="tile-icon slate">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                  <rect x="4" y="11" width="16" height="10" rx="2.5"/>
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="tile-texts">
+                <strong>화면 잠금</strong>
+                <small>퀴즈 화면 이동</small>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <div class="settings-sec-title">데이터 내보내기 및 백업</div>
+          <div class="btn-row">
+            <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm">
+              <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 3v12m0 0l-4-4m4 4l4-4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round"/>
+              </svg>
+              <span>CSV 내보내기</span>
+            </button>
+            <button type="button" id="exportJsonBtn" class="btn btn-primary btn-sm">JSON 백업</button>
+            <label class="btn btn-outline btn-sm" style="cursor: pointer;">
+              JSON 복원
+              <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section-card">
+          <div class="settings-sec-title">월별 데이터 삭제</div>
+          <div id="monthlyDeleteList" class="monthly-delete-list"></div>
+        </div>
+
+        <div class="settings-section-card">
+          <div class="settings-sec-title">전체 데이터 초기화</div>
+          <div class="btn-row">
+            <button type="button" id="resetSampleBtn" class="btn btn-outline btn-sm">샘플 복원</button>
+            <button type="button" id="resetEmptyBtn" class="btn btn-danger btn-sm">전체 비우기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Side Edge Trigger & Slide-Over Board for Dev Feature Requests (공동 확인용) -->
+  <button type="button" id="devReqSideTrigger" class="dev-req-side-trigger hidden" title="기능 개발 요구사항 메모 보드 (공동)">
+    <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+      <line x1="16" y1="13" x2="8" y2="13"/>
+      <line x1="16" y1="17" x2="8" y2="17"/>
+      <line x1="10" y1="9" x2="8" y2="9"/>
+    </svg>
+    <span class="dev-req-side-label">요구사항</span>
+    <span id="devReqSideBadge" class="dev-req-side-badge hidden">0</span>
+  </button>
+
+  <div id="devReqBackdrop" class="dev-req-backdrop hidden"></div>
+  <aside id="devReqDrawer" class="dev-req-drawer hidden" aria-label="기능 개발 요구사항 보드">
+    <div class="dev-req-drawer-head">
+      <div class="dev-req-title-wrap">
+        <div class="dev-req-icon-badge">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+        </div>
+        <div class="dev-req-head-row">
+          <h4>요구사항 보드</h4>
+          <span class="dev-req-shared-pill">공동</span>
+        </div>
+      </div>
+      <button type="button" id="closeDevReqDrawerBtn" class="icon-btn" title="닫기">✕</button>
+    </div>
+
+    <form id="devReqForm" class="dev-req-form" autocomplete="off">
+      <div class="dev-req-write-selects">
+        <div class="dev-req-select-col">
+          <select id="devReqWriteAuthor" aria-label="작성자 선택">
+            <option value="우담">우담</option>
+            <option value="희환" selected>희환</option>
+            <option value="공동">공동</option>
+          </select>
+        </div>
+        <div class="dev-req-select-col">
+          <select id="devReqWriteTag" aria-label="요구사항 유형 선택">
+            <option value="기능추가" selected>기능추가</option>
+            <option value="UI/디자인">UI/디자인</option>
+            <option value="수정요청">수정요청</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dev-req-input-box">
+        <textarea
+          id="devReqContentInput"
+          rows="2"
+          placeholder="가계부에 추가하고 싶은 기능이나 아이디어를 적어두세요..."
+          required
+        ></textarea>
+        <button type="submit" class="btn btn-primary btn-sm dev-req-submit-btn">등록</button>
+      </div>
+    </form>
+
+    <!-- Unified 2-Category Filter Tabs (작성자 & 유형) + Status Bar -->
+    <div class="dev-req-unified-filters">
+      <div class="dev-seg-track" id="devFilterAuthorTrack" role="tablist" aria-label="작성자별 필터">
+        <button type="button" class="dev-seg-tab active" data-filter-author="ALL">전체</button>
+        <button type="button" class="dev-seg-tab" data-filter-author="우담">
+          <span class="seg-dot woodam"></span>우담
+        </button>
+        <button type="button" class="dev-seg-tab" data-filter-author="희환">
+          <span class="seg-dot heehwan"></span>희환
+        </button>
+        <button type="button" class="dev-seg-tab" data-filter-author="공동">
+          <span class="seg-dot shared"></span>공동
+        </button>
+      </div>
+
+      <div class="dev-seg-track" id="devFilterTagTrack" role="tablist" aria-label="유형별 필터">
+        <button type="button" class="dev-seg-tab active" data-filter-tag="ALL">전체</button>
+        <button type="button" class="dev-seg-tab" data-filter-tag="기능추가">기능추가</button>
+        <button type="button" class="dev-seg-tab" data-filter-tag="UI/디자인">UI/디자인</button>
+        <button type="button" class="dev-seg-tab" data-filter-tag="수정요청">수정요청</button>
+      </div>
+
+      <div class="dev-req-status-row">
+        <div class="dev-req-filter-tabs">
+          <button type="button" class="dev-filter-btn active" data-filter="all">전체 <span id="devCountAll">0</span></button>
+          <button type="button" class="dev-filter-btn" data-filter="open">대기중 <span id="devCountOpen">0</span></button>
+          <button type="button" class="dev-filter-btn" data-filter="done">완료 <span id="devCountDone">0</span></button>
+        </div>
+        <button type="button" id="devResetFiltersBtn" class="dev-reset-filter-btn hidden">필터 초기화</button>
+      </div>
+    </div>
+
+    <div id="devReqList" class="dev-req-list"></div>
+  </aside>
+
+  <!-- Custom FinLog Confirmation Modal (replaces native browser confirm) -->
+  <div id="finlogConfirmModal" class="modal-backdrop hidden" style="z-index: 1500;">
+    <div class="modal-box confirm-modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage">
+      <div class="confirm-modal-icon" id="confirmModalIconWrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="22" height="22">
+          <circle cx="12" cy="12" r="9"/>
+          <path d="M12 8v4M12 16h.01" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 id="confirmModalTitle" class="confirm-modal-title">확인</h3>
+      <p id="confirmModalMessage" class="confirm-modal-msg">계속 진행하시겠습니까?</p>
+      <div class="confirm-modal-actions">
+        <button type="button" id="confirmModalCancelBtn" class="btn btn-outline">취소</button>
+        <button type="button" id="confirmModalOkBtn" class="btn btn-danger">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
