@@ -311,18 +311,24 @@ body {
   padding: 20px 24px 60px;
 }
 
-/* Sleek Top Header */
+/* Sleek Sticky Glassmorphic Top Header */
 .top-header {
+  position: sticky;
+  top: 12px;
+  z-index: 80;
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
-  background: var(--bg-card);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   padding: 13px 20px;
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  border: 1px solid var(--border-color);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
   margin-bottom: 18px;
 }
 
@@ -1705,6 +1711,7 @@ select:focus {
   padding: 10px 12px;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+  font-variant-numeric: tabular-nums;
 }
 
 .data-table tbody tr:hover {
@@ -2117,7 +2124,8 @@ select:focus {
 }
 
 .account-card-rich.selected {
-  border: 2px solid var(--primary);
+  border: 1px solid var(--primary);
+  box-shadow: 0 0 0 2px var(--primary), 0 8px 20px rgba(79, 70, 229, 0.1);
   background: #f8faff;
 }
 
@@ -2502,6 +2510,7 @@ select:focus {
   box-shadow: var(--shadow-md);
   max-height: 92vh;
   overflow-y: auto;
+  animation: modalPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .modal-box-lg {
@@ -4178,6 +4187,16 @@ select:focus {
 }
 
 .breakdown-item.clickable {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 10px 13px 9px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
   cursor: pointer;
   transition: all 0.14s ease;
 }
@@ -4322,6 +4341,11 @@ select:focus {
 
 .report-gen-actions {
   margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .report-complete-pill {
@@ -4919,10 +4943,6 @@ select:focus {
 
 .mom-banner-headline strong {
   font-weight: 800;
-}
-
-.text-rose {
-  color: var(--rose);
 }
 
 .mom-banner-pill {
@@ -5825,22 +5845,8 @@ select:focus {
 .mom-bar-val,
 .mom-diff-badge,
 .period-amt-row strong,
-.period-card-diff strong,
-.data-table td {
+.period-card-diff strong {
   font-variant-numeric: tabular-nums;
-}
-
-/* Sticky Glassmorphic Top Header */
-.top-header {
-  position: sticky;
-  top: 12px;
-  z-index: 80;
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(226, 232, 240, 0.95);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.03);
-  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 /* Quick In-Place User Switcher Popover */
@@ -6055,19 +6061,6 @@ select:focus {
 }
 
 /* Visual Share Bar inside Category Breakdown Cards */
-.breakdown-item.clickable {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 7px;
-  padding: 10px 13px 9px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 13px;
-}
-
 .breakdown-item-main {
   display: flex;
   align-items: center;
@@ -6224,13 +6217,6 @@ select:focus {
   transform: translateX(0);
 }
 
-/* Prevent Layout Shift on Selected Account Card */
-.account-card-rich.selected {
-  border: 1px solid var(--primary);
-  box-shadow: 0 0 0 2px var(--primary), 0 8px 20px rgba(79, 70, 229, 0.1);
-  background: #f8faff;
-}
-
 .account-month-saving-pill {
   display: inline-flex;
   align-items: center;
@@ -6247,14 +6233,6 @@ select:focus {
   background: #fffbeb;
   color: #d97706;
   border-color: #fde68a;
-}
-
-.report-gen-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 /* Floating Quick Expense Action Button (FAB) */
@@ -6291,10 +6269,6 @@ select:focus {
 }
 
 /* Modal Entrance Animation & Custom Scrollbar */
-.modal-box {
-  animation: modalPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
 @keyframes modalPopIn {
   from {
     opacity: 0;

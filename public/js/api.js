@@ -1,0 +1,134 @@
+const state = {
+  currentUser: 'heehwan', // 'woodam' | 'heehwan' | 'shared'
+  categories: {},
+  categoryMeta: {},
+  budgets: {},
+  rawAssets: [],
+  rawExpenses: [],
+  allProfiles: {},
+  assets: [],
+  expenses: [],
+  devRequests: [],
+  profileCounts: {},
+  expTitleSuggestIndex: -1,
+  expTitleSuggestions: [],
+  expenseSortMode: 'date-group', // 'date-group' | 'latest' | 'amount-desc'
+  editingSubCat: null, // { category1, oldSubName, draftValue } | null
+  devReqAuthor: '희환',
+  devReqTag: '기능추가',
+  devReqFilterAuthor: 'ALL', // 'ALL' | '우담' | '희환' | '공동'
+  devReqFilterTag: 'ALL', // 'ALL' | '기능추가' | 'UI/디자인' | '수정요청'
+  devReqFilter: 'all', // 'all' | 'open' | 'done'
+  editingDevReqId: null,
+  editingDevReqAuthor: '희환',
+  editingDevReqTag: '기능추가',
+  editingDevReqContent: '',
+  selectedMonth: '2026-10',
+  analyticsScope: 'all', // 'all' | 'consume'
+  expDonutViewMode: 'main', // 'main' | 'sub'
+  reportPeriodMode: 'mom', // 'mom' | 'qoq' | 'hoh' | 'yoy'
+  compSortMode: 'curr', // 'curr' | 'diff'
+  selectedAccountFilter: 'ALL', // 'ALL' | asset.id | 'UNLINKED'
+  pickerYear: 2026,
+  dtCalYear: 2026,
+  dtCalMonth: 10,
+  dtSelectedDate: '2026-10-20',
+  dtSelectedHour: '14',
+  dtSelectedMinute: '30',
+  // New category style draft
+  newGroupIconKey: 'pet',
+  newGroupColor: '#7c3aed',
+  // Category edit modal state
+  editingIconKey: 'utensils',
+  editingColor: '#ea580c'
+};
+
+let cat1PieChartInstance = null;
+let subPieChartInstances = [];
+let accountSharePieChartInstance = null;
+let assetGrowthChartInstance = null;
+
+
+function getMaxNavigableYearMonth() {
+  let maxYm = getCurrentYearMonth();
+  (state.expenses || []).forEach((e) => {
+    const ym = (e.datetime || '').slice(0, 7);
+    if (ym && ym > maxYm) {
+      maxYm = ym;
+    }
+  });
+  return maxYm;
+}
+
+// API helper (automatically sends active user & viewer headers)
+async function apiCall(url, options = {}) {
+  const viewerUser = state.currentUser || 'heehwan';
+  const mergedHeaders = {
+    'Content-Type': 'application/json',
+    'X-Finlog-User': viewerUser,
+    'X-Finlog-Viewer': viewerUser,
+    ...(options.headers || {})
+  };
+  let res;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers: mergedHeaders
+    });
+  } catch {
+    throw new Error('네트워크 연결을 확인해주세요.');
+  }
+  const text = await res.text();
+  let data = {};
+  try {
+    data = text ? JSON.parse(text) : {};
+  } catch {
+    data = { error: text || '요청 처리 중 오류가 발생했습니다.' };
+  }
+  if (!res.ok) {
+    throw new Error(data.error || '요청 처리 중 오류가 발생했습니다.');
+  }
+  return data;
+}
+
+
+function recomputeActiveProfileData() {
+  const ownerLabel = USER_LABELS[state.currentUser] || '희환';
+  state.assets = (state.rawAssets || []).map((a) => ({
+    ...a,
+    rawName: a.name,
+    _ownerKey: state.currentUser,
+    _ownerLabel: ownerLabel
+  }));
+  state.expenses = (state.rawExpenses || []).map((e) => ({
+    ...e,
+    _ownerKey: state.currentUser,
+    _ownerLabel: ownerLabel
+  }));
+}
+
+function applyServerState(db) {
+  if (db.user) {
+    state.currentUser = db.user;
+  }
+  state.categories = db.categories || {};
+  state.categoryMeta = db.categoryMeta || {};
+  const activeProfile = db.allProfiles?.[state.currentUser];
+  state.budgets = activeProfile?.budgets || db.budgets || {};
+  state.rawAssets = activeProfile?.assets || db.assets || [];
+  state.rawExpenses = activeProfile?.expenses || db.expenses || [];
+  state.allProfiles = db.allProfiles || {};
+  state.devRequests = Array.isArray(db.devRequests) ? db.devRequests : [];
+  if (db.profileCounts) {
+    state.profileCounts = db.profileCounts;
+  }
+  recomputeActiveProfileData();
+  syncHeaderUserBadge();
+  renderUserSelectionCounts();
+  renderNewGroupPreviewButton();
+  populateCategorySelects();
+  populateLinkedAssetSelect();
+  renderDevRequests();
+  renderAll();
+}
+

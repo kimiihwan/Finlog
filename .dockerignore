@@ -5,4 +5,5 @@ npm-debug.log
 .gemini
 .vscode
 *.md
-setup-hosting.js
+start-finlog.bat
+deploy-cloud.ps1

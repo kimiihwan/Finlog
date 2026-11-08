@@ -110,7 +110,7 @@ Write-Host "=== 3. Deploying Finlog to Google Cloud Run ($Region)... ===" -Foreg
   --cpu 1 `
   --memory 512Mi `
   --min-instances 0 `
-  --max-instances 2 `
+  --max-instances 1 `
   --set-env-vars "NODE_ENV=production,DATA_DIR=/mnt/data" `
   --add-volume "name=finlog-data,type=cloud-storage,bucket=$BucketName" `
   --add-volume-mount "volume=finlog-data,mount-path=/mnt/data"

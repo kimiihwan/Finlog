@@ -1,0 +1,1086 @@
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tabId);
+  });
+  document.querySelectorAll('.tab-panel').forEach((p) => {
+    p.classList.toggle('active', p.id === tabId);
+  });
+  renderAll();
+  if (tabId === 'tab-analytics') {
+    requestAnimationFrame(drawStackedBridgeRibbons);
+  }
+}
+
+// Event Bindings (modularized by feature domain)
+function bindEvents() {
+  bindAuthEvents();
+  bindDevRequestEvents();
+  bindNavigationAndPickerEvents();
+  bindExpenseEvents();
+  bindAnalyticsEvents();
+  bindAssetEvents();
+  bindCategoryAndSettingsEvents();
+  bindGlobalModalEvents();
+}
+
+function bindAuthEvents() {
+  // Landing Quiz Gate & User Profile Switcher
+  document.getElementById('quizGateForm').addEventListener('submit', handleQuizGateSubmit);
+  document.getElementById('lockAppBtn').addEventListener('click', lockToQuizGate);
+  document.getElementById('headerUserSwitchBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleHeaderUserPopover();
+  });
+  const openFullProfileBtn = document.getElementById('openFullProfileScreenBtn');
+  if (openFullProfileBtn) {
+    openFullProfileBtn.addEventListener('click', () => {
+      closeHeaderUserPopover();
+      openUserSelectionScreen();
+    });
+  }
+  document.getElementById('switchUserFromSettingsBtn').addEventListener('click', openUserSelectionScreen);
+}
+
+function bindDevRequestEvents() {
+  // Side Dev Feature Request Board Events
+  document.getElementById('devReqSideTrigger').addEventListener('click', () => {
+    toggleDevReqDrawer();
+  });
+  document.getElementById('closeDevReqDrawerBtn').addEventListener('click', () => {
+    toggleDevReqDrawer(false);
+  });
+  const devBackdrop = document.getElementById('devReqBackdrop');
+  if (devBackdrop) {
+    devBackdrop.addEventListener('click', () => {
+      toggleDevReqDrawer(false);
+    });
+  }
+  document.getElementById('openDevReqFromSettingsBtn').addEventListener('click', () => {
+    document.getElementById('dataModal').classList.add('hidden');
+    toggleDevReqDrawer(true);
+  });
+
+  document.getElementById('devReqWriteAuthor').addEventListener('change', (e) => {
+    state.devReqAuthor = e.target.value;
+  });
+
+  document.getElementById('devReqWriteTag').addEventListener('change', (e) => {
+    state.devReqTag = e.target.value;
+  });
+
+  document.querySelectorAll('#devFilterAuthorTrack .dev-seg-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.filterAuthor;
+      state.devReqFilterAuthor = val;
+      if (val !== 'ALL') {
+        state.devReqAuthor = val;
+        const sel = document.getElementById('devReqWriteAuthor');
+        if (sel) {
+          sel.value = val;
+          renderCustomSelectVisual('devReqWriteAuthor');
+        }
+      }
+      renderDevRequests();
+    });
+  });
+
+  document.querySelectorAll('#devFilterTagTrack .dev-seg-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = btn.dataset.filterTag;
+      state.devReqFilterTag = val;
+      if (val !== 'ALL') {
+        state.devReqTag = val;
+        const sel = document.getElementById('devReqWriteTag');
+        if (sel) {
+          sel.value = val;
+          renderCustomSelectVisual('devReqWriteTag');
+        }
+      }
+      renderDevRequests();
+    });
+  });
+
+  document.getElementById('devResetFiltersBtn').addEventListener('click', () => {
+    state.devReqFilterAuthor = 'ALL';
+    state.devReqFilterTag = 'ALL';
+    state.devReqFilter = 'all';
+    renderDevRequests();
+  });
+
+  document.querySelectorAll('.dev-filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.devReqFilter = btn.dataset.filter;
+      renderDevRequests();
+    });
+  });
+
+  document.getElementById('devReqForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('devReqContentInput');
+    const content = (input.value || '').trim();
+    if (!content) return;
+    await withButtonLoading(document.getElementById('devReqSubmitBtn'), async () => {
+      try {
+        const res = await apiCall('/api/dev-requests', {
+          method: 'POST',
+          body: JSON.stringify({
+            author: state.devReqAuthor || USER_LABELS[state.currentUser] || '공통',
+            tag: state.devReqTag || '기능추가',
+            content
+          })
+        });
+        input.value = '';
+        applyServerState(res.state);
+        showToast('개발 요구사항이 등록되었습니다.');
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  document.getElementById('devReqContentInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      document.getElementById('devReqForm').requestSubmit();
+    }
+  });
+}
+
+function bindNavigationAndPickerEvents() {
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      switchTab(btn.dataset.tab);
+    });
+  });
+
+  // Custom Month Selector Events
+  document.getElementById('prevMonthBtn').addEventListener('click', () => {
+    state.selectedMonth = shiftMonth(state.selectedMonth, -1);
+    renderAll();
+  });
+  document.getElementById('nextMonthBtn').addEventListener('click', () => {
+    const maxNavYm = getMaxNavigableYearMonth();
+    const nextYm = shiftMonth(state.selectedMonth, 1);
+    if (nextYm > maxNavYm) return;
+    state.selectedMonth = nextYm;
+    renderAll();
+  });
+  document.getElementById('currentMonthBtn').addEventListener('click', () => {
+    state.selectedMonth = getCurrentYearMonth();
+    renderAll();
+  });
+  document.getElementById('monthPickerTrigger').addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMonthPopover();
+  });
+  document.getElementById('pickerPrevYearBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    state.pickerYear -= 1;
+    renderMonthPopover();
+  });
+  document.getElementById('pickerNextYearBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const [maxY] = getMaxNavigableYearMonth().split('-').map(Number);
+    if (state.pickerYear >= maxY) return;
+    state.pickerYear += 1;
+    renderMonthPopover();
+  });
+  document.getElementById('popoverThisMonthBtn').addEventListener('click', () => {
+    state.selectedMonth = getCurrentYearMonth();
+    closeMonthPopover();
+    renderAll();
+  });
+
+  document.addEventListener('click', (e) => {
+    const wrap = document.querySelector('.custom-month-picker-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+      closeMonthPopover();
+    }
+    const userWrap = document.querySelector('.header-user-switcher-wrap');
+    if (userWrap && !userWrap.contains(e.target)) {
+      closeHeaderUserPopover();
+    }
+    if (!e.target.closest('.finlog-select')) {
+      closeAllCustomSelects();
+    }
+    if (!e.target.closest('#expTitleAutocompleteWrap')) {
+      hideExpTitleSuggestions();
+    }
+  });
+
+  // Custom Datetime Picker Events inside Expense Modal
+  document.getElementById('dtPickerTriggerBtn').addEventListener('click', () => {
+    toggleDtPopover();
+  });
+  document.getElementById('calPrevMonthBtn').addEventListener('click', () => {
+    state.dtCalMonth -= 1;
+    if (state.dtCalMonth < 1) {
+      state.dtCalMonth = 12;
+      state.dtCalYear -= 1;
+    }
+    renderCustomDtPopover();
+  });
+  document.getElementById('calNextMonthBtn').addEventListener('click', () => {
+    const currYm = getCurrentYearMonth();
+    let ny = state.dtCalYear;
+    let nm = state.dtCalMonth + 1;
+    if (nm > 12) {
+      nm = 1;
+      ny += 1;
+    }
+    if (`${ny}-${String(nm).padStart(2, '0')}` > currYm) return;
+    state.dtCalYear = ny;
+    state.dtCalMonth = nm;
+    renderCustomDtPopover();
+  });
+  document.getElementById('dtQuickTodayBtn').addEventListener('click', () => {
+    const now = new Date();
+    state.dtCalYear = now.getFullYear();
+    state.dtCalMonth = now.getMonth() + 1;
+    state.dtSelectedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    renderCustomDtPopover();
+  });
+  document.getElementById('dtQuickYesterdayBtn').addEventListener('click', () => {
+    const yest = new Date();
+    yest.setDate(yest.getDate() - 1);
+    state.dtCalYear = yest.getFullYear();
+    state.dtCalMonth = yest.getMonth() + 1;
+    state.dtSelectedDate = `${yest.getFullYear()}-${String(yest.getMonth() + 1).padStart(2, '0')}-${String(yest.getDate()).padStart(2, '0')}`;
+    renderCustomDtPopover();
+  });
+  document.getElementById('dtQuickNowBtn').addEventListener('click', () => {
+    setCustomDatetimeValue(getCurrentLocalDatetime());
+    renderCustomDtPopover();
+  });
+  document.getElementById('dtConfirmBtn').addEventListener('click', () => {
+    closeDtPopover();
+  });
+}
+
+function bindExpenseEvents() {
+  // '+' Box & Hero Button to Open Expense Popup Modal
+  document.getElementById('openAddExpenseBoxBtn').addEventListener('click', openNewExpenseModal);
+  const heroAddBtn = document.getElementById('heroAddExpenseBtn');
+  if (heroAddBtn) {
+    heroAddBtn.addEventListener('click', openNewExpenseModal);
+  }
+  const fabAddBtn = document.getElementById('fabAddExpenseBtn');
+  if (fabAddBtn) {
+    fabAddBtn.addEventListener('click', openNewExpenseModal);
+  }
+  document.getElementById('closeExpenseModalBtn').addEventListener('click', closeExpenseModal);
+  document.getElementById('expenseCancelModalBtn').addEventListener('click', closeExpenseModal);
+
+  // Expense Title Historical Autocomplete Events
+  const expTitleInput = document.getElementById('expTitle');
+  if (expTitleInput) {
+    const triggerTitleSuggest = () => {
+      renderExpTitleSuggestions(expTitleInput.value);
+    };
+    expTitleInput.addEventListener('input', triggerTitleSuggest);
+    expTitleInput.addEventListener('compositionupdate', triggerTitleSuggest);
+    expTitleInput.addEventListener('keyup', (e) => {
+      if (['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].includes(e.key)) return;
+      triggerTitleSuggest();
+    });
+    expTitleInput.addEventListener('focus', () => {
+      if (expTitleInput.value.trim()) {
+        triggerTitleSuggest();
+      }
+    });
+    expTitleInput.addEventListener('keydown', (e) => {
+      const menuEl = document.getElementById('expTitleSuggestMenu');
+      const isOpen = menuEl && !menuEl.classList.contains('hidden');
+      const items = state.expTitleSuggestions || [];
+      if (!isOpen || items.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.expTitleSuggestIndex = (state.expTitleSuggestIndex + 1) % items.length;
+        updateExpTitleSuggestActiveHighlight();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.expTitleSuggestIndex =
+          state.expTitleSuggestIndex <= 0 ? items.length - 1 : state.expTitleSuggestIndex - 1;
+        updateExpTitleSuggestActiveHighlight();
+      } else if (e.key === 'Enter' && state.expTitleSuggestIndex >= 0) {
+        e.preventDefault();
+        window.pickExpTitleSuggestion(state.expTitleSuggestIndex);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        hideExpTitleSuggestions();
+      }
+    });
+  }
+
+  // Category Monthly Target Budget Modal Events
+  const budgetModal = document.getElementById('budgetModal');
+  const openBudgetBtn = document.getElementById('openBudgetModalBtn');
+  if (openBudgetBtn) {
+    openBudgetBtn.addEventListener('click', () => window.openBudgetModal());
+  }
+  const openBudgetSettingsBtn = document.getElementById('openBudgetFromSettingsBtn');
+  if (openBudgetSettingsBtn) {
+    openBudgetSettingsBtn.addEventListener('click', () => {
+      document.getElementById('dataModal').classList.add('hidden');
+      window.openBudgetModal();
+    });
+  }
+  const closeBudgetBtn = document.getElementById('closeBudgetModalBtn');
+  if (closeBudgetBtn) {
+    closeBudgetBtn.addEventListener('click', closeBudgetModal);
+  }
+  const cancelBudgetBtn = document.getElementById('cancelBudgetModalBtn');
+  if (cancelBudgetBtn) {
+    cancelBudgetBtn.addEventListener('click', closeBudgetModal);
+  }
+  if (budgetModal) {
+    budgetModal.addEventListener('click', (e) => {
+      if (e.target.id === 'budgetModal') closeBudgetModal();
+    });
+  }
+  const fillPrevBudgetsBtn = document.getElementById('fillPrevMonthBudgetsBtn');
+  if (fillPrevBudgetsBtn) {
+    fillPrevBudgetsBtn.addEventListener('click', fillPrevMonthBudgets);
+  }
+  const clearAllBudgetsBtn = document.getElementById('clearAllBudgetsBtn');
+  if (clearAllBudgetsBtn) {
+    clearAllBudgetsBtn.addEventListener('click', clearAllBudgets);
+  }
+  const budgetFormEl = document.getElementById('budgetForm');
+  if (budgetFormEl) {
+    budgetFormEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nextBudgets = {};
+      document.querySelectorAll('#budgetCategoryInputsList .budget-cat-input').forEach((inp) => {
+        const c1 = inp.dataset.cat1;
+        const amt = parseCommaNumber(inp.value);
+        if (c1 && amt > 0) {
+          nextBudgets[c1] = amt;
+        }
+      });
+      await withButtonLoading(budgetFormEl.querySelector('button[type="submit"]'), async () => {
+        try {
+          const res = await apiCall('/api/budgets', {
+            method: 'PUT',
+            body: JSON.stringify({ budgets: nextBudgets })
+          });
+          closeBudgetModal();
+          applyServerState(res.state);
+          showToast('월별 목표 지출이 저장되었습니다.');
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+    });
+  }
+
+  document.getElementById('expenseModal').addEventListener('click', (e) => {
+    if (e.target.id === 'expenseModal') closeExpenseModal();
+  });
+
+  document.getElementById('goManageCategoryBtn').addEventListener('click', () => {
+    closeExpenseModal();
+    renderCategoryManager();
+    document.getElementById('categoryManageModal').classList.remove('hidden');
+  });
+
+  // 분류 & 상세분류 change in Expense Modal
+  document.getElementById('expCategory1').addEventListener('change', () => {
+    updateExpCategory2Options();
+    toggleSavingLinkBanner();
+  });
+  document.getElementById('expCategory2').addEventListener('change', (e) => {
+    if (document.getElementById('expCategory1').value === '저축') {
+      autoMatchAccountBySubcategory(e.target.value);
+    }
+  });
+
+  // Quick Inline New Account inside Expense Modal
+  document.getElementById('toggleQuickNewAssetBtn').addEventListener('click', () => {
+    const box = document.getElementById('quickNewAssetBox');
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      document.getElementById('quickAssetName').focus();
+    }
+  });
+  document.getElementById('cancelQuickAssetBtn').addEventListener('click', () => {
+    document.getElementById('quickNewAssetBox').classList.add('hidden');
+  });
+  document.getElementById('saveQuickAssetBtn').addEventListener('click', async () => {
+    const name = document.getElementById('quickAssetName').value.trim();
+    const memo = document.getElementById('quickAssetMemo').value.trim();
+    const type = document.getElementById('expCategory2').value || '예금/비상금';
+    if (!name) {
+      showToast('계좌명을 입력해주세요.');
+      return;
+    }
+    await withButtonLoading(document.getElementById('saveQuickAssetBtn'), async () => {
+      try {
+        const res = await apiCall('/api/assets', {
+          method: 'POST',
+          body: JSON.stringify({ name, type, initialAmount: 0, memo })
+        });
+        state.assets = res.state.assets;
+        populateLinkedAssetSelect(res.asset.id);
+        document.getElementById('expLinkedAsset').value = res.asset.id;
+        document.getElementById('quickAssetName').value = '';
+        document.getElementById('quickAssetMemo').value = '';
+        document.getElementById('quickNewAssetBox').classList.add('hidden');
+        renderAssetsTab();
+        renderTopKpis(state.selectedMonth, getPrevMonth(state.selectedMonth));
+        showToast(`'${name}' 계좌 생성 완료`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  // Comma formatting on amount inputs
+  bindCommaAmountInput(document.getElementById('expAmount'));
+  bindCommaAmountInput(document.getElementById('assetInitialAmount'));
+  bindCommaAmountInput(document.getElementById('assetTargetAmount'));
+
+  const expAmountInp = document.getElementById('expAmount');
+  if (expAmountInp) {
+    expAmountInp.addEventListener('input', updateInstallmentPreview);
+  }
+
+  // Installment checkbox, select & quick chip buttons
+  const instCheckEl = document.getElementById('expInstallmentCheck');
+  const instSelEl = document.getElementById('expInstallmentMonths');
+  if (instCheckEl) {
+    instCheckEl.addEventListener('change', () => {
+      if (instCheckEl.checked && instSelEl && (!instSelEl.value || Number(instSelEl.value) < 2)) {
+        instSelEl.value = '2';
+      }
+      updateInstallmentPreview();
+      syncAllCustomSelects();
+    });
+  }
+  if (instSelEl) {
+    instSelEl.addEventListener('change', () => {
+      updateInstallmentPreview();
+      syncAllCustomSelects();
+    });
+  }
+  document.querySelectorAll('.inst-chip[data-inst-months]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (instCheckEl && !instCheckEl.checked) return;
+      const m = btn.dataset.instMonths || '2';
+      if (instSelEl) {
+        instSelEl.value = m;
+      }
+      updateInstallmentPreview();
+      syncAllCustomSelects();
+    });
+  });
+
+  // Expense Modal Extra Edit Actions (Delete / Duplicate to Today)
+  const expModalDeleteBtn = document.getElementById('expenseModalDeleteBtn');
+  if (expModalDeleteBtn) {
+    expModalDeleteBtn.addEventListener('click', () => {
+      const id = document.getElementById('expenseId').value;
+      const formEl = document.getElementById('expenseForm');
+      const ownerKey = formEl?.dataset?.ownerKey || state.currentUser;
+      if (id) {
+        window.deleteExpense(id, ownerKey);
+      }
+    });
+  }
+  const expModalDuplicateBtn = document.getElementById('expenseModalDuplicateBtn');
+  if (expModalDuplicateBtn) {
+    expModalDuplicateBtn.addEventListener('click', () => {
+      window.duplicateCurrentExpenseToToday();
+    });
+  }
+
+  // Quick amount buttons
+  document.querySelectorAll('[data-add-amount]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById('expAmount');
+      const cur = parseCommaNumber(input.value);
+      input.value = formatCommaNumber(cur + Number(btn.dataset.addAmount));
+      updateInstallmentPreview();
+    });
+  });
+  document.querySelector('[data-reset-amount]').addEventListener('click', () => {
+    document.getElementById('expAmount').value = '';
+    updateInstallmentPreview();
+  });
+
+  // Expense Form Submit
+  document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formEl = document.getElementById('expenseForm');
+    const id = document.getElementById('expenseId').value;
+    const isEditingInstallment = Boolean(id && formEl?.dataset?.editingInstallment === 'true');
+    const category1 = document.getElementById('expCategory1').value;
+    const linkedAssetId = document.getElementById('expLinkedAsset').value;
+    const targetUser = (id && formEl?.dataset?.ownerKey) || state.currentUser;
+    const instMonths = getSelectedInstallmentMonths();
+
+    const payload = {
+      title: document.getElementById('expTitle').value,
+      category1,
+      category2: document.getElementById('expCategory2').value,
+      amount: parseCommaNumber(document.getElementById('expAmount').value),
+      datetime: document.getElementById('expDatetime').value,
+      linkedAssetId: category1 === '저축' ? linkedAssetId : '',
+      place: document.getElementById('expPlace').value,
+      memo: document.getElementById('expMemo').value,
+      installmentMonths: instMonths
+    };
+
+    await withButtonLoading(document.getElementById('expenseSubmitBtn'), async () => {
+      try {
+        let res;
+        if (id) {
+          res = await apiCall(`/api/expenses/${id}`, {
+            method: 'PUT',
+            headers: { 'X-Finlog-User': targetUser },
+            body: JSON.stringify(payload)
+          });
+          showToast(instMonths > 1 ? `할부(${instMonths}개월) 수정 완료` : '수정 완료');
+        } else {
+          res = await apiCall('/api/expenses', {
+            method: 'POST',
+            headers: { 'X-Finlog-User': targetUser },
+            body: JSON.stringify(payload)
+          });
+          showToast(instMonths > 1 ? `${instMonths}개월 할부로 나누어 기록되었습니다.` : '기록 완료');
+        }
+        const currYm = getCurrentYearMonth();
+        if (!isEditingInstallment && payload.datetime && payload.datetime.length >= 7) {
+          const dtYm = payload.datetime.slice(0, 7);
+          state.selectedMonth = dtYm <= currYm ? dtYm : currYm;
+        }
+        resetExpenseForm();
+        closeExpenseModal();
+        applyServerState(res.state);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  // Expense list sort & date-grouping buttons
+  document.querySelectorAll('#expenseSortBar .exp-sort-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.expenseSortMode = btn.dataset.expSort || 'date-group';
+      renderExpenseList(state.selectedMonth);
+    });
+  });
+
+  // Expense list filters
+  document.getElementById('filterCategory1').addEventListener('change', () => {
+    updateFilterCategory2Options();
+    renderCategoryIconFilterBar(state.selectedMonth);
+    renderExpenseList(state.selectedMonth);
+  });
+  document.getElementById('filterCategory2').addEventListener('change', () => {
+    renderExpenseList(state.selectedMonth);
+  });
+  document.getElementById('searchExpenseInput').addEventListener('input', () => {
+    renderExpenseList(state.selectedMonth);
+  });
+}
+
+function bindAnalyticsEvents() {
+  // Analytics Scope Toggle (synced between Donut Hero and Monthly Closing Report)
+  document.querySelectorAll('.seg-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const scope = btn.dataset.scope;
+      state.analyticsScope = scope;
+      document.querySelectorAll('.seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.scope === scope);
+      });
+      renderAll();
+    });
+  });
+
+  // Main Donut Hero View Switcher (분류별 도넛 vs 상세분류 도넛)
+  const expDonutMainBtn = document.getElementById('expDonutMainModeBtn');
+  if (expDonutMainBtn) {
+    expDonutMainBtn.addEventListener('click', () => {
+      window.switchExpenseDonutMode('main');
+    });
+  }
+  const expDonutSubBtn = document.getElementById('expDonutSubModeBtn');
+  if (expDonutSubBtn) {
+    expDonutSubBtn.addEventListener('click', () => {
+      window.switchExpenseDonutMode('sub');
+    });
+  }
+
+  // Monthly Closing Report Period Tabs (전월 / 전 분기 / 전 반기 / 전 년도)
+  document.querySelectorAll('#reportPeriodTabBar .report-period-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      window.selectReportPeriodMode(btn.dataset.period);
+    });
+  });
+
+  // Button on '리포트 생성 중' card to jump to the latest completed month
+  const goPrevClosedBtn = document.getElementById('goPrevClosedMonthReportBtn');
+  if (goPrevClosedBtn) {
+    goPrevClosedBtn.addEventListener('click', () => {
+      const now = new Date();
+      const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      state.selectedMonth = shiftMonth(currentYM, -1);
+      state.previewCurrentMonthReport = false;
+      renderAll();
+    });
+  }
+
+  // Live Mid-Month Report Preview toggle buttons
+  const previewCurrMonthBtn = document.getElementById('previewCurrMonthReportBtn');
+  if (previewCurrMonthBtn) {
+    previewCurrMonthBtn.addEventListener('click', () => {
+      state.previewCurrentMonthReport = true;
+      renderAnalyticsTab(state.selectedMonth, getPrevMonth(state.selectedMonth));
+    });
+  }
+  const exitPreviewBtn = document.getElementById('exitReportPreviewBtn');
+  if (exitPreviewBtn) {
+    exitPreviewBtn.addEventListener('click', () => {
+      state.previewCurrentMonthReport = false;
+      renderAnalyticsTab(state.selectedMonth, getPrevMonth(state.selectedMonth));
+    });
+  }
+
+  // Month Comparison Sort Toggle (당월 지출순 vs 증감폭순)
+  document.querySelectorAll('.comp-sort-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.comp-sort-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.compSortMode = btn.dataset.sort;
+      renderAnalyticsTab(state.selectedMonth, getPrevMonth(state.selectedMonth));
+    });
+  });
+
+  window.addEventListener('resize', () => {
+    drawStackedBridgeRibbons();
+  });
+}
+
+function bindAssetEvents() {
+  // Toggle Account Form
+  document.getElementById('toggleAssetFormBtn').addEventListener('click', () => {
+    const form = document.getElementById('assetForm');
+    if (form.classList.contains('hidden')) {
+      resetAssetForm();
+      form.classList.remove('hidden');
+      document.getElementById('assetName').focus();
+    } else {
+      resetAssetForm();
+    }
+  });
+
+  // Account Form Submit
+  document.getElementById('assetForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formEl = document.getElementById('assetForm');
+    const id = document.getElementById('assetId').value;
+    const targetUser = (id && formEl?.dataset?.ownerKey) || state.currentUser;
+    const payload = {
+      name: document.getElementById('assetName').value,
+      type: document.getElementById('assetType').value,
+      initialAmount: parseCommaNumber(document.getElementById('assetInitialAmount').value),
+      targetAmount: parseCommaNumber(document.getElementById('assetTargetAmount')?.value || ''),
+      memo: document.getElementById('assetMemo').value
+    };
+
+    await withButtonLoading(document.getElementById('assetSubmitBtn'), async () => {
+      try {
+        let res;
+        if (id) {
+          res = await apiCall(`/api/assets/${id}`, {
+            method: 'PUT',
+            headers: { 'X-Finlog-User': targetUser },
+            body: JSON.stringify(payload)
+          });
+          showToast('계좌 수정 완료');
+        } else {
+          res = await apiCall('/api/assets', {
+            method: 'POST',
+            headers: { 'X-Finlog-User': targetUser },
+            body: JSON.stringify(payload)
+          });
+          showToast('계좌 추가 완료');
+        }
+        resetAssetForm();
+        applyServerState(res.state);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  document.getElementById('assetCancelEditBtn').addEventListener('click', resetAssetForm);
+}
+
+function bindCategoryAndSettingsEvents() {
+  // Add new 분류 form + Style Picker
+  document.getElementById('newGroupStyleBtn').addEventListener('click', openNewCategoryStyleModal);
+
+  document.getElementById('addGroupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const category1 = document.getElementById('newGroupNameInput').value.trim();
+    const category2 = document.getElementById('newGroupFirstSubInput').value.trim();
+    if (!category1 || !category2) return;
+    await withButtonLoading(document.querySelector('#addGroupForm button[type="submit"]'), async () => {
+      try {
+        const res = await apiCall('/api/categories', {
+          method: 'POST',
+          body: JSON.stringify({
+            category1,
+            category2,
+            iconKey: state.newGroupIconKey,
+            color: state.newGroupColor
+          })
+        });
+        document.getElementById('newGroupNameInput').value = '';
+        document.getElementById('newGroupFirstSubInput').value = '';
+        applyServerState(res.state);
+        showToast(`[${category1} · ${category2}] 추가 완료`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  // Category Edit Modal (Name + Icon + Color)
+  const categoryEditModal = document.getElementById('categoryEditModal');
+  document.getElementById('closeCatEditModalBtn').addEventListener('click', closeCategoryEditModal);
+  document.getElementById('cancelCatEditModalBtn').addEventListener('click', closeCategoryEditModal);
+  categoryEditModal.addEventListener('click', (e) => {
+    if (e.target.id === 'categoryEditModal') closeCategoryEditModal();
+  });
+
+  document.getElementById('catEditNameInput').addEventListener('input', () => {
+    renderCategoryEditPickerUI();
+  });
+
+  document.getElementById('catEditCustomColorInput').addEventListener('input', (e) => {
+    state.editingColor = e.target.value;
+    renderCategoryEditPickerUI();
+  });
+
+  document.getElementById('categoryEditForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const mode = document.getElementById('catEditMode').value;
+    if (mode === 'new-style') {
+      state.newGroupIconKey = state.editingIconKey;
+      state.newGroupColor = state.editingColor;
+      renderNewGroupPreviewButton();
+      closeCategoryEditModal();
+      showToast('새 분류 아이콘과 색상이 선택되었습니다.');
+      return;
+    }
+
+    const oldName = document.getElementById('catEditOldName').value;
+    const newName = document.getElementById('catEditNameInput').value.trim();
+    if (!newName) {
+      showToast('분류 이름을 입력해주세요.');
+      return;
+    }
+
+    await withButtonLoading(document.querySelector('#categoryEditForm button[type="submit"]'), async () => {
+      try {
+        const res = await apiCall('/api/categories/group', {
+          method: 'PUT',
+          body: JSON.stringify({
+            oldName,
+            newName,
+            iconKey: state.editingIconKey,
+            color: state.editingColor
+          })
+        });
+        closeCategoryEditModal();
+        applyServerState(res.state);
+        showToast(`'${newName}' 분류 설정이 저장되었습니다.`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  // Category Manager Modal & Unified Settings Modal
+  const categoryManageModal = document.getElementById('categoryManageModal');
+  const dataModal = document.getElementById('dataModal');
+
+  document.getElementById('openCategoryManagerBtn').addEventListener('click', () => {
+    dataModal.classList.add('hidden');
+    renderCategoryManager();
+    categoryManageModal.classList.remove('hidden');
+  });
+  document.getElementById('closeCategoryManagerBtn').addEventListener('click', () => {
+    categoryManageModal.classList.add('hidden');
+  });
+  categoryManageModal.addEventListener('click', (e) => {
+    if (e.target.id === 'categoryManageModal') {
+      categoryManageModal.classList.add('hidden');
+    }
+  });
+
+  document.getElementById('openDataModalBtn').addEventListener('click', () => {
+    renderMonthlyDeleteList();
+    dataModal.classList.remove('hidden');
+  });
+  document.getElementById('closeDataModalBtn').addEventListener('click', () => {
+    dataModal.classList.add('hidden');
+  });
+  dataModal.addEventListener('click', (e) => {
+    if (e.target.id === 'dataModal') {
+      dataModal.classList.add('hidden');
+    }
+  });
+
+  // CSV Download
+  document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    const assetNameMap = new Map(state.assets.map((a) => [a.id, a.name]));
+    const rows = [
+      [
+        '지출시간',
+        '지출명',
+        '사용장소',
+        '분류',
+        '상세분류',
+        '저축입금계좌',
+        '금액(원)',
+        '할부여부',
+        '할부회차',
+        '할부원금(원)',
+        '메모'
+      ]
+    ];
+    const sorted = [...state.expenses].sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
+    sorted.forEach((e) => {
+      const accName = e.category1 === '저축' && e.linkedAssetId ? assetNameMap.get(e.linkedAssetId) || '' : '';
+      const instMonths = Number(e.installmentMonths || 1);
+      const instCurrent = Number(e.installmentCurrent || 1);
+      const isInst = instMonths > 1;
+      const instTotal = isInst ? Number(e.installmentTotalAmount || e.amount * instMonths) : Number(e.amount || 0);
+      rows.push([
+        e.datetime || '',
+        `"${String(e.title || '').replace(/"/g, '""')}"`,
+        `"${String(e.place || '').replace(/"/g, '""')}"`,
+        e.category1 || '',
+        e.category2 || '',
+        `"${String(accName).replace(/"/g, '""')}"`,
+        e.amount || 0,
+        isInst ? `할부(${instMonths}개월)` : '일시불',
+        isInst ? `${instCurrent}/${instMonths}` : '-',
+        isInst ? instTotal : e.amount || 0,
+        `"${String(e.memo || '').replace(/"/g, '""')}"`
+      ]);
+    });
+    const csvContent = '\uFEFF' + rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    a.download = `finlog_expenses_${state.currentUser}_${todayStr}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`전체 지출 내역 CSV 다운로드 완료 (${sorted.length}건)`);
+  });
+
+  // JSON Export
+  document.getElementById('exportJsonBtn').addEventListener('click', () => {
+    const backup = {
+      categories: state.categories,
+      categoryMeta: state.categoryMeta,
+      budgets: state.budgets,
+      assets: state.assets,
+      expenses: state.expenses,
+      exportedAt: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `finlog_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('JSON 백업 완료');
+  });
+
+  // JSON Import
+  document.getElementById('importJsonInput').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await apiCall('/api/import', {
+        method: 'POST',
+        body: JSON.stringify(parsed)
+      });
+      applyServerState(res.state);
+      dataModal.classList.add('hidden');
+      showToast('데이터 복원 완료');
+    } catch (err) {
+      showToast('복원 실패: ' + err.message);
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // Reset Sample / Empty
+  document.getElementById('resetSampleBtn').addEventListener('click', async () => {
+    const confirmed = await showConfirmModal({
+      title: '샘플 데이터 복원',
+      message: '현재 프로필의 데이터를 샘플 데이터로 복원하시겠습니까?',
+      confirmText: '샘플 복원',
+      confirmClass: 'btn-primary'
+    });
+    if (!confirmed) return;
+    await withButtonLoading(document.getElementById('resetSampleBtn'), async () => {
+      const res = await apiCall('/api/reset', {
+        method: 'POST',
+        body: JSON.stringify({ mode: 'sample' })
+      });
+      state.selectedMonth = '2026-10';
+      applyServerState(res.state);
+      dataModal.classList.add('hidden');
+      showToast('샘플 복원 완료');
+    });
+  });
+
+  document.getElementById('resetEmptyBtn').addEventListener('click', async () => {
+    const confirmed = await showConfirmModal({
+      title: '모든 데이터 초기화',
+      message: '현재 프로필의 모든 지출 및 계좌 데이터를 비우시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.',
+      confirmText: '전체 초기화'
+    });
+    if (!confirmed) return;
+    await withButtonLoading(document.getElementById('resetEmptyBtn'), async () => {
+      const res = await apiCall('/api/reset', {
+        method: 'POST',
+        body: JSON.stringify({ mode: 'empty' })
+      });
+      applyServerState(res.state);
+      dataModal.classList.add('hidden');
+      showToast('초기화 완료');
+    });
+  });
+}
+
+function bindGlobalModalEvents() {
+  const categoryEditModal = document.getElementById('categoryEditModal');
+  const categoryManageModal = document.getElementById('categoryManageModal');
+  const dataModal = document.getElementById('dataModal');
+
+  // Custom Confirm Modal Events
+  const confirmModalEl = document.getElementById('finlogConfirmModal');
+  const confirmCancelBtn = document.getElementById('confirmModalCancelBtn');
+  const confirmOkBtn = document.getElementById('confirmModalOkBtn');
+  if (confirmCancelBtn) {
+    confirmCancelBtn.addEventListener('click', () => closeConfirmModal(false));
+  }
+  if (confirmOkBtn) {
+    confirmOkBtn.addEventListener('click', () => closeConfirmModal(true));
+  }
+  if (confirmModalEl) {
+    confirmModalEl.addEventListener('click', (e) => {
+      if (e.target.id === 'finlogConfirmModal') closeConfirmModal(false);
+    });
+  }
+
+  // Global ESC key support to close popovers, dropdowns, inline edits, modals, and drawers in priority order
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+
+    // 0. Custom Confirm Modal
+    if (confirmModalEl && !confirmModalEl.classList.contains('hidden')) {
+      closeConfirmModal(false);
+      return;
+    }
+
+    // 1. Custom Select dropdowns
+    const hasOpenSelect = CUSTOM_SELECT_IDS.some((id) => {
+      const menuEl = document.getElementById(`finlogMenu-${id}`);
+      return menuEl && !menuEl.classList.contains('hidden');
+    });
+    if (hasOpenSelect) {
+      closeAllCustomSelects();
+      return;
+    }
+
+    // 1-b. Expense Title Autocomplete menu inside Expense Modal
+    const suggestMenuEl = document.getElementById('expTitleSuggestMenu');
+    if (suggestMenuEl && !suggestMenuEl.classList.contains('hidden')) {
+      hideExpTitleSuggestions();
+      return;
+    }
+
+    // 2. Datetime popover inside Expense Modal
+    const dtPop = document.getElementById('dtPickerPopover');
+    if (dtPop && !dtPop.classList.contains('hidden')) {
+      closeDtPopover();
+      return;
+    }
+
+    // 2-b. Header User Switcher popover
+    const userPop = document.getElementById('headerUserPopover');
+    if (userPop && !userPop.classList.contains('hidden')) {
+      closeHeaderUserPopover();
+      return;
+    }
+
+    // 3. Header Month Picker popover
+    const monthPop = document.getElementById('monthPickerPopover');
+    if (monthPop && !monthPop.classList.contains('hidden')) {
+      closeMonthPopover();
+      return;
+    }
+
+    // 4. Inline Subcategory Edit inside Category Manager
+    if (state.editingSubCat) {
+      window.cancelSubCategoryEdit();
+      return;
+    }
+
+    // 5. Category Style / Rename sub-modal
+    if (categoryEditModal && !categoryEditModal.classList.contains('hidden')) {
+      closeCategoryEditModal();
+      return;
+    }
+
+    // 6. Category Manager modal
+    if (categoryManageModal && !categoryManageModal.classList.contains('hidden')) {
+      categoryManageModal.classList.add('hidden');
+      return;
+    }
+
+    // 6-b. Budget Target modal
+    const budgetModalEl = document.getElementById('budgetModal');
+    if (budgetModalEl && !budgetModalEl.classList.contains('hidden')) {
+      closeBudgetModal();
+      return;
+    }
+
+    // 7. Expense Record / Edit modal
+    const expModal = document.getElementById('expenseModal');
+    if (expModal && !expModal.classList.contains('hidden')) {
+      closeExpenseModal();
+      return;
+    }
+
+    // 8. Unified Settings & Data modal
+    if (dataModal && !dataModal.classList.contains('hidden')) {
+      dataModal.classList.add('hidden');
+      return;
+    }
+
+    // 9. Side Dev Request Drawer
+    const devDrawer = document.getElementById('devReqDrawer');
+    if (devDrawer && !devDrawer.classList.contains('hidden')) {
+      toggleDevReqDrawer(false);
+    }
+  });
+}

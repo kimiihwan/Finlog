@@ -6,6 +6,8 @@ COPY package*.json ./
 RUN npm install --omit=dev
 
 COPY server.js ./
+COPY lib ./lib
+COPY routes ./routes
 COPY public ./public
 COPY data ./data
 

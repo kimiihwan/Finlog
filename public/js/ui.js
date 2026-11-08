@@ -1,0 +1,531 @@
+function showToast(msg, options = {}) {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = 'toast';
+
+  const textSpan = document.createElement('span');
+  textSpan.textContent = msg;
+  el.appendChild(textSpan);
+
+  const duration = options.duration || (options.actionText ? 4800 : 2600);
+  let timer = null;
+
+  if (options.actionText && typeof options.onAction === 'function') {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'toast-action-btn';
+    btn.textContent = options.actionText;
+    btn.addEventListener('click', () => {
+      if (timer) clearTimeout(timer);
+      el.remove();
+      options.onAction();
+    });
+    el.appendChild(btn);
+  }
+
+  container.appendChild(el);
+  timer = setTimeout(() => {
+    el.remove();
+  }, duration);
+}
+
+let activeConfirmResolver = null;
+
+function closeConfirmModal(result = false) {
+  const modal = document.getElementById('finlogConfirmModal');
+  if (modal) modal.classList.add('hidden');
+  if (activeConfirmResolver) {
+    const resolve = activeConfirmResolver;
+    activeConfirmResolver = null;
+    resolve(Boolean(result));
+  }
+}
+
+function showConfirmModal({
+  title = '확인',
+  message = '계속 진행하시겠습니까?',
+  confirmText = '확인',
+  cancelText = '취소',
+  danger = true
+} = {}) {
+  const modal = document.getElementById('finlogConfirmModal');
+  if (!modal) {
+    return Promise.resolve(window.confirm(message));
+  }
+  const titleEl = document.getElementById('confirmModalTitle');
+  const msgEl = document.getElementById('confirmModalMessage');
+  const okBtn = document.getElementById('confirmModalOkBtn');
+  const cancelBtn = document.getElementById('confirmModalCancelBtn');
+  const iconWrap = document.getElementById('confirmModalIconWrap');
+
+  if (titleEl) titleEl.textContent = title;
+  if (msgEl) msgEl.textContent = message;
+  if (okBtn) {
+    okBtn.textContent = confirmText;
+    okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+  }
+  if (cancelBtn) cancelBtn.textContent = cancelText;
+  if (iconWrap) {
+    iconWrap.classList.toggle('info', !danger);
+  }
+
+  modal.classList.remove('hidden');
+  setTimeout(() => {
+    if (okBtn) okBtn.focus();
+  }, 30);
+
+  return new Promise((resolve) => {
+    activeConfirmResolver = resolve;
+  });
+}
+
+async function withButtonLoading(btnEl, asyncFn, loadingLabel = '저장 중...') {
+  if (!btnEl) {
+    return asyncFn();
+  }
+  if (btnEl.dataset.loading === 'true') return;
+  const origHtml = btnEl.innerHTML;
+  btnEl.dataset.loading = 'true';
+  btnEl.disabled = true;
+  btnEl.classList.add('is-loading');
+  btnEl.innerHTML = `<span class="btn-spinner"></span><span>${escapeHtml(loadingLabel)}</span>`;
+  try {
+    return await asyncFn();
+  } finally {
+    btnEl.dataset.loading = 'false';
+    btnEl.disabled = false;
+    btnEl.classList.remove('is-loading');
+    btnEl.innerHTML = origHtml;
+  }
+}
+
+
+const CUSTOM_SELECT_IDS = [
+  'filterCategory2',
+  'assetType',
+  'expCategory1',
+  'expCategory2',
+  'expLinkedAsset',
+  'expInstallmentMonths',
+  'devReqWriteAuthor',
+  'devReqWriteTag'
+];
+
+const CARET_SVG = `<svg class="finlog-select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
+const CHECK_OPT_SVG = `<svg class="finlog-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+function initCustomSelects() {
+  CUSTOM_SELECT_IDS.forEach((id) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.classList.add('finlog-native-select-hidden');
+
+    let wrap = document.querySelector(`.finlog-select[data-select-id="${id}"]`);
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'finlog-select';
+      wrap.dataset.selectId = id;
+      wrap.innerHTML = `
+        <button type="button" class="finlog-select-trigger" id="finlogTrigger-${id}">
+          <span class="finlog-trigger-left"></span>
+          ${CARET_SVG}
+        </button>
+        <div class="finlog-select-menu hidden" id="finlogMenu-${id}"></div>
+      `;
+      sel.insertAdjacentElement('afterend', wrap);
+
+      const triggerBtn = wrap.querySelector('.finlog-select-trigger');
+      triggerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleCustomSelectMenu(id);
+      });
+    }
+  });
+
+  syncAllCustomSelects();
+}
+
+function getCustomSelectOptionVisual(selectId, optValue, optText) {
+  if (selectId === 'expCategory1') {
+    const theme = getCategoryTheme(optValue);
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${theme.softBg}; color:${theme.color};">${theme.svg}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'expCategory2') {
+    const c1 = document.getElementById('expCategory1')?.value || '';
+    const theme = getCategoryTheme(c1);
+    return {
+      iconHtml: `<span class="color-dot" style="background:${theme.color}; width:9px; height:9px;"></span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'expLinkedAsset') {
+    const isUnlinked = !optValue;
+    const bg = isUnlinked ? '#f1f5f9' : '#ecfdf5';
+    const col = isUnlinked ? '#64748b' : '#059669';
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col};">${ACTION_SVGS.bank}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'assetType') {
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:#eef2ff; color:#4f46e5;">${FINLOG_ICON_MAP.piggy}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'devReqWriteAuthor') {
+    const colorMap = { '우담': '#ec4899', '희환': '#4f46e5', '공동': '#059669', '공통': '#059669' };
+    const dotColor = colorMap[optValue] || '#4f46e5';
+    return {
+      iconHtml: `<span class="color-dot" style="background:${dotColor}; width:8.5px; height:8.5px;"></span>`,
+      labelHtml: `<span class="finlog-opt-label">작성: ${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'devReqWriteTag') {
+    const tagColors = { '기능추가': '#4f46e5', 'UI/디자인': '#db2777', '수정요청': '#d97706' };
+    const col = tagColors[optValue] || '#475569';
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${hexToSoftBg(col)}; color:${col}; width:18px; height:18px;">${FINLOG_ICON_MAP.tag}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'expInstallmentMonths') {
+    const isInst = Number(optValue) > 1;
+    const bg = isInst ? '#eef2ff' : '#f1f5f9';
+    const col = isInst ? '#4f46e5' : '#64748b';
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col}; width:18px; height:18px;">${FINLOG_ICON_MAP.card}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  // filterCategory2
+  const c1Filter = document.getElementById('filterCategory1')?.value || 'ALL';
+  const theme = c1Filter !== 'ALL' ? getCategoryTheme(c1Filter) : { softBg: '#eef2ff', color: '#4f46e5', svg: FINLOG_ICON_MAP.tag };
+  return {
+    iconHtml: `<span class="finlog-trigger-icon" style="background:${theme.softBg}; color:${theme.color}; width:20px; height:20px;">${theme.svg}</span>`,
+    labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+  };
+}
+
+function renderCustomSelectVisual(selectId) {
+  const sel = document.getElementById(selectId);
+  const triggerBtn = document.getElementById(`finlogTrigger-${selectId}`);
+  const menuEl = document.getElementById(`finlogMenu-${selectId}`);
+  if (!sel || !triggerBtn || !menuEl) return;
+
+  const isDisabled = Boolean(sel.disabled);
+  triggerBtn.disabled = isDisabled;
+  triggerBtn.classList.toggle('disabled', isDisabled);
+  if (isDisabled) {
+    triggerBtn.classList.remove('open');
+    menuEl.classList.add('hidden');
+  }
+
+  const options = Array.from(sel.options);
+  const selectedOpt = options.find((o) => o.value === sel.value) || options[0];
+
+  if (selectId === 'expInstallmentMonths' && isDisabled) {
+    triggerBtn.querySelector('.finlog-trigger-left').innerHTML = `
+      <span class="finlog-trigger-icon" style="background:#f1f5f9; color:#94a3b8; width:18px; height:18px;">${FINLOG_ICON_MAP.card}</span>
+      <span class="finlog-trigger-text">할부 개월 선택 (체크 시 활성화)</span>
+    `;
+  } else if (selectedOpt) {
+    const vis = getCustomSelectOptionVisual(selectId, selectedOpt.value, selectedOpt.textContent);
+    triggerBtn.querySelector('.finlog-trigger-left').innerHTML = `
+      ${vis.iconHtml}
+      <span class="finlog-trigger-text">${escapeHtml(selectedOpt.textContent)}</span>
+    `;
+  } else {
+    triggerBtn.querySelector('.finlog-trigger-left').innerHTML = `<span class="finlog-trigger-text">선택</span>`;
+  }
+
+  menuEl.innerHTML = options
+    .map((opt) => {
+      const isSelected = opt.value === sel.value;
+      const vis = getCustomSelectOptionVisual(selectId, opt.value, opt.textContent);
+      return `
+        <button
+          type="button"
+          class="finlog-select-option ${isSelected ? 'selected' : ''}"
+          onclick="pickFinlogSelectOption('${escapeJsArg(selectId)}', '${escapeJsArg(opt.value)}')"
+        >
+          <span class="finlog-opt-left">
+            ${vis.iconHtml}
+            ${vis.labelHtml}
+          </span>
+          ${isSelected ? CHECK_OPT_SVG : ''}
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function syncAllCustomSelects() {
+  CUSTOM_SELECT_IDS.forEach((id) => renderCustomSelectVisual(id));
+}
+
+function toggleCustomSelectMenu(selectId) {
+  const sel = document.getElementById(selectId);
+  const triggerBtn = document.getElementById(`finlogTrigger-${selectId}`);
+  const menuEl = document.getElementById(`finlogMenu-${selectId}`);
+  if (!sel || sel.disabled || !triggerBtn || !menuEl) return;
+
+  const isOpening = menuEl.classList.contains('hidden');
+  closeAllCustomSelects();
+
+  if (isOpening) {
+    renderCustomSelectVisual(selectId);
+    menuEl.classList.remove('hidden');
+    triggerBtn.classList.add('open');
+  }
+}
+
+function closeAllCustomSelects() {
+  CUSTOM_SELECT_IDS.forEach((id) => {
+    const triggerBtn = document.getElementById(`finlogTrigger-${id}`);
+    const menuEl = document.getElementById(`finlogMenu-${id}`);
+    if (triggerBtn) triggerBtn.classList.remove('open');
+    if (menuEl) menuEl.classList.add('hidden');
+  });
+}
+
+window.pickFinlogSelectOption = function (selectId, val) {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  sel.value = val;
+  closeAllCustomSelects();
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+  syncAllCustomSelects();
+};
+
+
+// === Custom Finlog Month Picker ===
+function renderMonthPopover() {
+  const currYm = getCurrentYearMonth();
+  const maxNavYm = getMaxNavigableYearMonth();
+  const [maxY] = maxNavYm.split('-').map(Number);
+  if (state.pickerYear > maxY) {
+    state.pickerYear = maxY;
+  }
+
+  document.getElementById('pickerYearLabel').textContent = `${state.pickerYear}년`;
+  const nextYearBtn = document.getElementById('pickerNextYearBtn');
+  if (nextYearBtn) {
+    const isMaxYear = state.pickerYear >= maxY;
+    nextYearBtn.disabled = isMaxYear;
+    nextYearBtn.classList.toggle('disabled', isMaxYear);
+  }
+
+  const grid = document.getElementById('pickerMonthGrid');
+  const [selY, selM] = state.selectedMonth.split('-').map(Number);
+
+  const monthInstCountMap = {};
+  (state.expenses || []).forEach((e) => {
+    const ym = (e.datetime || '').slice(0, 7);
+    if (ym && Number(e.installmentMonths || 1) > 1) {
+      monthInstCountMap[ym] = (monthInstCountMap[ym] || 0) + 1;
+    }
+  });
+
+  let html = '';
+  for (let m = 1; m <= 12; m++) {
+    const isSelected = state.pickerYear === selY && m === selM;
+    const ymVal = `${state.pickerYear}-${String(m).padStart(2, '0')}`;
+    const hasScheduledInst = ymVal > currYm && (monthInstCountMap[ymVal] || 0) > 0;
+    const isBlockedFuture = ymVal > currYm && !hasScheduledInst;
+    html += `
+      <button
+        type="button"
+        class="month-cell-btn ${isSelected ? 'active' : ''} ${isBlockedFuture ? 'disabled-future' : ''} ${hasScheduledInst ? 'has-scheduled-inst' : ''}"
+        ${
+          isBlockedFuture
+            ? 'disabled title="미래 월은 선택할 수 없습니다"'
+            : `onclick="selectMonthFromPopover('${ymVal}')" title="${hasScheduledInst ? `예정된 할부 ${monthInstCountMap[ymVal]}건 조회` : `${m}월 조회`}"`
+        }
+      >
+        <span>${m}월</span>
+        ${hasScheduledInst ? `<span class="month-cell-inst-dot">할부 ${monthInstCountMap[ymVal]}</span>` : ''}
+      </button>
+    `;
+  }
+  grid.innerHTML = html;
+}
+
+window.selectMonthFromPopover = function (ymVal) {
+  const maxNavYm = getMaxNavigableYearMonth();
+  if (ymVal > maxNavYm) return;
+  state.selectedMonth = ymVal;
+  closeMonthPopover();
+  renderAll();
+};
+
+function toggleMonthPopover() {
+  const pop = document.getElementById('monthPickerPopover');
+  const btn = document.getElementById('monthPickerTrigger');
+  if (pop.classList.contains('hidden')) {
+    const [y] = state.selectedMonth.split('-').map(Number);
+    state.pickerYear = y;
+    renderMonthPopover();
+    pop.classList.remove('hidden');
+    btn.classList.add('open');
+  } else {
+    closeMonthPopover();
+  }
+}
+
+function closeMonthPopover() {
+  document.getElementById('monthPickerPopover').classList.add('hidden');
+  document.getElementById('monthPickerTrigger').classList.remove('open');
+}
+
+// === Custom Finlog Date & Time Picker ===
+function setCustomDatetimeValue(isoStr) {
+  const fallback = getCurrentLocalDatetime();
+  const val = isoStr && isoStr.includes('T') ? isoStr : fallback;
+  const [datePart, timePart] = val.split('T');
+  const [y, m] = datePart.split('-').map(Number);
+  const [hh, mm] = (timePart || '12:00').slice(0, 5).split(':');
+
+  state.dtCalYear = y;
+  state.dtCalMonth = m;
+  state.dtSelectedDate = datePart;
+  state.dtSelectedHour = String(hh || '12').padStart(2, '0');
+  state.dtSelectedMinute = String(mm || '00').padStart(2, '0');
+
+  syncDatetimeDom();
+}
+
+function syncDatetimeDom() {
+  const combined = `${state.dtSelectedDate}T${state.dtSelectedHour}:${state.dtSelectedMinute}`;
+  document.getElementById('expDatetime').value = combined;
+  document.getElementById('dtDisplayDateText').textContent = formatKoreanFullDate(state.dtSelectedDate);
+  document.getElementById('dtDisplayTimeText').textContent = `${state.dtSelectedHour}:${state.dtSelectedMinute}`;
+  const preview = document.getElementById('dtPreviewFooterText');
+  if (preview) {
+    preview.textContent = `${formatKoreanFullDate(state.dtSelectedDate)} ${state.dtSelectedHour}:${state.dtSelectedMinute}`;
+  }
+  if (typeof updateInstallmentPreview === 'function') {
+    updateInstallmentPreview();
+  }
+}
+
+function renderCustomDtPopover() {
+  const currYm = getCurrentYearMonth();
+  const todayStr = getTodayDateStr();
+  const [currY, currM] = currYm.split('-').map(Number);
+
+  const calYm = `${state.dtCalYear}-${String(state.dtCalMonth).padStart(2, '0')}`;
+  if (calYm > currYm) {
+    state.dtCalYear = currY;
+    state.dtCalMonth = currM;
+  }
+
+  const y = state.dtCalYear;
+  const m = state.dtCalMonth;
+  document.getElementById('calMonthYearTitle').textContent = `${y}년 ${m}월`;
+
+  const calNextBtn = document.getElementById('calNextMonthBtn');
+  if (calNextBtn) {
+    const isAtOrAfterCurrentMonth = `${y}-${String(m).padStart(2, '0')}` >= currYm;
+    calNextBtn.disabled = isAtOrAfterCurrentMonth;
+    calNextBtn.classList.toggle('disabled', isAtOrAfterCurrentMonth);
+  }
+
+  const firstDay = new Date(y, m - 1, 1).getDay();
+  const lastDate = new Date(y, m, 0).getDate();
+  const prevLastDate = new Date(y, m - 1, 0).getDate();
+
+  let daysHtml = '';
+  for (let i = firstDay - 1; i >= 0; i--) {
+    daysHtml += `<button type="button" class="cal-day-btn muted" disabled>${prevLastDate - i}</button>`;
+  }
+
+  for (let d = 1; d <= lastDate; d++) {
+    const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const isSelected = dateStr === state.dtSelectedDate;
+    const isToday = dateStr === todayStr;
+    const isFuture = dateStr > todayStr;
+    daysHtml += `
+      <button
+        type="button"
+        class="cal-day-btn ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''} ${isFuture ? 'disabled-future' : ''}"
+        ${isFuture ? 'disabled title="미래 날짜는 선택할 수 없습니다"' : `onclick="pickCalendarDate('${dateStr}')"`}
+      >
+        ${d}
+      </button>
+    `;
+  }
+
+  document.getElementById('calDaysGrid').innerHTML = daysHtml;
+
+  const hourList = document.getElementById('dtHourList');
+  let hourHtml = '';
+  for (let h = 0; h < 24; h++) {
+    const hh = String(h).padStart(2, '0');
+    const active = hh === state.dtSelectedHour;
+    hourHtml += `<button type="button" class="dt-time-item ${active ? 'active' : ''}" onclick="pickCalendarHour('${hh}')">${hh}시</button>`;
+  }
+  hourList.innerHTML = hourHtml;
+
+  const minList = document.getElementById('dtMinuteList');
+  let minHtml = '';
+  for (let min = 0; min < 60; min++) {
+    const mm = String(min).padStart(2, '0');
+    const active = mm === state.dtSelectedMinute;
+    minHtml += `<button type="button" class="dt-time-item ${active ? 'active' : ''}" onclick="pickCalendarMinute('${mm}')">${mm}분</button>`;
+  }
+  minList.innerHTML = minHtml;
+
+  syncDatetimeDom();
+}
+
+window.pickCalendarDate = function (dateStr) {
+  if (dateStr > getTodayDateStr()) return;
+  state.dtSelectedDate = dateStr;
+  renderCustomDtPopover();
+};
+
+window.pickCalendarHour = function (hh) {
+  state.dtSelectedHour = hh;
+  renderCustomDtPopover();
+};
+
+window.pickCalendarMinute = function (mm) {
+  state.dtSelectedMinute = mm;
+  renderCustomDtPopover();
+};
+
+function toggleDtPopover() {
+  const pop = document.getElementById('dtPickerPopover');
+  const btn = document.getElementById('dtPickerTriggerBtn');
+  if (pop.classList.contains('hidden')) {
+    renderCustomDtPopover();
+    pop.classList.remove('hidden');
+    btn.classList.add('open');
+    setTimeout(() => {
+      const activeH = document.querySelector('#dtHourList .dt-time-item.active');
+      const activeM = document.querySelector('#dtMinuteList .dt-time-item.active');
+      if (activeH) activeH.scrollIntoView({ block: 'center' });
+      if (activeM) activeM.scrollIntoView({ block: 'center' });
+    }, 20);
+  } else {
+    closeDtPopover();
+  }
+}
+
+function closeDtPopover() {
+  document.getElementById('dtPickerPopover').classList.add('hidden');
+  document.getElementById('dtPickerTriggerBtn').classList.remove('open');
+}
+
