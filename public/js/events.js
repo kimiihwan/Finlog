@@ -337,9 +337,7 @@ function bindExpenseEvents() {
     cancelBudgetBtn.addEventListener('click', closeBudgetModal);
   }
   if (budgetModal) {
-    budgetModal.addEventListener('click', (e) => {
-      if (e.target.id === 'budgetModal') closeBudgetModal();
-    });
+    bindModalBackdropClose(budgetModal, closeBudgetModal);
   }
   const fillPrevBudgetsBtn = document.getElementById('fillPrevMonthBudgetsBtn');
   if (fillPrevBudgetsBtn) {
@@ -377,9 +375,7 @@ function bindExpenseEvents() {
     });
   }
 
-  document.getElementById('expenseModal').addEventListener('click', (e) => {
-    if (e.target.id === 'expenseModal') closeExpenseModal();
-  });
+  bindModalBackdropClose(document.getElementById('expenseModal'), closeExpenseModal);
 
   document.getElementById('goManageCategoryBtn').addEventListener('click', () => {
     closeExpenseModal();
@@ -583,8 +579,13 @@ function bindExpenseEvents() {
   document.getElementById('filterCategory2').addEventListener('change', () => {
     renderExpenseList(state.selectedMonth);
   });
+  let searchRafId = 0;
   document.getElementById('searchExpenseInput').addEventListener('input', () => {
-    renderExpenseList(state.selectedMonth);
+    if (searchRafId) cancelAnimationFrame(searchRafId);
+    searchRafId = requestAnimationFrame(() => {
+      searchRafId = 0;
+      renderExpenseList(state.selectedMonth);
+    });
   });
 }
 
@@ -660,8 +661,14 @@ function bindAnalyticsEvents() {
     });
   });
 
+  let resizeRafId = 0;
   window.addEventListener('resize', () => {
-    drawStackedBridgeRibbons();
+    if (getActiveTabId() !== 'tab-analytics') return;
+    if (resizeRafId) cancelAnimationFrame(resizeRafId);
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = 0;
+      drawStackedBridgeRibbons();
+    });
   });
 }
 
@@ -755,9 +762,7 @@ function bindCategoryAndSettingsEvents() {
   const categoryEditModal = document.getElementById('categoryEditModal');
   document.getElementById('closeCatEditModalBtn').addEventListener('click', closeCategoryEditModal);
   document.getElementById('cancelCatEditModalBtn').addEventListener('click', closeCategoryEditModal);
-  categoryEditModal.addEventListener('click', (e) => {
-    if (e.target.id === 'categoryEditModal') closeCategoryEditModal();
-  });
+  bindModalBackdropClose(categoryEditModal, closeCategoryEditModal);
 
   document.getElementById('catEditNameInput').addEventListener('input', () => {
     renderCategoryEditPickerUI();
@@ -819,10 +824,8 @@ function bindCategoryAndSettingsEvents() {
   document.getElementById('closeCategoryManagerBtn').addEventListener('click', () => {
     categoryManageModal.classList.add('hidden');
   });
-  categoryManageModal.addEventListener('click', (e) => {
-    if (e.target.id === 'categoryManageModal') {
-      categoryManageModal.classList.add('hidden');
-    }
+  bindModalBackdropClose(categoryManageModal, () => {
+    categoryManageModal.classList.add('hidden');
   });
 
   document.getElementById('openDataModalBtn').addEventListener('click', () => {
@@ -832,10 +835,8 @@ function bindCategoryAndSettingsEvents() {
   document.getElementById('closeDataModalBtn').addEventListener('click', () => {
     dataModal.classList.add('hidden');
   });
-  dataModal.addEventListener('click', (e) => {
-    if (e.target.id === 'dataModal') {
-      dataModal.classList.add('hidden');
-    }
+  bindModalBackdropClose(dataModal, () => {
+    dataModal.classList.add('hidden');
   });
 
   // CSV Download
@@ -986,9 +987,7 @@ function bindGlobalModalEvents() {
     confirmOkBtn.addEventListener('click', () => closeConfirmModal(true));
   }
   if (confirmModalEl) {
-    confirmModalEl.addEventListener('click', (e) => {
-      if (e.target.id === 'finlogConfirmModal') closeConfirmModal(false);
-    });
+    bindModalBackdropClose(confirmModalEl, () => closeConfirmModal(false));
   }
 
   // Global ESC key support to close popovers, dropdowns, inline edits, modals, and drawers in priority order

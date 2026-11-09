@@ -1,22 +1,36 @@
+function clearPassiveToasts() {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  container.querySelectorAll('.toast:not([data-has-action="true"])').forEach((el) => el.remove());
+}
+
 function showToast(msg, options = {}) {
   const container = document.getElementById('toastContainer');
   if (!container) return;
+
+  const hasAction = Boolean(options.actionText && typeof options.onAction === 'function');
+  if (!hasAction) {
+    clearPassiveToasts();
+  }
+
   const el = document.createElement('div');
   el.className = 'toast';
+  el.dataset.hasAction = hasAction ? 'true' : 'false';
 
   const textSpan = document.createElement('span');
   textSpan.textContent = msg;
   el.appendChild(textSpan);
 
-  const duration = options.duration || (options.actionText ? 4800 : 2600);
+  const duration = options.duration || (hasAction ? 4800 : 2100);
   let timer = null;
 
-  if (options.actionText && typeof options.onAction === 'function') {
+  if (hasAction) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'toast-action-btn';
     btn.textContent = options.actionText;
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       if (timer) clearTimeout(timer);
       el.remove();
       options.onAction();
@@ -28,6 +42,20 @@ function showToast(msg, options = {}) {
   timer = setTimeout(() => {
     el.remove();
   }, duration);
+}
+
+function bindModalBackdropClose(modalEl, onClose) {
+  if (!modalEl || typeof onClose !== 'function') return;
+  let pointerDownOnBackdrop = false;
+  modalEl.addEventListener('pointerdown', (e) => {
+    pointerDownOnBackdrop = e.target === modalEl;
+  });
+  modalEl.addEventListener('click', (e) => {
+    if (pointerDownOnBackdrop && e.target === modalEl) {
+      onClose();
+    }
+    pointerDownOnBackdrop = false;
+  });
 }
 
 let activeConfirmResolver = null;

@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const { DB_PATH, ensureDb } = require('./lib/db');
+const { gzipMiddleware } = require('./lib/http');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -25,6 +26,7 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(gzipMiddleware);
 app.use(express.json({ limit: '5mb' }));
 app.use(
   express.static(path.join(__dirname, 'public'), {

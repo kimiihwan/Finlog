@@ -137,6 +137,7 @@ function renderUserSelectionCounts() {
 function syncHeaderUserBadge() {
   const u = state.currentUser || 'heehwan';
   const label = USER_LABELS[u] || '희환';
+  document.body.dataset.userTheme = u;
   const pill = document.getElementById('headerUserSwitchBtn');
   const nameEl = document.getElementById('headerUserNameLabel');
   if (pill) {
@@ -298,20 +299,24 @@ window.selectFinlogUser = async function (userKey) {
 
   try {
     const db = await apiCall(`/api/state?user=${validKey}`);
-    applyServerState(db);
-
     const gate = document.getElementById('landingGate');
     const shell = document.getElementById('appShell');
     const sideTrigger = document.getElementById('devReqSideTrigger');
+    const isFromGate = Boolean(gate && !gate.classList.contains('hidden'));
 
-    gate.classList.add('unlocking');
-    setTimeout(() => {
-      gate.classList.add('hidden');
-      shell.classList.remove('hidden');
+    if (isFromGate) {
+      if (shell) shell.classList.remove('hidden');
       if (sideTrigger) sideTrigger.classList.remove('hidden');
-      renderAll();
-      showToast(`'${USER_LABELS[validKey]}' 가계부로 입장했습니다.`);
-    }, 320);
+      gate.classList.add('unlocking');
+      applyServerState(db);
+      setTimeout(() => {
+        gate.classList.add('hidden');
+        showToast(`'${USER_LABELS[validKey]}' 가계부로 입장했습니다.`);
+      }, 320);
+    } else {
+      applyServerState(db);
+      showToast(`'${USER_LABELS[validKey]}' 가계부로 전환했습니다.`);
+    }
   } catch (err) {
     showToast(err.message);
   }

@@ -1,16 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <defs>
     <linearGradient id="finlogBg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#4f46e5"/>
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="55%" stop-color="#4f46e5"/>
       <stop offset="100%" stop-color="#312e81"/>
     </linearGradient>
+    <linearGradient id="finlogAccent" x1="16" y1="8" x2="25" y2="23" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
   </defs>
-  <rect width="32" height="32" rx="8.5" fill="url(#finlogBg)"/>
+  <rect width="32" height="32" rx="9" fill="url(#finlogBg)"/>
+  <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8.25" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
   <!-- F: Left Ledger / Chart Stem -->
-  <path d="M8.5 22.5V9.5H17.5" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8.5 15.5H14.5" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round"/>
+  <path d="M8.5 22.5V9.5H17.5" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8.5 15.5H14.5" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round"/>
   <!-- L: Right Nested Ledger / Rising Axis -->
-  <path d="M16.5 13.5V22.5H23.5" stroke="#a5b4fc" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 13.5V22.5H23.5" stroke="#c7d2fe" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- i / Growth Accent Dot -->
-  <circle cx="22" cy="9.5" r="2.1" fill="#34d399"/>
+  <circle cx="22" cy="9.5" r="2.4" fill="url(#finlogAccent)"/>
 </svg>

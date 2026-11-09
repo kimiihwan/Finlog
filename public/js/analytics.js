@@ -726,24 +726,62 @@ function renderCat1PieAndList(exps, prevExps = []) {
   const canvasEl = document.getElementById('cat1PieChart');
   if (!canvasEl) return;
   const ctx = canvasEl.getContext('2d');
-  if (cat1PieChartInstance) cat1PieChartInstance.destroy();
+  const nextLabels = donutItems.length ? donutItems.map((i) => i.cat1) : ['없음'];
+  const nextData = donutItems.length ? donutItems.map((i) => i.amount) : [1];
+  const nextBgColors = donutItems.length
+    ? donutItems.map((i) => {
+        const col = getCategoryTheme(i.cat1).color;
+        if (activeFilterC1 !== 'ALL' && activeFilterC1 !== i.cat1) {
+          return col + '40';
+        }
+        return col;
+      })
+    : ['#e2e8f0'];
+
+  const handleDonutClick = (_evt, elements) => {
+    if (!donutItems.length || !elements || !elements.length) {
+      if (activeFilterC1 !== 'ALL') {
+        window.selectCategoryFilterChip('ALL');
+      }
+      return;
+    }
+    const idx = elements[0].index;
+    const clickedCat = donutItems[idx]?.cat1;
+    if (clickedCat) {
+      window.toggleDonutCategoryFilter(clickedCat);
+    }
+  };
+
+  const formatDonutTooltip = (context) => {
+    if (!donutItems.length) return '지출 없음';
+    const item = donutItems[context.dataIndex];
+    if (!item) return '';
+    const targetTxt = item.budgetPct !== null ? ` · 목표 ${item.budgetPct}%` : '';
+    return ` ${item.cat1}: ${formatKRW(item.amount)} (비중 ${item.pct}%${targetTxt})`;
+  };
+
+  if (cat1PieChartInstance && cat1PieChartInstance.canvas === canvasEl) {
+    cat1PieChartInstance.data.labels = nextLabels;
+    cat1PieChartInstance.data.datasets[0].data = nextData;
+    cat1PieChartInstance.data.datasets[0].backgroundColor = nextBgColors;
+    cat1PieChartInstance.options.onClick = handleDonutClick;
+    cat1PieChartInstance.options.plugins.tooltip.callbacks.label = formatDonutTooltip;
+    cat1PieChartInstance.update();
+    return;
+  }
+
+  if (cat1PieChartInstance) {
+    cat1PieChartInstance.destroy();
+  }
 
   cat1PieChartInstance = new Chart(ctx, {
     type: 'doughnut',
     data: {
-      labels: donutItems.length ? donutItems.map((i) => i.cat1) : ['없음'],
+      labels: nextLabels,
       datasets: [
         {
-          data: donutItems.length ? donutItems.map((i) => i.amount) : [1],
-          backgroundColor: donutItems.length
-            ? donutItems.map((i) => {
-                const col = getCategoryTheme(i.cat1).color;
-                if (activeFilterC1 !== 'ALL' && activeFilterC1 !== i.cat1) {
-                  return col + '40';
-                }
-                return col;
-              })
-            : ['#e2e8f0'],
+          data: nextData,
+          backgroundColor: nextBgColors,
           borderWidth: 2.5,
           borderColor: '#ffffff',
           hoverOffset: 6
@@ -753,30 +791,16 @@ function renderCat1PieAndList(exps, prevExps = []) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      cutout: '66%',
-      onClick: (_evt, elements) => {
-        if (!donutItems.length || !elements || !elements.length) {
-          if (activeFilterC1 !== 'ALL') {
-            window.selectCategoryFilterChip('ALL');
-          }
-          return;
-        }
-        const idx = elements[0].index;
-        const clickedCat = donutItems[idx]?.cat1;
-        if (clickedCat) {
-          window.toggleDonutCategoryFilter(clickedCat);
-        }
+      animation: {
+        duration: 280
       },
+      cutout: '66%',
+      onClick: handleDonutClick,
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (context) => {
-              if (!donutItems.length) return '지출 없음';
-              const item = donutItems[context.dataIndex];
-              const targetTxt = item.budgetPct !== null ? ` · 목표 ${item.budgetPct}%` : '';
-              return ` ${item.cat1}: ${formatKRW(item.amount)} (비중 ${item.pct}%${targetTxt})`;
-            }
+            label: formatDonutTooltip
           }
         }
       }

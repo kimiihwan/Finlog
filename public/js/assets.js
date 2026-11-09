@@ -342,19 +342,37 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
       .join('');
   }
 
-  const ctx = document.getElementById('accountSharePieChart').getContext('2d');
-  if (accountSharePieChartInstance) accountSharePieChartInstance.destroy();
-
+  const canvasEl = document.getElementById('accountSharePieChart');
+  const ctx = canvasEl.getContext('2d');
   const hasData = sorted.some((s) => s.amount > 0);
+  const nextLabels = hasData ? sorted.map((i) => i.name) : ['없음'];
+  const nextData = hasData ? sorted.map((i) => i.amount) : [1];
+  const nextBgColors = hasData ? sorted.map((i) => i.color) : ['#e2e8f0'];
+  const formatShareTooltip = (context) => {
+    if (!hasData) return '내역 없음';
+    const item = sorted[context.dataIndex];
+    return item ? ` ${item.name}: ${formatKRW(item.amount)} (${item.pct}%)` : '';
+  };
+
+  if (accountSharePieChartInstance && accountSharePieChartInstance.canvas === canvasEl) {
+    accountSharePieChartInstance.data.labels = nextLabels;
+    accountSharePieChartInstance.data.datasets[0].data = nextData;
+    accountSharePieChartInstance.data.datasets[0].backgroundColor = nextBgColors;
+    accountSharePieChartInstance.options.plugins.tooltip.callbacks.label = formatShareTooltip;
+    accountSharePieChartInstance.update();
+    return;
+  }
+
+  if (accountSharePieChartInstance) accountSharePieChartInstance.destroy();
 
   accountSharePieChartInstance = new Chart(ctx, {
     type: 'doughnut',
     data: {
-      labels: hasData ? sorted.map((i) => i.name) : ['없음'],
+      labels: nextLabels,
       datasets: [
         {
-          data: hasData ? sorted.map((i) => i.amount) : [1],
-          backgroundColor: hasData ? sorted.map((i) => i.color) : ['#e2e8f0'],
+          data: nextData,
+          backgroundColor: nextBgColors,
           borderWidth: 2,
           borderColor: '#ffffff'
         }
@@ -363,16 +381,13 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: { duration: 280 },
       cutout: '62%',
       plugins: {
         legend: { display: false },
         tooltip: {
           callbacks: {
-            label: (context) => {
-              if (!hasData) return '내역 없음';
-              const item = sorted[context.dataIndex];
-              return ` ${item.name}: ${formatKRW(item.amount)} (${item.pct}%)`;
-            }
+            label: formatShareTooltip
           }
         }
       }
@@ -407,7 +422,17 @@ function renderAssetGrowthChart(savingExpenses, totalInitialAsset = 0) {
     monthlySavingData.push(monthMap[ym] || 0);
   });
 
-  const ctx = document.getElementById('assetGrowthChart').getContext('2d');
+  const canvasEl = document.getElementById('assetGrowthChart');
+  const ctx = canvasEl.getContext('2d');
+
+  if (assetGrowthChartInstance && assetGrowthChartInstance.canvas === canvasEl) {
+    assetGrowthChartInstance.data.labels = labels;
+    assetGrowthChartInstance.data.datasets[0].data = cumulativeData;
+    assetGrowthChartInstance.data.datasets[1].data = monthlySavingData;
+    assetGrowthChartInstance.update();
+    return;
+  }
+
   if (assetGrowthChartInstance) assetGrowthChartInstance.destroy();
 
   assetGrowthChartInstance = new Chart(ctx, {
@@ -440,6 +465,7 @@ function renderAssetGrowthChart(savingExpenses, totalInitialAsset = 0) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: { duration: 280 },
       scales: {
         y: {
           beginAtZero: true,

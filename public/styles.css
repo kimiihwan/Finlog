@@ -1,5 +1,5 @@
 :root {
-  --bg-page: #f4f6fb;
+  --bg-page: #f3f6fc;
   --bg-card: #ffffff;
   --bg-subtle: #f8fafc;
   --text-main: #0f172a;
@@ -17,11 +17,13 @@
   --amber-soft: #fffbeb;
   --violet: #7c3aed;
   --violet-soft: #f5f3ff;
-  --radius-lg: 18px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
-  --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
-  --shadow-md: 0 14px 34px rgba(15, 23, 42, 0.12);
+  --radius-lg: 20px;
+  --radius-md: 13px;
+  --radius-sm: 9px;
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02);
+  --shadow-md: 0 16px 38px rgba(15, 23, 42, 0.11), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --user-accent: #4f46e5;
+  --user-accent-soft: rgba(79, 70, 229, 0.1);
 }
 
 * {
@@ -31,10 +33,15 @@
 }
 
 body {
-  font-family: 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-family: 'Pretendard Variable', 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   background-color: var(--bg-page);
+  background-image:
+    radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.05) 0px, transparent 45%),
+    radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0px, transparent 45%);
+  background-attachment: fixed;
   color: var(--text-main);
   line-height: 1.5;
+  letter-spacing: -0.012em;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -2545,25 +2552,36 @@ select:focus {
   display: none !important;
 }
 
-/* Toast */
+/* Toast (Positioned at bottom-left so it never overlaps the bottom-right '+ 지출 추가' button) */
 .toast-container {
   position: fixed;
   bottom: 24px;
-  right: 24px;
+  left: 24px;
+  right: auto;
   z-index: 1200;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  pointer-events: none;
 }
 
 .toast {
-  background: #1e293b;
+  background: rgba(30, 41, 59, 0.94);
+  backdrop-filter: blur(8px);
   color: #fff;
   padding: 11px 16px;
-  border-radius: 10px;
+  border-radius: 12px;
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.toast[data-has-action="true"] {
+  pointer-events: auto;
 }
 
 /* Unified Settings Modal & Monthly Delete List */
@@ -5821,34 +5839,6 @@ select:focus {
    5. UI/UX DESIGN SYSTEM POLISH & FINTECH REFINEMENTS
    ============================================================ */
 
-/* Tabular Numbers for Financial Precision */
-.kpi-value,
-.kpi-sub,
-.kpi-badge,
-.donut-center-value,
-.donut-center-mom-pill,
-.feed-amount,
-.day-sum-consume,
-.day-sum-saving,
-.breakdown-pct,
-.cat-mom-diff-pill,
-.budget-track-pct,
-.budget-track-meta,
-.budget-summary-total,
-.account-total-value,
-.account-share-badge-lg,
-.asset-hero-title,
-.stat-chip strong,
-.stacked-bar-total,
-.bridge-flow-amounts,
-.bridge-diff-pill,
-.mom-bar-val,
-.mom-diff-badge,
-.period-amt-row strong,
-.period-card-diff strong {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Quick In-Place User Switcher Popover */
 .header-user-switcher-wrap {
   position: relative;
@@ -7219,9 +7209,320 @@ select:focus {
   cursor: not-allowed;
 }
 
+/* ============================================================
+   7. UI Design System v2 — Tactile Modern Fintech & Couple Theme
+   ============================================================ */
 
+/* 1) Tabular Numerals for Financial Precision */
+.glance-main-val,
+.glance-vs-text,
+.glance-status-pill,
+.donut-center-value,
+.donut-center-count,
+.donut-center-mom-pill,
+.breakdown-curr-amt,
+.breakdown-pct,
+.cat-glance-mom,
+.cat-mom-diff-pill,
+.cat-target-meta-line,
+.budget-track-pct,
+.budget-track-meta,
+.feed-amount,
+.feed-inst-total,
+.day-sum-consume,
+.day-sum-saving,
+.expense-day-right,
+.count-pill,
+.main-tab-meta-pill,
+.kpi-value,
+.kpi-sub,
+.kpi-badge,
+.period-amt-row strong,
+.period-card-diff strong,
+.stacked-bar-total,
+.bridge-flow-amounts,
+.bridge-diff-pill,
+.mom-bar-val,
+.mom-diff-badge,
+.account-total-value,
+.account-share-badge-lg,
+.account-meta-pills,
+.account-goal-meta,
+.asset-hero-title,
+.stat-chip strong,
+#assetHeroTotal,
+#assetHeroInitialSum,
+#assetHeroMonthSaving,
+.budget-summary-total,
+.budget-cat-input,
+#expAmount {
+  font-variant-numeric: tabular-nums;
+}
 
+/* 2) Dynamic Profile Theme Accent (우담 / 희환 / 공동) */
+body[data-user-theme="woodam"] {
+  --user-accent: #e11d48;
+  --user-accent-soft: rgba(225, 29, 72, 0.1);
+  background-image:
+    radial-gradient(at 0% 0%, rgba(225, 29, 72, 0.06) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.05) 0px, transparent 48%);
+}
 
+body[data-user-theme="heehwan"] {
+  --user-accent: #4f46e5;
+  --user-accent-soft: rgba(79, 70, 229, 0.1);
+  background-image:
+    radial-gradient(at 0% 0%, rgba(79, 70, 229, 0.06) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(37, 99, 235, 0.05) 0px, transparent 48%);
+}
 
+body[data-user-theme="shared"] {
+  --user-accent: #059669;
+  --user-accent-soft: rgba(5, 150, 105, 0.1);
+  background-image:
+    radial-gradient(at 0% 0%, rgba(5, 150, 105, 0.06) 0px, transparent 48%),
+    radial-gradient(at 100% 0%, rgba(13, 148, 136, 0.05) 0px, transparent 48%);
+}
+
+.top-header {
+  border-top: 2px solid color-mix(in srgb, var(--user-accent) 32%, #e2e8f0);
+  box-shadow:
+    0 10px 28px -6px rgba(15, 23, 42, 0.06),
+    0 2px 6px rgba(15, 23, 42, 0.02);
+}
+
+/* 3) Landing Profile Cards & Tag Badges */
+.user-profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.user-profile-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.user-profile-tag.woodam {
+  background: #ffe4e6;
+  color: #e11d48;
+}
+
+.user-profile-tag.heehwan {
+  background: #e0e7ff;
+  color: #4f46e5;
+}
+
+.user-profile-tag.shared {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.user-profile-avatar {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.65), 0 4px 10px rgba(15, 23, 42, 0.06);
+}
+
+/* 4) Tactile Duotone Category Avatars */
+.cat-svg-avatar {
+  position: relative;
+  border-radius: 13px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent),
+    0 2px 5px rgba(15, 23, 42, 0.03);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.cat-svg-avatar.sm {
+  border-radius: 10px;
+}
+
+.cat-svg-avatar.xs {
+  border-radius: 8px;
+}
+
+.expense-feed-item:hover .cat-svg-avatar,
+.breakdown-item:hover .cat-svg-avatar {
+  transform: scale(1.05);
+}
+
+/* 5) Glance Summary Cards with Icon Badges */
+.summary-glance-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.025);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.summary-glance-card.mom-card {
+  background: linear-gradient(145deg, #ffffff 0%, #f8faff 100%);
+}
+
+.summary-glance-card.target-card {
+  background: linear-gradient(145deg, #ffffff 0%, #f4fdf9 100%);
+}
+
+#glanceTargetCard:hover {
+  transform: translateY(-1px);
+  border-color: #a7f3d0;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.07);
+}
+
+.glance-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.glance-icon-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.glance-icon-badge svg {
+  width: 15px;
+  height: 15px;
+}
+
+.glance-icon-badge.mom {
+  background: #eef2ff;
+  color: #4f46e5;
+  box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.15);
+}
+
+.glance-icon-badge.target {
+  background: #ecfdf5;
+  color: #059669;
+  box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.18);
+}
+
+.glance-target-bar {
+  height: 8px;
+  background: #e2e8f0;
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.glance-target-fill.ok {
+  background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+}
+
+.glance-target-fill.warn {
+  background: linear-gradient(90deg, #fbbf24 0%, #d97706 100%);
+}
+
+.glance-target-fill.over {
+  background: linear-gradient(90deg, #fb7185 0%, #e11d48 100%);
+}
+
+/* 6) Refined Day Timeline Headers & Expense Feed Items */
+.expense-day-header {
+  background: linear-gradient(90deg, #f8fafc 0%, #ffffff 100%);
+  border: 1px solid #e2e8f0;
+  border-left: 3.5px solid var(--primary);
+  border-radius: 11px;
+  padding: 8px 14px;
+}
+
+.expense-feed-item {
+  border-radius: 14px;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.expense-feed-item.clickable-row:hover {
+  transform: translateY(-1px);
+  border-color: #c7d2fe;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.045);
+}
+
+/* 7) Asset Hero Vault Card Upgrade */
+.asset-hero-card {
+  background: linear-gradient(135deg, #ffffff 0%, #f8faff 55%, #f0fdf4 100%);
+  border: 1px solid #dbeafe;
+  box-shadow: 0 10px 28px -8px rgba(79, 70, 229, 0.08);
+}
+
+/* ============================================================
+   8) Symmetrical 4-Corner Rounded Modal Box & Custom Scrollbars
+   ============================================================ */
+.modal-box {
+  border-radius: 22px;
+  overflow-x: hidden;
+  clip-path: inset(0 round 22px);
+}
+
+#expenseModal .modal-box {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+  clip-path: inset(0 round 22px);
+  padding: 20px 22px;
+}
+
+#expenseModal .modal-header {
+  flex-shrink: 0;
+  margin-bottom: 12px;
+}
+
+#expenseModal #expenseForm {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: visible;
+  padding: 2px 6px 4px 2px;
+  margin-right: -4px;
+  gap: 11px;
+}
+
+.modal-box::-webkit-scrollbar,
+#expenseModal #expenseForm::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-box::-webkit-scrollbar-track,
+#expenseModal #expenseForm::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 12px 0;
+}
+
+.modal-box::-webkit-scrollbar-thumb,
+#expenseModal #expenseForm::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.48);
+  border-radius: 999px;
+}
+
+.modal-box::-webkit-scrollbar-thumb:hover,
+#expenseModal #expenseForm::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.72);
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop .modal-box,
+  #expenseModal .modal-box {
+    border-radius: 22px 22px 0 0;
+    clip-path: inset(0 round 22px 22px 0 0);
+  }
+
+  .toast-container {
+    left: 16px;
+    right: auto;
+    bottom: 76px;
+    max-width: calc(100vw - 32px);
+  }
+}
 
 

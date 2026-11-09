@@ -546,7 +546,9 @@ function renderExpenseDonutDashboard(ym) {
   }
 
   renderCat1PieAndList(scopeExpsCurr, scopeExpsPrev);
-  renderPerCategorySubCharts(scopeExpsCurr);
+  if (state.expDonutViewMode === 'sub') {
+    renderPerCategorySubCharts(scopeExpsCurr);
+  }
 }
 
 window.openBudgetModal = function (focusCat1 = '') {
@@ -1020,6 +1022,7 @@ window.pickExpTitleSuggestion = function (idx) {
 
 // Expense Popup Modal & CRUD
 function openNewExpenseModal() {
+  if (typeof clearPassiveToasts === 'function') clearPassiveToasts();
   resetExpenseForm();
   populateLinkedAssetSelect();
   toggleSavingLinkBanner();
@@ -1041,6 +1044,7 @@ function closeExpenseModal() {
 window.startEditExpense = function (id, ownerKey = state.currentUser) {
   const exp = state.expenses.find((e) => e.id === id);
   if (!exp) return;
+  if (typeof clearPassiveToasts === 'function') clearPassiveToasts();
 
   const instMonths = Number(exp.installmentMonths || 1);
   const instCurr = Number(exp.installmentCurrent || 1);
