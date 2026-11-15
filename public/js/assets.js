@@ -205,7 +205,15 @@ function renderAssetsTab() {
     .join('');
 
   if (!cardsHtml) {
-    cardsHtml = `<div style="padding:24px; text-align:center; color:#94a3b8; grid-column: 1 / -1;">저축 계좌를 추가해보세요</div>`;
+    cardsHtml = `
+      <div class="empty-feed-state" style="grid-column: 1 / -1; padding: 32px 20px;">
+        <div class="cat-svg-avatar" style="background:var(--user-accent-soft, #eef2ff); color:var(--user-accent, #4f46e5); margin:0 auto 10px;">
+          ${ACTION_SVGS.bank}
+        </div>
+        <div style="font-weight:700; color:var(--text-main); margin-bottom:4px;">등록된 저축 계좌가 없습니다</div>
+        <div style="font-size:12.5px; color:var(--text-muted);">우측 상단의 <strong>+ 새 계좌 추가</strong> 버튼을 눌러 예·적금이나 투자 계좌를 등록해보세요.</div>
+      </div>
+    `;
   }
   cardsContainer.innerHTML = cardsHtml;
 
@@ -344,10 +352,13 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
 
   const canvasEl = document.getElementById('accountSharePieChart');
   const ctx = canvasEl.getContext('2d');
+  const isDark = isDarkModeActive();
+  const donutBorderColor = isDark ? '#1e293b' : '#ffffff';
+  const emptyRingColor = isDark ? '#334155' : '#e2e8f0';
   const hasData = sorted.some((s) => s.amount > 0);
   const nextLabels = hasData ? sorted.map((i) => i.name) : ['없음'];
   const nextData = hasData ? sorted.map((i) => i.amount) : [1];
-  const nextBgColors = hasData ? sorted.map((i) => i.color) : ['#e2e8f0'];
+  const nextBgColors = hasData ? sorted.map((i) => i.color) : [emptyRingColor];
   const formatShareTooltip = (context) => {
     if (!hasData) return '내역 없음';
     const item = sorted[context.dataIndex];
@@ -358,6 +369,7 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
     accountSharePieChartInstance.data.labels = nextLabels;
     accountSharePieChartInstance.data.datasets[0].data = nextData;
     accountSharePieChartInstance.data.datasets[0].backgroundColor = nextBgColors;
+    accountSharePieChartInstance.data.datasets[0].borderColor = donutBorderColor;
     accountSharePieChartInstance.options.plugins.tooltip.callbacks.label = formatShareTooltip;
     accountSharePieChartInstance.update();
     return;
@@ -374,7 +386,7 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
           data: nextData,
           backgroundColor: nextBgColors,
           borderWidth: 2,
-          borderColor: '#ffffff'
+          borderColor: donutBorderColor
         }
       ]
     },
@@ -424,11 +436,25 @@ function renderAssetGrowthChart(savingExpenses, totalInitialAsset = 0) {
 
   const canvasEl = document.getElementById('assetGrowthChart');
   const ctx = canvasEl.getContext('2d');
+  const isDark = isDarkModeActive();
+  const accentHex = getCurrentUserAccentHex();
+  const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(226, 232, 240, 0.8)';
+  const tickColor = isDark ? '#94a3b8' : '#64748b';
 
   if (assetGrowthChartInstance && assetGrowthChartInstance.canvas === canvasEl) {
     assetGrowthChartInstance.data.labels = labels;
     assetGrowthChartInstance.data.datasets[0].data = cumulativeData;
+    assetGrowthChartInstance.data.datasets[0].borderColor = accentHex;
+    assetGrowthChartInstance.data.datasets[0].backgroundColor = accentHex + '1f';
     assetGrowthChartInstance.data.datasets[1].data = monthlySavingData;
+    if (assetGrowthChartInstance.options.scales?.y) {
+      assetGrowthChartInstance.options.scales.y.grid = { color: gridColor };
+      assetGrowthChartInstance.options.scales.y.ticks.color = tickColor;
+    }
+    if (assetGrowthChartInstance.options.scales?.x) {
+      assetGrowthChartInstance.options.scales.x.grid = { display: false };
+      assetGrowthChartInstance.options.scales.x.ticks = { color: tickColor };
+    }
     assetGrowthChartInstance.update();
     return;
   }
@@ -444,8 +470,8 @@ function renderAssetGrowthChart(savingExpenses, totalInitialAsset = 0) {
           type: 'line',
           label: '총 누적 자산',
           data: cumulativeData,
-          borderColor: '#4f46e5',
-          backgroundColor: 'rgba(79, 70, 229, 0.1)',
+          borderColor: accentHex,
+          backgroundColor: accentHex + '1f',
           borderWidth: 2.5,
           tension: 0.25,
           fill: true,
@@ -467,9 +493,15 @@ function renderAssetGrowthChart(savingExpenses, totalInitialAsset = 0) {
       maintainAspectRatio: false,
       animation: { duration: 280 },
       scales: {
+        x: {
+          grid: { display: false },
+          ticks: { color: tickColor }
+        },
         y: {
           beginAtZero: true,
+          grid: { color: gridColor },
           ticks: {
+            color: tickColor,
             callback: (val) => (val >= 10000 ? Math.round(val / 10000).toLocaleString() + '만' : val)
           }
         }

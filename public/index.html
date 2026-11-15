@@ -216,14 +216,23 @@
         <button type="button" id="currentMonthBtn" class="btn btn-ghost btn-sm">오늘</button>
       </div>
 
-      <!-- Top Right Settings Trigger -->
+      <!-- Top Right Theme & Settings Triggers -->
       <div class="header-actions">
+        <button type="button" id="headerThemeToggleBtn" class="action-pill-btn theme-toggle-btn" title="라이트 / 다크 모드 전환" aria-label="테마 전환">
+          <svg class="svg-icon sm theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" fill-opacity="0.14"/>
+          </svg>
+          <svg class="svg-icon sm theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.16"/>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        </button>
         <button type="button" id="openDataModalBtn" class="action-pill-btn" title="설정 메뉴 열기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <span>설정</span>
+          <span class="settings-btn-label">설정</span>
         </button>
       </div>
     </header>
@@ -264,7 +273,7 @@
 
     <!-- TAB 1: 지출 내역 -->
     <main id="tab-expenses" class="tab-panel active">
-      <!-- MAIN HERO: 핵심 지표 + 전월 대비 + 도넛 차트 + 목표 트래킹 -->
+      <!-- MAIN HERO: 콤팩트 통합 지출 대시보드 (전월 비교 ⇄ 목표 대비 전환 + 카테고리 비중) -->
       <div class="card expense-donut-hero-card">
         <div class="donut-hero-header">
           <div class="donut-hero-title-group">
@@ -300,76 +309,47 @@
           </div>
         </div>
 
-        <!-- 한눈에 보는 당월 소비 요약 (1. 전월 대비 변화 · 2. 목표 대비 진행률) -->
-        <section class="summary-glance-grid" id="expenseSummaryGlanceGrid">
-          <!-- 1. 전월 대비 당월 소비 변화 -->
-          <div class="summary-glance-card mom-card" id="glanceMomCard">
-            <div class="glance-card-head">
-              <div class="glance-title-wrap">
-                <span class="glance-icon-badge mom" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
-                    <polyline points="16 7 22 7 22 13"/>
-                  </svg>
-                </span>
-                <span class="glance-card-title" id="glanceMomTitle">전월 대비 소비</span>
-              </div>
-              <span class="glance-status-pill" id="glanceMomBadge">-</span>
-            </div>
-            <div class="glance-value-row">
-              <strong class="glance-main-val" id="glanceMomCurrVal">0원</strong>
-              <span class="glance-vs-text" id="glanceMomPrevTxt">전월 0원</span>
-            </div>
-            <div class="glance-sub-row" id="glanceMomSubTxt">-</div>
+        <!-- 단일 템플릿 콤팩트 비교 바 (전월 비교 ⇄ 목표 대비 전환) -->
+        <section class="compact-compare-strip" id="expCompactCompareBar">
+          <div class="slide-view-switcher compare-mode-switcher" role="tablist" aria-label="비교 기준 선택">
+            <button type="button" id="expCompMomBtn" class="slide-pill-btn active" onclick="switchExpCompareMode('mom')">전월 비교</button>
+            <button type="button" id="expCompTargetBtn" class="slide-pill-btn" onclick="switchExpCompareMode('target')">목표 대비</button>
           </div>
 
-          <!-- 2. 목표 대비 당월 소비 진행률 -->
-          <div class="summary-glance-card target-card" id="glanceTargetCard" onclick="openBudgetModal()" title="클릭하여 월별 목표 지출 설정">
-            <div class="glance-card-head">
-              <div class="glance-title-wrap">
-                <span class="glance-icon-badge target" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity="0.14"/>
-                    <circle cx="12" cy="12" r="5"/>
-                    <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
-                  </svg>
-                </span>
-                <span class="glance-card-title" id="glanceTargetTitle">목표 대비 진행률</span>
-              </div>
-              <span class="glance-status-pill" id="glanceTargetBadge">목표 미설정</span>
+          <div class="compact-compare-metrics" id="compactCompareMetricsArea">
+            <div class="compact-compare-nums">
+              <strong class="compact-curr-val" id="compactCurrVal">0원</strong>
+              <span class="compact-base-val" id="compactBaseVal">/ 전월 0원</span>
             </div>
-            <div class="glance-value-row">
-              <strong class="glance-main-val" id="glanceTargetCurrVal">0원</strong>
-              <span class="glance-vs-text" id="glanceTargetTotalTxt">/ 목표 0원</span>
+            <div class="compact-compare-track">
+              <div class="compact-compare-fill" id="compactCompareFill" style="width: 0%"></div>
             </div>
-            <div class="glance-target-bar hidden" id="glanceTargetBar">
-              <div class="glance-target-fill" id="glanceTargetFill" style="width: 0%"></div>
-            </div>
-            <div class="glance-sub-row" id="glanceTargetSubTxt">클릭하여 카테고리별 월 목표를 설정하세요</div>
+          </div>
+
+          <div class="compact-compare-right">
+            <span class="glance-status-pill same" id="compactStatusBadge">-</span>
+            <span class="compact-sub-stat" id="compactSubStat">-</span>
           </div>
         </section>
 
         <!-- 할부 진행 및 다음 달 예정 할부 요약 배너 (할부 내역 존재 시 자동 노출) -->
         <div id="installmentOverviewBanner" class="installment-overview-banner hidden"></div>
 
-        <hr class="hero-section-divider" />
-
-        <!-- View 1: 3. 카테고리별 통합 현황 (도넛 차트 + 카테고리별 당월·전월비·목표 대비) -->
+        <!-- View 1: 메인 도넛 그래프(좌) + 비교 바차트 리스트(우) -->
         <div id="expMainDonutPane" class="exp-donut-main-pane">
           <div class="exp-donut-hero-split">
-            <div class="exp-donut-canvas-stage" id="cat1DonutClickArea">
-              <canvas id="cat1PieChart"></canvas>
-              <div class="donut-center-overlay" id="cat1DonutCenterOverlay">
-                <span class="donut-center-label" id="cat1DonutCenterLabel">전체 지출</span>
-                <strong class="donut-center-value" id="cat1DonutCenterValue">0원</strong>
-                <span class="donut-center-count" id="cat1DonutCenterCount">0건</span>
+            <div class="exp-donut-hero-stage">
+              <div class="exp-donut-canvas-stage" id="cat1DonutClickArea">
+                <canvas id="cat1PieChart"></canvas>
+                <div class="donut-center-overlay" id="cat1DonutCenterOverlay">
+                  <span class="donut-center-label" id="cat1DonutCenterLabel">전체 지출</span>
+                  <strong class="donut-center-value" id="cat1DonutCenterValue">0원</strong>
+                  <span class="donut-center-count" id="cat1DonutCenterCount">0건</span>
+                </div>
               </div>
+              <div class="donut-share-legend" id="cat1DonutShareLegend"></div>
             </div>
             <div class="cat-breakdown-wrap">
-              <div class="cat-breakdown-head">
-                <span class="cat-breakdown-head-title">카테고리별 현황 (당월 · 전월비 · 목표 달성)</span>
-                <span class="cat-breakdown-head-hint">클릭 시 내역 필터</span>
-              </div>
               <div class="cat-breakdown-grid" id="cat1BreakdownList"></div>
             </div>
           </div>
@@ -409,6 +389,12 @@
             <select id="filterCategory2" aria-label="상세분류 필터">
               <option value="ALL">전체 상세분류</option>
             </select>
+            <button type="button" id="openAddExpenseBoxBtn" class="btn btn-primary btn-sm add-expense-inline-btn">
+              <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
+                <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
+              </svg>
+              <span>지출 추가</span>
+            </button>
           </div>
         </div>
 
@@ -417,16 +403,6 @@
 
         <!-- Active Filter Summary & Quick Reset Bar -->
         <div id="activeFilterNoticeBar" class="active-filter-notice hidden"></div>
-
-        <!-- Sleek '+' Add Box -->
-        <button type="button" id="openAddExpenseBoxBtn" class="add-expense-plus-box">
-          <span class="plus-box-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="18" height="18">
-              <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
-            </svg>
-          </span>
-          <span>지출 추가</span>
-        </button>
 
         <!-- Icon-First Expense List -->
         <div id="expenseTableBody" class="expense-feed-list"></div>
@@ -617,7 +593,9 @@
         <form id="assetForm" class="asset-inline-form hidden">
           <div class="modal-header" style="margin-bottom: 10px;">
             <h4 id="assetFormTitle" style="font-size: 14px; font-weight: 700;">저축 계좌 등록</h4>
-            <button type="button" id="assetCancelEditBtn" class="icon-btn" title="닫기">✕</button>
+            <button type="button" id="assetCancelEditBtn" class="icon-btn" title="닫기" aria-label="닫기">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
           </div>
           <input type="hidden" id="assetId" value="" />
           <div class="form-row-5 asset-form-grid">
@@ -733,7 +711,9 @@
           </svg>
           <h3 style="font-size: 18px; font-weight: 700;">분류 관리</h3>
         </div>
-        <button type="button" id="closeCategoryManagerBtn" class="icon-btn" title="닫기">✕</button>
+        <button type="button" id="closeCategoryManagerBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
       <form id="addGroupForm" class="category-add-banner">
@@ -769,7 +749,9 @@
           </svg>
           <h3 id="catEditModalTitle" style="font-size: 18px; font-weight: 700;">분류 꾸미기</h3>
         </div>
-        <button type="button" id="closeCatEditModalBtn" class="icon-btn" title="닫기">✕</button>
+        <button type="button" id="closeCatEditModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
       <form id="categoryEditForm" class="stack-form">
@@ -827,7 +809,9 @@
           </svg>
           <h3 id="expenseFormTitle" style="font-size: 18px; font-weight: 700;">지출 기록</h3>
         </div>
-        <button type="button" id="closeExpenseModalBtn" class="icon-btn" title="닫기">✕</button>
+        <button type="button" id="closeExpenseModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
       <form id="expenseForm" class="stack-form">
@@ -965,9 +949,13 @@
               <div class="dt-popover-body">
                 <div class="dt-cal-section">
                   <div class="dt-cal-header">
-                    <button type="button" id="calPrevMonthBtn" class="icon-btn">◀</button>
+                    <button type="button" id="calPrevMonthBtn" class="icon-btn" aria-label="이전 달">
+                      <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                    </button>
                     <strong id="calMonthYearTitle">2026년 10월</strong>
-                    <button type="button" id="calNextMonthBtn" class="icon-btn">▶</button>
+                    <button type="button" id="calNextMonthBtn" class="icon-btn" aria-label="다음 달">
+                      <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+                    </button>
                   </div>
                   <div class="dt-cal-weekdays">
                     <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
@@ -1029,7 +1017,9 @@
           </svg>
           <h3 style="font-size: 18px; font-weight: 700;">월별 목표 지출 설정</h3>
         </div>
-        <button type="button" id="closeBudgetModalBtn" class="icon-btn" title="닫기">✕</button>
+        <button type="button" id="closeBudgetModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
       <form id="budgetForm" class="stack-form">
@@ -1065,7 +1055,9 @@
           </svg>
           <h3 style="font-size: 18px; font-weight: 700;">설정</h3>
         </div>
-        <button type="button" id="closeDataModalBtn" class="icon-btn" title="닫기">✕</button>
+        <button type="button" id="closeDataModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
       </div>
 
       <div class="stack-form">
@@ -1125,6 +1117,18 @@
               <span class="tile-texts">
                 <strong>기능 개발 요구사항</strong>
                 <small>요구사항 보드</small>
+              </span>
+            </button>
+
+            <button type="button" id="toggleThemeFromSettingsBtn" class="settings-action-tile">
+              <span class="tile-icon violet">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                </svg>
+              </span>
+              <span class="tile-texts">
+                <strong>화면 테마 전환</strong>
+                <small id="settingsThemeStatusText">라이트 / 다크 모드</small>
               </span>
             </button>
 
@@ -1205,7 +1209,9 @@
           <span class="dev-req-shared-pill">공동</span>
         </div>
       </div>
-      <button type="button" id="closeDevReqDrawerBtn" class="icon-btn" title="닫기">✕</button>
+      <button type="button" id="closeDevReqDrawerBtn" class="icon-btn" title="닫기" aria-label="닫기">
+        <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
     </div>
 
     <form id="devReqForm" class="dev-req-form" autocomplete="off">

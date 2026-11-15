@@ -281,8 +281,8 @@ function renderCategoryManager() {
                               onkeydown="if(event.key==='Enter'){event.preventDefault(); saveSubCategoryEdit('${escapeJsArg(cat1)}', '${escapeJsArg(sub)}', '${editInputId}');} else if(event.key==='Escape'){event.preventDefault(); event.stopPropagation(); cancelSubCategoryEdit();}"
                             />
                             <div class="row-actions">
-                              <button type="button" class="action-icon-btn" style="color:#4f46e5;" title="저장 (Enter)" onclick="saveSubCategoryEdit('${escapeJsArg(cat1)}', '${escapeJsArg(sub)}', '${editInputId}')">${ACTION_SVGS.check}</button>
-                              <button type="button" class="action-icon-btn del" title="취소 (ESC)" onclick="cancelSubCategoryEdit()">✕</button>
+                              <button type="button" class="action-icon-btn" style="color:var(--user-accent);" title="저장 (Enter)" onclick="saveSubCategoryEdit('${escapeJsArg(cat1)}', '${escapeJsArg(sub)}', '${editInputId}')">${ACTION_SVGS.check}</button>
+                              <button type="button" class="action-icon-btn del" title="취소 (ESC)" onclick="cancelSubCategoryEdit()">${ACTION_SVGS.close}</button>
                             </div>
                           </div>
                         `;

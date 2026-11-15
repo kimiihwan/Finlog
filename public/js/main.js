@@ -1,5 +1,6 @@
 // Initialize App
 async function initApp() {
+  initColorTheme();
   const now = new Date();
   const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   state.selectedMonth = currentYM;

@@ -60,9 +60,15 @@ function getComparisonBaselineData(ym, periodKey) {
     detailLabel = formatMonthLabel(prevYm);
   }
 
-  const monthSet = new Set(months);
-  const matchingExps = state.expenses.filter((e) => monthSet.has((e.datetime || '').slice(0, 7)));
-  const activeMonthsSet = new Set(matchingExps.map((e) => (e.datetime || '').slice(0, 7)));
+  const matchingExps = [];
+  const activeMonthsSet = new Set();
+  months.forEach((mYm) => {
+    const mExps = getMonthExpenses(mYm);
+    if (mExps.length > 0) {
+      activeMonthsSet.add(mYm);
+      matchingExps.push(...mExps);
+    }
+  });
   const divisor = months.length === 1 ? 1 : Math.max(1, activeMonthsSet.size || months.length);
 
   const basisMonths =
@@ -318,7 +324,15 @@ function renderStackedBridgeComparison(currExps, baseline, ym) {
   const totalDiffPct = prevTotal > 0 ? Math.round((totalDiff / prevTotal) * 100) : 0;
 
   if (items.length === 0) {
-    container.innerHTML = `<div style="text-align:center; padding:48px 20px; color:#94a3b8;">비교할 지출 데이터가 없습니다.</div>`;
+    container.innerHTML = `
+      <div class="empty-feed-state" style="padding: 40px 20px;">
+        <div class="cat-svg-avatar" style="background:var(--user-accent-soft, #eef2ff); color:var(--user-accent, #4f46e5); margin:0 auto 10px;">
+          ${FINLOG_ICON_MAP.chart}
+        </div>
+        <div style="font-weight:700; color:var(--text-main); margin-bottom:4px;">비교할 지출 데이터가 없습니다</div>
+        <div style="font-size:12.5px; color:var(--text-muted);">기준 기간 또는 당월에 지출 내역이 기록되면 증감 흐름을 자동으로 분석해 드립니다.</div>
+      </div>
+    `;
     return;
   }
 
@@ -539,37 +553,6 @@ window.highlightBridgeCategory = function (activeIdx) {
   });
 };
 
-function formatMomDiffMeta(currAmt, prevAmt) {
-  if (prevAmt === 0 && currAmt === 0) {
-    return { text: '0%', ratioText: '전월 0원', cls: 'same' };
-  }
-  if (prevAmt === 0) {
-    return { text: 'NEW', ratioText: '전월 0원', cls: 'new' };
-  }
-  const diff = currAmt - prevAmt;
-  const diffPct = Math.round((diff / prevAmt) * 1000) / 10;
-  const usageRatio = Math.round((currAmt / prevAmt) * 1000) / 10;
-  if (diff > 0) {
-    return {
-      text: `▲${Math.abs(diffPct)}%`,
-      ratioText: `전월 ${usageRatio}% (${formatKRW(prevAmt)})`,
-      cls: 'up'
-    };
-  }
-  if (diff < 0) {
-    return {
-      text: `▼${Math.abs(diffPct)}%`,
-      ratioText: `전월 ${usageRatio}% (${formatKRW(prevAmt)})`,
-      cls: 'down'
-    };
-  }
-  return {
-    text: '동일',
-    ratioText: `전월 100% (${formatKRW(prevAmt)})`,
-    cls: 'same'
-  };
-}
-
 function renderCat1PieAndList(exps, prevExps = []) {
   const total = exps.reduce((s, e) => s + Number(e.amount || 0), 0);
   const isConsumeOnly = state.analyticsScope === 'consume';
@@ -600,27 +583,61 @@ function renderCat1PieAndList(exps, prevExps = []) {
     catSet.delete('저축');
   }
 
-  const sorted = Array.from(catSet)
+  const allItems = Array.from(catSet)
     .map((cat1) => {
       const currAmt = Math.round(map[cat1]?.amount || 0);
       const currCount = map[cat1]?.count || 0;
       const prevAmt = Math.round(prevMap[cat1]?.amount || 0);
       const budgetAmt = Math.round(Number((state.budgets && state.budgets[cat1]) || 0));
-      const budgetPct = budgetAmt > 0 ? Math.round((currAmt / budgetAmt) * 100) : null;
+      const budgetPct = budgetAmt > 0 ? Math.round((currAmt / budgetAmt) * 1000) / 10 : null;
+      const sharePct = total > 0 ? Math.round((currAmt / total) * 1000) / 10 : 0;
+      const momRatioPct =
+        prevAmt > 0 ? Math.round((currAmt / prevAmt) * 1000) / 10 : currAmt > 0 ? 100 : 0;
+      const momDiffPct =
+        prevAmt > 0 ? Math.round(((currAmt - prevAmt) / prevAmt) * 1000) / 10 : currAmt > 0 ? 100 : 0;
+
       return {
         cat1,
         amount: currAmt,
         prevAmount: prevAmt,
         budgetAmt,
         budgetPct,
+        momRatioPct,
+        momDiffPct,
         count: currCount,
-        pct: total > 0 ? Math.round((currAmt / total) * 1000) / 10 : 0
+        pct: sharePct
       };
     })
-    .filter((i) => i.amount > 0 || i.budgetAmt > 0 || i.prevAmount > 0)
-    .sort((a, b) => b.amount - a.amount || b.budgetAmt - a.budgetAmt || b.prevAmount - a.prevAmount);
+    .filter((i) => i.amount > 0 || i.budgetAmt > 0 || i.prevAmount > 0);
 
-  const donutItems = sorted.filter((i) => i.amount > 0);
+  // 도넛차트(메인 그래프): 항상 당월 지출 비중(%) 높은 순 정렬
+  const donutItems = allItems
+    .filter((i) => i.amount > 0)
+    .sort((a, b) => b.pct - a.pct || b.amount - a.amount);
+
+  const isTargetMode = state.expCompareMode === 'target';
+  const hasAnyPrev = allItems.some((i) => i.prevAmount > 0);
+
+  // 우측 상세 바차트: 현재 선택된 비교 모드의 %가 높은 순서대로 정렬
+  const sorted = [...allItems].sort((a, b) => {
+    if (isTargetMode) {
+      const aHasBudget = a.budgetPct !== null;
+      const bHasBudget = b.budgetPct !== null;
+      if (aHasBudget && bHasBudget) {
+        return b.budgetPct - a.budgetPct || b.pct - a.pct || b.amount - a.amount;
+      }
+      if (aHasBudget !== bHasBudget) {
+        return aHasBudget ? -1 : 1;
+      }
+      return b.pct - a.pct || b.amount - a.amount;
+    }
+    if (hasAnyPrev) {
+      const aMomSort = a.prevAmount > 0 ? a.momRatioPct : a.amount > 0 ? 100 + a.pct * 0.01 : -1;
+      const bMomSort = b.prevAmount > 0 ? b.momRatioPct : b.amount > 0 ? 100 + b.pct * 0.01 : -1;
+      return bMomSort - aMomSort || b.pct - a.pct || b.amount - a.amount;
+    }
+    return b.pct - a.pct || b.amount - a.amount;
+  });
 
   const activeFilterC1 = document.getElementById('filterCategory1')?.value || 'ALL';
   const centerLabelEl = document.getElementById('cat1DonutCenterLabel');
@@ -630,12 +647,12 @@ function renderCat1PieAndList(exps, prevExps = []) {
   if (activeFilterC1 !== 'ALL' && (map[activeFilterC1] || state.categories[activeFilterC1])) {
     const selInfo = map[activeFilterC1] || { amount: 0, count: 0 };
     const selPct = total > 0 ? Math.round((selInfo.amount / total) * 1000) / 10 : 0;
-    if (centerLabelEl) centerLabelEl.textContent = `${activeFilterC1} (${selPct}%)`;
+    if (centerLabelEl) centerLabelEl.textContent = `${activeFilterC1} · ${selPct}%`;
     if (centerValueEl) centerValueEl.textContent = formatKRW(selInfo.amount);
     if (centerCountEl) centerCountEl.textContent = `${selInfo.count}건`;
   } else {
     if (centerLabelEl) {
-      centerLabelEl.textContent = isConsumeOnly ? '순수 소비' : '전체 지출';
+      centerLabelEl.textContent = isConsumeOnly ? '순수 소비 합계' : '당월 전체 지출';
     }
     if (centerValueEl) centerValueEl.textContent = formatKRW(total);
     if (centerCountEl) centerCountEl.textContent = `총 ${exps.length}건`;
@@ -643,80 +660,108 @@ function renderCat1PieAndList(exps, prevExps = []) {
 
   const listEl = document.getElementById('cat1BreakdownList');
   if (sorted.length === 0) {
-    listEl.innerHTML = `<div style="color:#94a3b8; font-size:13px; padding:16px;">지출 내역 및 설정된 목표가 없습니다</div>`;
+    listEl.innerHTML = `<div style="color:#94a3b8; font-size:13px; padding:16px; grid-column: 1 / -1; text-align:center;">내역 없음</div>`;
   } else {
     listEl.innerHTML = sorted
-      .map((item) => {
+      .map((item, rankIdx) => {
         const isActive = activeFilterC1 === item.cat1;
-        const theme = getCategoryTheme(item.cat1);
+        const isSavingCat = item.cat1 === '저축';
 
-        // 1) 전월 대비 증감 텍스트 (한 줄 콤팩트)
-        let momPillHtml = '';
-        if (item.prevAmount === 0 && item.amount === 0) {
-          momPillHtml = `<span class="cat-glance-mom same">전월 0원</span>`;
-        } else if (item.prevAmount === 0) {
-          momPillHtml = `<span class="cat-glance-mom same">전월 0원 (신규)</span>`;
-        } else {
-          const diff = item.amount - item.prevAmount;
-          const diffPct = Math.round((diff / item.prevAmount) * 100);
-          if (diff > 0) {
-            momPillHtml = `<span class="cat-glance-mom up">전월비 ▲${Math.abs(diffPct)}% (+${formatKRW(Math.abs(diff))})</span>`;
-          } else if (diff < 0) {
-            momPillHtml = `<span class="cat-glance-mom down">전월비 ▼${Math.abs(diffPct)}% (-${formatKRW(Math.abs(diff))})</span>`;
+        let barWidth = 0;
+        let toneCls = 'same';
+        let modeBadgeText = '';
+        let subLeftText = '';
+        let subRightHtml = '';
+
+        if (!isTargetMode) {
+          // Mode 1: 전월 비교 (컨셉: 전월 대비 당월 지출 비율 % 및 증감률 색상)
+          subLeftText = `전월 ${formatKRW(item.prevAmount)}`;
+          if (item.prevAmount === 0 && item.amount === 0) {
+            barWidth = 0;
+            toneCls = 'same';
+            modeBadgeText = '0%';
+            subRightHtml = `<span class="cat-glance-mom same">전월·당월 0원</span>`;
+          } else if (item.prevAmount === 0) {
+            barWidth = Math.min(100, Math.max(8, item.pct));
+            toneCls = isSavingCat ? 'ok' : 'warn';
+            modeBadgeText = 'NEW';
+            subRightHtml = `<span class="cat-glance-mom ${toneCls}">신규 (+${formatKRW(item.amount)})</span>`;
           } else {
-            momPillHtml = `<span class="cat-glance-mom same">전월 동일</span>`;
+            const diff = item.amount - item.prevAmount;
+            const absDiffPct = Math.abs(item.momDiffPct);
+            barWidth = item.amount > 0 ? Math.min(100, Math.max(4, item.momRatioPct)) : 0;
+            modeBadgeText = `${item.momRatioPct}%`;
+
+            if (diff === 0) {
+              toneCls = 'same';
+              subRightHtml = `<span class="cat-glance-mom same">전월 동일 (0%)</span>`;
+            } else if (diff > 0) {
+              if (isSavingCat) {
+                toneCls = 'ok';
+              } else {
+                toneCls = item.momRatioPct > 115 ? 'over' : 'warn';
+              }
+              subRightHtml = `<span class="cat-glance-mom ${toneCls}">▲${absDiffPct}% (+${formatKRW(Math.abs(diff))})</span>`;
+            } else {
+              toneCls = isSavingCat ? 'warn' : 'ok';
+              subRightHtml = `<span class="cat-glance-mom ${toneCls}">▼${absDiffPct}% (-${formatKRW(Math.abs(diff))})</span>`;
+            }
+          }
+        } else {
+          // Mode 2: 목표 대비 (컨셉: 설정 목표 대비 당월 소진율 % 및 여유/주의/초과 색상)
+          if (item.budgetAmt > 0 && item.budgetPct !== null) {
+            if (isSavingCat) {
+              toneCls = item.budgetPct >= 100 ? 'ok' : item.budgetPct >= 60 ? 'warn' : 'over';
+            } else {
+              toneCls = item.budgetPct > 100 ? 'over' : item.budgetPct >= 80 ? 'warn' : 'ok';
+            }
+            barWidth = item.amount > 0 ? Math.min(100, Math.max(4, item.budgetPct)) : 0;
+            modeBadgeText = `${item.budgetPct}%`;
+            subLeftText = `목표 ${formatKRW(item.budgetAmt)}`;
+            const diffTxt =
+              item.amount <= item.budgetAmt
+                ? `잔여 ${formatKRW(item.budgetAmt - item.amount)}`
+                : `초과 +${formatKRW(item.amount - item.budgetAmt)}`;
+            subRightHtml = `<span class="target-pct-txt ${toneCls}">${diffTxt}</span>`;
+          } else {
+            toneCls = 'same';
+            barWidth = item.amount > 0 ? Math.min(100, Math.max(4, item.pct)) : 0;
+            modeBadgeText = '미설정';
+            subLeftText = '목표 미설정';
+            subRightHtml = `<span class="cat-glance-mom same">당월 비중 ${item.pct}%</span>`;
           }
         }
-
-        // 2) 목표 대비 진행률 바 차트 (목표 설정된 카테고리에만 바 표시)
-        const budgetStatusCls =
-          item.budgetPct !== null
-            ? item.budgetPct > 100
-              ? 'over'
-              : item.budgetPct >= 80
-              ? 'warn'
-              : 'ok'
-            : '';
-
-        const targetRowHtml =
-          item.budgetAmt > 0 && item.budgetPct !== null
-            ? `
-              <div class="cat-target-progress-row">
-                <div class="breakdown-mini-bar" title="목표 ${formatKRW(item.budgetAmt)} 대비 ${item.budgetPct}% 사용">
-                  <div class="breakdown-mini-fill ${budgetStatusCls}" style="width:${Math.min(100, Math.max(0, item.budgetPct))}%;"></div>
-                </div>
-                <div class="cat-target-meta-line">
-                  <span>목표 ${formatKRW(item.budgetAmt)} 중 <strong class="target-pct-txt ${budgetStatusCls}">${item.budgetPct}%</strong></span>
-                  <span class="target-remain-txt ${budgetStatusCls}">
-                    ${item.amount <= item.budgetAmt ? `잔여 ${formatKRW(item.budgetAmt - item.amount)}` : `초과 +${formatKRW(item.amount - item.budgetAmt)}`}
-                  </span>
-                </div>
-              </div>
-            `
-            : '';
 
         return `
           <div
             class="breakdown-item clickable ${isActive ? 'active' : ''}"
             onclick="toggleDonutCategoryFilter('${escapeJsArg(item.cat1)}')"
-            title="클릭하여 '${escapeHtml(item.cat1)}' 내역 필터링"
           >
             <div class="breakdown-item-main">
               <div class="breakdown-left">
-                ${renderCatAvatarHtml(item.cat1, 'sm')}
+                <span class="breakdown-rank-num">${rankIdx + 1}</span>
+                ${renderCatAvatarHtml(item.cat1, 'xs')}
                 <div class="breakdown-cat-texts">
                   <div class="breakdown-cat-title-line">
                     <strong>${escapeHtml(item.cat1)}</strong>
-                    <span class="breakdown-pct" style="color:${theme.color};">${item.pct}%</span>
+                    <span class="breakdown-share-tag">비중 ${item.pct}%</span>
                   </div>
                 </div>
               </div>
-              <div class="breakdown-right-stack">
+              <div class="breakdown-right-meta">
                 <span class="breakdown-curr-amt">${formatKRW(item.amount)}</span>
-                ${momPillHtml}
+                <span class="mode-pct-badge ${toneCls}">${modeBadgeText}</span>
               </div>
             </div>
-            ${targetRowHtml}
+
+            <div class="cat-share-bar-track">
+              <div class="cat-share-bar-fill ${toneCls}" style="width:${barWidth}%;"></div>
+            </div>
+
+            <div class="breakdown-item-foot">
+              <span class="breakdown-sub-base">${subLeftText}</span>
+              ${subRightHtml}
+            </div>
           </div>
         `;
       })
@@ -726,17 +771,20 @@ function renderCat1PieAndList(exps, prevExps = []) {
   const canvasEl = document.getElementById('cat1PieChart');
   if (!canvasEl) return;
   const ctx = canvasEl.getContext('2d');
+  const isDark = isDarkModeActive();
+  const donutBorderColor = isDark ? '#0f172a' : '#ffffff';
+  const emptyRingColor = isDark ? '#334155' : '#e2e8f0';
   const nextLabels = donutItems.length ? donutItems.map((i) => i.cat1) : ['없음'];
   const nextData = donutItems.length ? donutItems.map((i) => i.amount) : [1];
   const nextBgColors = donutItems.length
     ? donutItems.map((i) => {
         const col = getCategoryTheme(i.cat1).color;
         if (activeFilterC1 !== 'ALL' && activeFilterC1 !== i.cat1) {
-          return col + '40';
+          return col + '38';
         }
         return col;
       })
-    : ['#e2e8f0'];
+    : [emptyRingColor];
 
   const handleDonutClick = (_evt, elements) => {
     if (!donutItems.length || !elements || !elements.length) {
@@ -756,7 +804,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
     if (!donutItems.length) return '지출 없음';
     const item = donutItems[context.dataIndex];
     if (!item) return '';
-    const targetTxt = item.budgetPct !== null ? ` · 목표 ${item.budgetPct}%` : '';
+    const targetTxt = item.budgetPct !== null ? ` · 목표 대비 ${item.budgetPct}%` : '';
     return ` ${item.cat1}: ${formatKRW(item.amount)} (비중 ${item.pct}%${targetTxt})`;
   };
 
@@ -764,6 +812,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
     cat1PieChartInstance.data.labels = nextLabels;
     cat1PieChartInstance.data.datasets[0].data = nextData;
     cat1PieChartInstance.data.datasets[0].backgroundColor = nextBgColors;
+    cat1PieChartInstance.data.datasets[0].borderColor = donutBorderColor;
     cat1PieChartInstance.options.onClick = handleDonutClick;
     cat1PieChartInstance.options.plugins.tooltip.callbacks.label = formatDonutTooltip;
     cat1PieChartInstance.update();
@@ -782,9 +831,10 @@ function renderCat1PieAndList(exps, prevExps = []) {
         {
           data: nextData,
           backgroundColor: nextBgColors,
-          borderWidth: 2.5,
-          borderColor: '#ffffff',
-          hoverOffset: 6
+          borderWidth: 3,
+          borderRadius: 5,
+          borderColor: donutBorderColor,
+          hoverOffset: 8
         }
       ]
     },
@@ -792,9 +842,9 @@ function renderCat1PieAndList(exps, prevExps = []) {
       responsive: true,
       maintainAspectRatio: false,
       animation: {
-        duration: 280
+        duration: 320
       },
-      cutout: '66%',
+      cutout: '62%',
       onClick: handleDonutClick,
       plugins: {
         legend: { display: false },
@@ -848,9 +898,9 @@ function renderPerCategorySubCharts(exps) {
           count: sInfo.count,
           pctInGroup: data.total > 0 ? Math.round((sInfo.amount / data.total) * 1000) / 10 : 0
         }))
-        .sort((a, b) => b.amount - a.amount)
+        .sort((a, b) => b.pctInGroup - a.pctInGroup || b.amount - a.amount)
     }))
-    .sort((a, b) => b.total - a.total);
+    .sort((a, b) => b.shareOfMonth - a.shareOfMonth || b.total - a.total);
 
   if (sortedGroups.length === 0) {
     gridEl.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 28px; color:#94a3b8;">데이터 없음</div>`;
@@ -863,15 +913,21 @@ function renderPerCategorySubCharts(exps) {
       const subRowsHtml = grp.subs
         .map((sub, subIdx) => {
           const color = CHART_COLORS[(grpIdx * 2 + subIdx) % CHART_COLORS.length];
+          const barW = Math.min(100, Math.max(4, sub.pctInGroup));
           return `
             <div class="subcat-mini-row">
-              <div class="breakdown-left">
-                <span class="color-dot" style="background:${color}"></span>
-                <strong>${escapeHtml(sub.cat2)}</strong>
+              <div class="subcat-mini-row-top">
+                <div class="breakdown-left">
+                  <span class="color-dot" style="background:${color}"></span>
+                  <strong>${escapeHtml(sub.cat2)}</strong>
+                </div>
+                <div class="breakdown-right">
+                  <span style="font-weight:700;">${formatKRW(sub.amount)}</span>
+                  <span class="breakdown-pct" style="color:${color};">${sub.pctInGroup}%</span>
+                </div>
               </div>
-              <div class="breakdown-right">
-                <span style="font-weight:700;">${formatKRW(sub.amount)}</span>
-                <span class="breakdown-pct">${sub.pctInGroup}%</span>
+              <div class="subcat-mini-bar-track">
+                <div class="subcat-mini-bar-fill" style="width:${barW}%; background:${color};"></div>
               </div>
             </div>
           `;
@@ -901,6 +957,7 @@ function renderPerCategorySubCharts(exps) {
     })
     .join('');
 
+  const subDonutBorder = isDarkModeActive() ? '#1e293b' : '#ffffff';
   sortedGroups.forEach((grp, grpIdx) => {
     const canvas = document.getElementById(`subPieCanvas-${grpIdx}`);
     if (!canvas) return;
@@ -916,7 +973,7 @@ function renderPerCategorySubCharts(exps) {
             data: grp.subs.map((s) => s.amount),
             backgroundColor: colors,
             borderWidth: 2,
-            borderColor: '#ffffff'
+            borderColor: subDonutBorder
           }
         ]
       },
@@ -1057,7 +1114,15 @@ function renderMonthComparisonChartAndTable(currExps, baseline) {
   }
 
   if (rows.length === 0) {
-    boardEl.innerHTML = `<div style="text-align:center; padding:32px; color:#94a3b8;">비교할 지출 데이터가 없습니다.</div>`;
+    boardEl.innerHTML = `
+      <div class="empty-feed-state" style="padding: 36px 20px;">
+        <div class="cat-svg-avatar" style="background:var(--user-accent-soft, #eef2ff); color:var(--user-accent, #4f46e5); margin:0 auto 10px;">
+          ${FINLOG_ICON_MAP.chart}
+        </div>
+        <div style="font-weight:700; color:var(--text-main); margin-bottom:4px;">비교할 지출 데이터가 없습니다</div>
+        <div style="font-size:12.5px; color:var(--text-muted);">선택한 비교 기간과 당월에 기록된 내역이 있으면 상세 막대 비교가 표시됩니다.</div>
+      </div>
+    `;
     return;
   }
 

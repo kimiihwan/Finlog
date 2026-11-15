@@ -839,6 +839,20 @@ function bindCategoryAndSettingsEvents() {
     dataModal.classList.add('hidden');
   });
 
+  // Theme Mode Toggle (Header + Settings Modal)
+  const headerThemeToggleBtn = document.getElementById('headerThemeToggleBtn');
+  if (headerThemeToggleBtn) {
+    headerThemeToggleBtn.addEventListener('click', () => {
+      toggleColorTheme();
+    });
+  }
+  const toggleThemeFromSettingsBtn = document.getElementById('toggleThemeFromSettingsBtn');
+  if (toggleThemeFromSettingsBtn) {
+    toggleThemeFromSettingsBtn.addEventListener('click', () => {
+      toggleColorTheme();
+    });
+  }
+
   // CSV Download
   document.getElementById('exportCsvBtn').addEventListener('click', () => {
     const assetNameMap = new Map(state.assets.map((a) => [a.id, a.name]));

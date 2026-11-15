@@ -4,6 +4,8 @@ npm-debug.log
 .gitignore
 .gemini
 .vscode
+.claude
+data
 *.md
 start-finlog.bat
 deploy-cloud.ps1

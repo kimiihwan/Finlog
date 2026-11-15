@@ -9,7 +9,6 @@ COPY server.js ./
 COPY lib ./lib
 COPY routes ./routes
 COPY public ./public
-COPY data ./data
 
 ENV NODE_ENV=production
 ENV PORT=8080

@@ -120,4 +120,7 @@ if ($LASTEXITCODE -eq 0) {
   Write-Host " Finlog Cloud Deployment Complete!" -ForegroundColor Green
   Write-Host " URL : https://ourfinlog.web.app" -ForegroundColor Yellow
   Write-Host "============================================================" -ForegroundColor Green
+} else {
+  Write-Host "[!] Cloud Run deployment failed." -ForegroundColor Red
+  exit $LASTEXITCODE
 }

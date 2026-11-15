@@ -24,6 +24,7 @@ const ACTION_SVGS = {
   share: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
   allGrid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8" fill="currentColor" fill-opacity="0.16"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8" fill="currentColor" fill-opacity="0.16"/></svg>`,
   check: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+  close: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`,
   card: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.14"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>`
 };
 
@@ -260,6 +261,21 @@ const USER_LABELS = {
   heehwan: '희환',
   shared: '공동'
 };
+
+const USER_ACCENT_HEX = {
+  woodam: '#e11d48',
+  heehwan: '#4f46e5',
+  shared: '#059669'
+};
+
+function getCurrentUserAccentHex() {
+  const u = (typeof state !== 'undefined' && state.currentUser) || 'heehwan';
+  return USER_ACCENT_HEX[u] || '#4f46e5';
+}
+
+function isDarkModeActive() {
+  return document.body?.dataset?.colorMode === 'dark';
+}
 
 function normalizeAuthorLabel(author) {
   const val = String(author || '').trim();

@@ -8,6 +8,7 @@ const state = {
   allProfiles: {},
   assets: [],
   expenses: [],
+  expensesByMonth: {},
   devRequests: [],
   profileCounts: {},
   expTitleSuggestIndex: -1,
@@ -25,6 +26,7 @@ const state = {
   editingDevReqContent: '',
   selectedMonth: '2026-10',
   analyticsScope: 'all', // 'all' | 'consume'
+  expCompareMode: 'mom', // 'mom' | 'target'
   expDonutViewMode: 'main', // 'main' | 'sub'
   reportPeriodMode: 'mom', // 'mom' | 'qoq' | 'hoh' | 'yoy'
   compSortMode: 'curr', // 'curr' | 'diff'
@@ -51,9 +53,8 @@ let assetGrowthChartInstance = null;
 
 function getMaxNavigableYearMonth() {
   let maxYm = getCurrentYearMonth();
-  (state.expenses || []).forEach((e) => {
-    const ym = (e.datetime || '').slice(0, 7);
-    if (ym && ym > maxYm) {
+  Object.keys(state.expensesByMonth || {}).forEach((ym) => {
+    if (ym > maxYm) {
       maxYm = ym;
     }
   });
@@ -100,11 +101,21 @@ function recomputeActiveProfileData() {
     _ownerKey: state.currentUser,
     _ownerLabel: ownerLabel
   }));
-  state.expenses = (state.rawExpenses || []).map((e) => ({
-    ...e,
-    _ownerKey: state.currentUser,
-    _ownerLabel: ownerLabel
-  }));
+  const byMonth = {};
+  state.expenses = (state.rawExpenses || []).map((e) => {
+    const item = {
+      ...e,
+      _ownerKey: state.currentUser,
+      _ownerLabel: ownerLabel
+    };
+    const ym = (item.datetime || '').slice(0, 7);
+    if (ym) {
+      if (!byMonth[ym]) byMonth[ym] = [];
+      byMonth[ym].push(item);
+    }
+    return item;
+  });
+  state.expensesByMonth = byMonth;
 }
 
 function applyServerState(db) {

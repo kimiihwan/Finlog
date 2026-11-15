@@ -1,3 +1,108 @@
+const COLOR_MODE_STORAGE_KEY = 'finlog_color_mode_v1';
+
+function initColorTheme() {
+  let savedMode = 'light';
+  try {
+    const raw = localStorage.getItem(COLOR_MODE_STORAGE_KEY);
+    if (raw === 'dark' || raw === 'light') {
+      savedMode = raw;
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      savedMode = 'dark';
+    }
+  } catch {
+    savedMode = 'light';
+  }
+  applyColorTheme(savedMode, false);
+}
+
+function refreshChartsForColorTheme() {
+  const isDark = isDarkModeActive();
+  const emptyRingColor = isDark ? '#334155' : '#e2e8f0';
+
+  if (typeof cat1PieChartInstance !== 'undefined' && cat1PieChartInstance) {
+    const ds = cat1PieChartInstance.data?.datasets?.[0];
+    if (ds) {
+      ds.borderColor = isDark ? '#0f172a' : '#ffffff';
+      if (cat1PieChartInstance.data?.labels?.[0] === '없음') {
+        ds.backgroundColor = [emptyRingColor];
+      }
+      cat1PieChartInstance.update('none');
+    }
+  }
+
+  if (typeof subPieChartInstances !== 'undefined' && Array.isArray(subPieChartInstances)) {
+    const subBorder = isDark ? '#1e293b' : '#ffffff';
+    subPieChartInstances.forEach((chart) => {
+      const ds = chart?.data?.datasets?.[0];
+      if (ds) {
+        ds.borderColor = subBorder;
+        chart.update('none');
+      }
+    });
+  }
+
+  if (typeof accountSharePieChartInstance !== 'undefined' && accountSharePieChartInstance) {
+    const ds = accountSharePieChartInstance.data?.datasets?.[0];
+    if (ds) {
+      ds.borderColor = isDark ? '#1e293b' : '#ffffff';
+      if (accountSharePieChartInstance.data?.labels?.[0] === '없음') {
+        ds.backgroundColor = [emptyRingColor];
+      }
+      accountSharePieChartInstance.update('none');
+    }
+  }
+
+  if (typeof assetGrowthChartInstance !== 'undefined' && assetGrowthChartInstance) {
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(226, 232, 240, 0.8)';
+    const tickColor = isDark ? '#94a3b8' : '#64748b';
+    if (assetGrowthChartInstance.options?.scales?.y) {
+      assetGrowthChartInstance.options.scales.y.grid = { color: gridColor };
+      if (assetGrowthChartInstance.options.scales.y.ticks) {
+        assetGrowthChartInstance.options.scales.y.ticks.color = tickColor;
+      }
+    }
+    if (assetGrowthChartInstance.options?.scales?.x?.ticks) {
+      assetGrowthChartInstance.options.scales.x.ticks.color = tickColor;
+    }
+    assetGrowthChartInstance.update('none');
+  }
+}
+
+function applyColorTheme(mode, shouldRender = true) {
+  const nextMode = mode === 'dark' ? 'dark' : 'light';
+  document.body.dataset.colorMode = nextMode;
+  try {
+    localStorage.setItem(COLOR_MODE_STORAGE_KEY, nextMode);
+  } catch {
+    // ignore storage error
+  }
+
+  const statusTextEl = document.getElementById('settingsThemeStatusText');
+  if (statusTextEl) {
+    statusTextEl.textContent =
+      nextMode === 'dark'
+        ? '현재: 다크 모드 🌙 · 클릭하여 라이트 모드로 전환'
+        : '현재: 라이트 모드 ☀️ · 클릭하여 다크 모드로 전환';
+  }
+
+  const headerBtn = document.getElementById('headerThemeToggleBtn');
+  if (headerBtn) {
+    headerBtn.title = nextMode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환';
+    headerBtn.setAttribute('aria-label', headerBtn.title);
+  }
+
+  if (shouldRender) {
+    refreshChartsForColorTheme();
+  }
+}
+
+function toggleColorTheme() {
+  const isDark = document.body.dataset.colorMode === 'dark';
+  const nextMode = isDark ? 'light' : 'dark';
+  applyColorTheme(nextMode, true);
+  showToast(nextMode === 'dark' ? '🌙 다크 모드로 전환되었습니다.' : '☀️ 라이트 모드로 전환되었습니다.');
+}
+
 function clearPassiveToasts() {
   const container = document.getElementById('toastContainer');
   if (!container) return;
