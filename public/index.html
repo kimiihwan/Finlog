@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FinLog — 스마트 가계부</title>
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/assets/finlog-logo.png" />
+  <link rel="apple-touch-icon" href="/assets/finlog-logo.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
@@ -19,12 +19,7 @@
     <div class="landing-bg-glow"></div>
     <div id="landingCard" class="landing-card">
       <div class="landing-brand-pill">
-        <svg class="svg-icon sm" viewBox="0 0 28 28" fill="none">
-          <path d="M7 20V8H15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M7 13.5H12.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-          <path d="M14.5 11.5V20H21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
-          <circle cx="19.5" cy="8" r="1.9" fill="#10b981"/>
-        </svg>
+        <img class="landing-brand-icon" src="/assets/finlog-logo.png" alt="FinLog" width="20" height="20" />
         <span>FinLog Secret</span>
       </div>
 
@@ -134,16 +129,8 @@
     <!-- Top Header -->
     <header class="top-header">
       <div class="brand-area">
-        <div class="brand-logo" aria-hidden="true" title="FinLog">
-          <svg viewBox="0 0 32 32" fill="none" width="26" height="26">
-            <!-- F: Left Ledger / Chart Stem -->
-            <path d="M8.5 22.5V9.5H17.5" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M8.5 15.5H14.5" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round"/>
-            <!-- L: Right Nested Ledger / Rising Axis -->
-            <path d="M16.5 13.5V22.5H23.5" stroke="#c7d2fe" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
-            <!-- i / Growth Accent Dot -->
-            <circle cx="22" cy="9.5" r="2.2" fill="#34d399"/>
-          </svg>
+        <div class="brand-logo" title="FinLog">
+          <img class="brand-logo-img" src="/assets/finlog-logo.png" alt="" width="38" height="38" />
         </div>
         <span class="brand-title">Fin<span class="brand-title-log">Log</span></span>
         <div class="header-user-switcher-wrap" id="headerUserSwitcherWrap">
@@ -344,7 +331,7 @@
                 <div class="donut-center-overlay" id="cat1DonutCenterOverlay">
                   <span class="donut-center-label" id="cat1DonutCenterLabel">전체 지출</span>
                   <strong class="donut-center-value" id="cat1DonutCenterValue">0원</strong>
-                  <span class="donut-center-count" id="cat1DonutCenterCount">0건</span>
+                  <span class="donut-center-count hidden" id="cat1DonutCenterCount"></span>
                 </div>
               </div>
               <div class="donut-share-legend" id="cat1DonutShareLegend"></div>

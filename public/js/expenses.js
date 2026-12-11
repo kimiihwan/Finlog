@@ -438,7 +438,6 @@ function renderCategoryIconFilterBar(ym) {
   const currentC1 = document.getElementById('filterCategory1').value;
   const monthExps = getMonthExpenses(ym);
   const isConsumeOnly = state.analyticsScope === 'consume';
-  const scopeExps = isConsumeOnly ? monthExps.filter((e) => e.category1 !== '저축') : monthExps;
 
   const countMap = {};
   monthExps.forEach((e) => {
@@ -451,7 +450,6 @@ function renderCategoryIconFilterBar(ym) {
     <button type="button" class="cat-filter-chip ${currentC1 === 'ALL' ? 'active' : ''}" onclick="selectCategoryFilterChip('ALL')">
       <span class="chip-svg-wrap" style="background:#eef2ff; color:#4f46e5;">${ACTION_SVGS.allGrid}</span>
       <span>${isConsumeOnly ? '전체(소비)' : '전체'}</span>
-      <span style="opacity:0.75; font-size:11.5px;">${scopeExps.length}</span>
     </button>
   `;
 

@@ -126,8 +126,10 @@ function renderUserSelectionCounts() {
     const el = document.getElementById(`userMeta-${u}`);
     if (!el) return;
     const info = counts[u];
-    if (info && (info.expenses > 0 || info.assets > 0)) {
-      el.textContent = `${defaults[u]} · 내역 ${info.expenses}건 / 계좌 ${info.assets}개`;
+    if (info && info.assets > 0) {
+      el.textContent = `${defaults[u]} · 계좌 ${info.assets}개`;
+    } else if (info && info.expenses > 0) {
+      el.textContent = defaults[u];
     } else {
       el.textContent = `${defaults[u]} · 새 가계부`;
     }
@@ -176,8 +178,8 @@ function renderHeaderUserPopover() {
       const uLabel = USER_LABELS[uKey];
       const info = counts[uKey];
       const metaTxt =
-        info && (info.expenses > 0 || info.assets > 0)
-          ? `내역 ${info.expenses}건 · 계좌 ${info.assets}개`
+        info && info.assets > 0
+          ? `계좌 ${info.assets}개`
           : descMap[uKey];
       return `
         <button

@@ -656,6 +656,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
     }
     if (centerValueEl) centerValueEl.textContent = formatKRW(selInfo.amount);
     if (centerCountEl) {
+      centerCountEl.classList.remove('hidden');
       centerCountEl.textContent =
         activeFilterC2 !== 'ALL' ? `${selInfo.count}건 · 비중 ${selPct}%` : `${selInfo.count}건`;
     }
@@ -664,7 +665,10 @@ function renderCat1PieAndList(exps, prevExps = []) {
       centerLabelEl.textContent = isConsumeOnly ? '순수 소비 합계' : '당월 전체 지출';
     }
     if (centerValueEl) centerValueEl.textContent = formatKRW(total);
-    if (centerCountEl) centerCountEl.textContent = `총 ${exps.length}건`;
+    if (centerCountEl) {
+      centerCountEl.textContent = '';
+      centerCountEl.classList.add('hidden');
+    }
   }
 
   const shareLegendEl = document.getElementById('cat1DonutShareLegend');
@@ -1370,7 +1374,7 @@ function renderFocusedCategorySubDonut(cat1, exps) {
         ${renderCatAvatarHtml(cat1, 'sm')}
         <div class="focused-subcat-title-texts">
           <strong class="focused-subcat-title">${escapeHtml(cat1)} 상세분류 도넛</strong>
-          <span class="focused-subcat-sub">${subItems.length}개 상세분류 · 총 ${catExps.length}건 (${formatKRW(catTotal)})</span>
+          <span class="focused-subcat-sub">${subItems.length}개 상세분류 · ${catExps.length}건 (${formatKRW(catTotal)})</span>
         </div>
       </div>
       <div class="focused-subcat-head-action">

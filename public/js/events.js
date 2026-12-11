@@ -887,7 +887,7 @@ function bindCategoryAndSettingsEvents() {
     a.download = `finlog_expenses_${state.currentUser}_${todayStr}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast(`전체 지출 내역 CSV 다운로드 완료 (${sorted.length}건)`);
+    showToast('전체 지출 내역 CSV 다운로드 완료');
   });
 
   // JSON Export
