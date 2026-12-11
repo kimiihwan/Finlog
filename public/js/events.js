@@ -602,20 +602,6 @@ function bindAnalyticsEvents() {
     });
   });
 
-  // Main Donut Hero View Switcher (분류별 도넛 vs 상세분류 도넛)
-  const expDonutMainBtn = document.getElementById('expDonutMainModeBtn');
-  if (expDonutMainBtn) {
-    expDonutMainBtn.addEventListener('click', () => {
-      window.switchExpenseDonutMode('main');
-    });
-  }
-  const expDonutSubBtn = document.getElementById('expDonutSubModeBtn');
-  if (expDonutSubBtn) {
-    expDonutSubBtn.addEventListener('click', () => {
-      window.switchExpenseDonutMode('sub');
-    });
-  }
-
   // Monthly Closing Report Period Tabs (전월 / 전 분기 / 전 반기 / 전 년도)
   document.querySelectorAll('#reportPeriodTabBar .report-period-tab').forEach((btn) => {
     btn.addEventListener('click', () => {

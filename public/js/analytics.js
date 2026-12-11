@@ -640,6 +640,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
   });
 
   const activeFilterC1 = document.getElementById('filterCategory1')?.value || 'ALL';
+  const activeFilterC2 = document.getElementById('filterCategory2')?.value || 'ALL';
   const centerLabelEl = document.getElementById('cat1DonutCenterLabel');
   const centerValueEl = document.getElementById('cat1DonutCenterValue');
   const centerCountEl = document.getElementById('cat1DonutCenterCount');
@@ -647,9 +648,17 @@ function renderCat1PieAndList(exps, prevExps = []) {
   if (activeFilterC1 !== 'ALL' && (map[activeFilterC1] || state.categories[activeFilterC1])) {
     const selInfo = map[activeFilterC1] || { amount: 0, count: 0 };
     const selPct = total > 0 ? Math.round((selInfo.amount / total) * 1000) / 10 : 0;
-    if (centerLabelEl) centerLabelEl.textContent = `${activeFilterC1} · ${selPct}%`;
+    if (centerLabelEl) {
+      centerLabelEl.textContent =
+        activeFilterC2 !== 'ALL'
+          ? `${activeFilterC1} › ${activeFilterC2}`
+          : `${activeFilterC1} · ${selPct}%`;
+    }
     if (centerValueEl) centerValueEl.textContent = formatKRW(selInfo.amount);
-    if (centerCountEl) centerCountEl.textContent = `${selInfo.count}건`;
+    if (centerCountEl) {
+      centerCountEl.textContent =
+        activeFilterC2 !== 'ALL' ? `${selInfo.count}건 · 비중 ${selPct}%` : `${selInfo.count}건`;
+    }
   } else {
     if (centerLabelEl) {
       centerLabelEl.textContent = isConsumeOnly ? '순수 소비 합계' : '당월 전체 지출';
@@ -658,14 +667,85 @@ function renderCat1PieAndList(exps, prevExps = []) {
     if (centerCountEl) centerCountEl.textContent = `총 ${exps.length}건`;
   }
 
+  const shareLegendEl = document.getElementById('cat1DonutShareLegend');
+  if (shareLegendEl) {
+    if (donutItems.length === 0) {
+      shareLegendEl.innerHTML = '';
+    } else {
+      shareLegendEl.innerHTML = donutItems
+        .slice(0, 6)
+        .map((item) => {
+          const col = getCategoryTheme(item.cat1).color;
+          const isSelected = activeFilterC1 === item.cat1;
+          const isDimmed = activeFilterC1 !== 'ALL' && !isSelected;
+          return `
+            <button
+              type="button"
+              class="donut-legend-chip ${isSelected ? 'active' : ''} ${isDimmed ? 'dimmed' : ''}"
+              onclick="toggleDonutCategoryFilter('${escapeJsArg(item.cat1)}')"
+              title="${escapeHtml(item.cat1)} · ${formatKRW(item.amount)} (${item.pct}%)"
+            >
+              <span class="donut-legend-dot" style="background:${col}"></span>
+              <span class="donut-legend-name">${escapeHtml(item.cat1)}</span>
+              <span class="donut-legend-pct">${item.pct}%</span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+  }
+
   const listEl = document.getElementById('cat1BreakdownList');
-  if (sorted.length === 0) {
+  const rankedItems = sorted.map((item, idx) => ({ ...item, _rank: idx + 1 }));
+  const isFocusedCat =
+    activeFilterC1 !== 'ALL' && Boolean(map[activeFilterC1] || state.categories[activeFilterC1]);
+  const focusedItem = isFocusedCat
+    ? rankedItems.find((i) => i.cat1 === activeFilterC1) || {
+        cat1: activeFilterC1,
+        amount: 0,
+        prevAmount: 0,
+        budgetAmt: 0,
+        budgetPct: null,
+        momRatioPct: 0,
+        momDiffPct: 0,
+        count: 0,
+        pct: 0,
+        _rank: '-'
+      }
+    : null;
+  const displayItems = focusedItem ? [focusedItem] : rankedItems;
+
+  const prevFocusedCat = listEl ? listEl.dataset.focusedCat || 'ALL' : 'ALL';
+  const nextFocusedCat = focusedItem ? focusedItem.cat1 : 'ALL';
+  const prevCompareMode = listEl ? listEl.dataset.compareMode || '' : '';
+  const nextCompareMode = state.expCompareMode || 'mom';
+  const isModeSwitch = Boolean(
+    prevCompareMode &&
+      prevCompareMode !== nextCompareMode &&
+      prevFocusedCat === 'ALL' &&
+      nextFocusedCat === 'ALL'
+  );
+  const shouldAnimateCards = prevFocusedCat !== nextFocusedCat || isModeSwitch;
+  const prevRects = new Map();
+  if (listEl && shouldAnimateCards) {
+    listEl.querySelectorAll('.breakdown-item[data-cat1]').forEach((el) => {
+      if (typeof el.getAnimations === 'function') {
+        el.getAnimations().forEach((anim) => anim.cancel());
+      }
+      prevRects.set(el.dataset.cat1, el.getBoundingClientRect());
+    });
+  }
+
+  if (listEl) {
+    listEl.classList.toggle('focused-single-cat', Boolean(focusedItem));
+  }
+
+  if (!focusedItem && sorted.length === 0) {
     listEl.innerHTML = `<div style="color:#94a3b8; font-size:13px; padding:16px; grid-column: 1 / -1; text-align:center;">내역 없음</div>`;
   } else {
-    listEl.innerHTML = sorted
-      .map((item, rankIdx) => {
+    listEl.innerHTML = displayItems
+      .map((item) => {
         const isActive = activeFilterC1 === item.cat1;
-        const isSavingCat = item.cat1 === '저축';
 
         let barWidth = 0;
         let toneCls = 'same';
@@ -674,48 +754,46 @@ function renderCat1PieAndList(exps, prevExps = []) {
         let subRightHtml = '';
 
         if (!isTargetMode) {
-          // Mode 1: 전월 비교 (컨셉: 전월 대비 당월 지출 비율 % 및 증감률 색상)
+          // Mode 1: 전월 비교 (퍼센트 기준 통일 색상: <80% ok, 80~100% warn, >100% over, 0원 same)
           subLeftText = `전월 ${formatKRW(item.prevAmount)}`;
-          if (item.prevAmount === 0 && item.amount === 0) {
+          if (item.amount === 0) {
             barWidth = 0;
             toneCls = 'same';
             modeBadgeText = '0%';
-            subRightHtml = `<span class="cat-glance-mom same">전월·당월 0원</span>`;
+            subRightHtml =
+              item.prevAmount === 0
+                ? `<span class="cat-glance-mom same">전월·당월 0원</span>`
+                : `<span class="cat-glance-mom same">▼100% (-${formatKRW(item.prevAmount)})</span>`;
           } else if (item.prevAmount === 0) {
-            barWidth = Math.min(100, Math.max(8, item.pct));
-            toneCls = isSavingCat ? 'ok' : 'warn';
+            barWidth = 100;
+            toneCls = getUnifiedBarTone(100);
             modeBadgeText = 'NEW';
             subRightHtml = `<span class="cat-glance-mom ${toneCls}">신규 (+${formatKRW(item.amount)})</span>`;
           } else {
             const diff = item.amount - item.prevAmount;
             const absDiffPct = Math.abs(item.momDiffPct);
-            barWidth = item.amount > 0 ? Math.min(100, Math.max(4, item.momRatioPct)) : 0;
+            barWidth = Math.min(100, Math.max(4, item.momRatioPct));
+            toneCls = getUnifiedBarTone(item.momRatioPct);
             modeBadgeText = `${item.momRatioPct}%`;
 
             if (diff === 0) {
-              toneCls = 'same';
-              subRightHtml = `<span class="cat-glance-mom same">전월 동일 (0%)</span>`;
+              subRightHtml = `<span class="cat-glance-mom ${toneCls}">전월 동일 (0%)</span>`;
             } else if (diff > 0) {
-              if (isSavingCat) {
-                toneCls = 'ok';
-              } else {
-                toneCls = item.momRatioPct > 115 ? 'over' : 'warn';
-              }
               subRightHtml = `<span class="cat-glance-mom ${toneCls}">▲${absDiffPct}% (+${formatKRW(Math.abs(diff))})</span>`;
             } else {
-              toneCls = isSavingCat ? 'warn' : 'ok';
               subRightHtml = `<span class="cat-glance-mom ${toneCls}">▼${absDiffPct}% (-${formatKRW(Math.abs(diff))})</span>`;
             }
           }
         } else {
-          // Mode 2: 목표 대비 (컨셉: 설정 목표 대비 당월 소진율 % 및 여유/주의/초과 색상)
+          // Mode 2: 목표 대비 (퍼센트 기준 통일 색상: <80% ok, 80~100% warn, >100% over, 0원/미설정 same)
           if (item.budgetAmt > 0 && item.budgetPct !== null) {
-            if (isSavingCat) {
-              toneCls = item.budgetPct >= 100 ? 'ok' : item.budgetPct >= 60 ? 'warn' : 'over';
+            if (item.amount === 0) {
+              barWidth = 0;
+              toneCls = 'same';
             } else {
-              toneCls = item.budgetPct > 100 ? 'over' : item.budgetPct >= 80 ? 'warn' : 'ok';
+              barWidth = Math.min(100, Math.max(4, item.budgetPct));
+              toneCls = getUnifiedBarTone(item.budgetPct);
             }
-            barWidth = item.amount > 0 ? Math.min(100, Math.max(4, item.budgetPct)) : 0;
             modeBadgeText = `${item.budgetPct}%`;
             subLeftText = `목표 ${formatKRW(item.budgetAmt)}`;
             const diffTxt =
@@ -735,16 +813,24 @@ function renderCat1PieAndList(exps, prevExps = []) {
         return `
           <div
             class="breakdown-item clickable ${isActive ? 'active' : ''}"
+            data-cat1="${escapeHtml(item.cat1)}"
             onclick="toggleDonutCategoryFilter('${escapeJsArg(item.cat1)}')"
+            title="${focusedItem ? '클릭하여 전체 카테고리 보기' : '클릭하여 해당 카테고리 상세 도넛 및 내역 보기'}"
           >
             <div class="breakdown-item-main">
               <div class="breakdown-left">
-                <span class="breakdown-rank-num">${rankIdx + 1}</span>
+                <span class="breakdown-rank-num">${item._rank}</span>
                 ${renderCatAvatarHtml(item.cat1, 'xs')}
                 <div class="breakdown-cat-texts">
                   <div class="breakdown-cat-title-line">
                     <strong>${escapeHtml(item.cat1)}</strong>
+                    ${
+                      focusedItem && activeFilterC2 !== 'ALL'
+                        ? `<span class="breakdown-subcat-crumb">› ${escapeHtml(activeFilterC2)}</span>`
+                        : ''
+                    }
                     <span class="breakdown-share-tag">비중 ${item.pct}%</span>
+                    ${focusedItem ? `<span class="breakdown-reset-pill">전체 보기 ↩</span>` : ''}
                   </div>
                 </div>
               </div>
@@ -766,6 +852,29 @@ function renderCat1PieAndList(exps, prevExps = []) {
         `;
       })
       .join('');
+  }
+
+  if (listEl) {
+    listEl.dataset.focusedCat = nextFocusedCat;
+    listEl.dataset.compareMode = nextCompareMode;
+  }
+
+  if (focusedItem) {
+    renderFocusedCategorySubDonut(activeFilterC1, exps);
+  } else {
+    hideFocusedCategorySubDonut();
+  }
+
+  if (prevFocusedCat !== nextFocusedCat) {
+    const centerOverlayEl = document.getElementById('cat1DonutCenterOverlay');
+    if (centerOverlayEl) {
+      centerOverlayEl.classList.remove('pulsing');
+      void centerOverlayEl.offsetWidth;
+      centerOverlayEl.classList.add('pulsing');
+    }
+  }
+  if (shouldAnimateCards) {
+    animateCategoryBreakdownTransition(listEl, prevFocusedCat, nextFocusedCat, prevRects, isModeSwitch);
   }
 
   const canvasEl = document.getElementById('cat1PieChart');
@@ -831,10 +940,10 @@ function renderCat1PieAndList(exps, prevExps = []) {
         {
           data: nextData,
           backgroundColor: nextBgColors,
-          borderWidth: 3,
-          borderRadius: 5,
+          borderWidth: 3.5,
+          borderRadius: 6,
           borderColor: donutBorderColor,
-          hoverOffset: 8
+          hoverOffset: 10
         }
       ]
     },
@@ -844,7 +953,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
       animation: {
         duration: 320
       },
-      cutout: '62%',
+      cutout: '64%',
       onClick: handleDonutClick,
       plugins: {
         legend: { display: false },
@@ -858,143 +967,487 @@ function renderCat1PieAndList(exps, prevExps = []) {
   });
 }
 
-// Render separate pie chart per 분류 (Category 1)
-function renderPerCategorySubCharts(exps) {
-  subPieChartInstances.forEach((inst) => inst.destroy());
-  subPieChartInstances = [];
+/** Animate category breakdown cards via FLIP when drilling down, returning to grid, or reordering compare modes. */
+function animateCategoryBreakdownTransition(
+  listEl,
+  prevFocusedCat,
+  nextFocusedCat,
+  prevRects,
+  isModeSwitch = false
+) {
+  if (!listEl || (prevFocusedCat === nextFocusedCat && !isModeSwitch)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  const gridEl = document.getElementById('perCategorySubChartsGrid');
-  if (!gridEl) return;
+  const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+  const cards = Array.from(listEl.querySelectorAll('.breakdown-item[data-cat1]'));
 
-  const grandTotal = exps.reduce((s, e) => s + Number(e.amount || 0), 0);
-
-  const groupMap = {};
-  exps.forEach((e) => {
-    const c1 = e.category1 || '기타';
-    const c2 = e.category2 || '기타';
-    const amt = Number(e.amount || 0);
-    if (!groupMap[c1]) {
-      groupMap[c1] = { total: 0, count: 0, subs: {} };
-    }
-    groupMap[c1].total += amt;
-    groupMap[c1].count += 1;
-    if (!groupMap[c1].subs[c2]) {
-      groupMap[c1].subs[c2] = { amount: 0, count: 0 };
-    }
-    groupMap[c1].subs[c2].amount += amt;
-    groupMap[c1].subs[c2].count += 1;
-  });
-
-  const sortedGroups = Object.entries(groupMap)
-    .map(([cat1, data]) => ({
-      cat1,
-      total: data.total,
-      count: data.count,
-      shareOfMonth: grandTotal > 0 ? Math.round((data.total / grandTotal) * 1000) / 10 : 0,
-      subs: Object.entries(data.subs)
-        .map(([cat2, sInfo]) => ({
-          cat2,
-          amount: sInfo.amount,
-          count: sInfo.count,
-          pctInGroup: data.total > 0 ? Math.round((sInfo.amount / data.total) * 1000) / 10 : 0
-        }))
-        .sort((a, b) => b.pctInGroup - a.pctInGroup || b.amount - a.amount)
-    }))
-    .sort((a, b) => b.shareOfMonth - a.shareOfMonth || b.total - a.total);
-
-  if (sortedGroups.length === 0) {
-    gridEl.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; padding: 28px; color:#94a3b8;">데이터 없음</div>`;
+  if (prevFocusedCat === 'ALL' && nextFocusedCat === 'ALL' && isModeSwitch) {
+    cards.forEach((card) => {
+      if (typeof card.animate !== 'function') return;
+      const first = prevRects.get(card.dataset.cat1);
+      const last = card.getBoundingClientRect();
+      if (first && last.width > 0 && last.height > 0) {
+        const dx = first.left - last.left;
+        const dy = first.top - last.top;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+          card.animate(
+            [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }],
+            { duration: 320, easing: ease }
+          );
+        }
+      }
+    });
     return;
   }
 
-  gridEl.innerHTML = sortedGroups
-    .map((grp, grpIdx) => {
-      const canvasId = `subPieCanvas-${grpIdx}`;
-      const subRowsHtml = grp.subs
-        .map((sub, subIdx) => {
-          const color = CHART_COLORS[(grpIdx * 2 + subIdx) % CHART_COLORS.length];
-          const barW = Math.min(100, Math.max(4, sub.pctInGroup));
-          return `
-            <div class="subcat-mini-row">
-              <div class="subcat-mini-row-top">
-                <div class="breakdown-left">
-                  <span class="color-dot" style="background:${color}"></span>
-                  <strong>${escapeHtml(sub.cat2)}</strong>
+  if (prevFocusedCat === 'ALL' && nextFocusedCat !== 'ALL') {
+    const targetEl = cards[0];
+    if (!targetEl || typeof targetEl.animate !== 'function') return;
+    const first = prevRects.get(nextFocusedCat);
+    const last = targetEl.getBoundingClientRect();
+    if (first && last.width > 0 && last.height > 0) {
+      const dx = first.left - last.left;
+      const dy = first.top - last.top;
+      const sx = first.width / last.width;
+      const sy = first.height / last.height;
+      targetEl.animate(
+        [
+          { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.92 },
+          { transformOrigin: 'top left', transform: 'translate(0, 0) scale(1, 1)', opacity: 1 }
+        ],
+        { duration: 360, easing: ease }
+      );
+    } else {
+      targetEl.animate(
+        [
+          { opacity: 0.35, transform: 'translateY(-8px) scale(0.98)' },
+          { opacity: 1, transform: 'translateY(0) scale(1)' }
+        ],
+        { duration: 280, easing: ease }
+      );
+    }
+    return;
+  }
+
+  if (prevFocusedCat !== 'ALL' && nextFocusedCat === 'ALL') {
+    cards.forEach((card, idx) => {
+      if (typeof card.animate !== 'function') return;
+      if (card.dataset.cat1 === prevFocusedCat && prevRects.has(prevFocusedCat)) {
+        const first = prevRects.get(prevFocusedCat);
+        const last = card.getBoundingClientRect();
+        if (first && last.width > 0 && last.height > 0) {
+          const dx = first.left - last.left;
+          const dy = first.top - last.top;
+          const sx = first.width / last.width;
+          const sy = first.height / last.height;
+          card.animate(
+            [
+              { transformOrigin: 'top left', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: 0.95 },
+              { transformOrigin: 'top left', transform: 'translate(0, 0) scale(1, 1)', opacity: 1 }
+            ],
+            { duration: 340, easing: ease }
+          );
+          return;
+        }
+      }
+      card.animate(
+        [
+          { opacity: 0, transform: 'translateY(10px) scale(0.96)' },
+          { opacity: 1, transform: 'translateY(0) scale(1)' }
+        ],
+        {
+          duration: 300,
+          delay: Math.min(idx * 22, 160),
+          easing: ease,
+          fill: 'both'
+        }
+      );
+    });
+    return;
+  }
+
+  if (prevFocusedCat !== 'ALL' && nextFocusedCat !== 'ALL') {
+    const targetEl = cards[0];
+    if (targetEl && typeof targetEl.animate === 'function') {
+      targetEl.animate(
+        [
+          { opacity: 0.35, transform: 'translateY(-6px) scale(0.98)' },
+          { opacity: 1, transform: 'translateY(0) scale(1)' }
+        ],
+        { duration: 260, easing: ease }
+      );
+    }
+  }
+}
+
+/** Hide the focused sub-category donut panel and release its Chart instance. */
+function hideFocusedCategorySubDonut() {
+  if (focusedCat2PieChartInstance) {
+    focusedCat2PieChartInstance.destroy();
+    focusedCat2PieChartInstance = null;
+  }
+  const panelEl = document.getElementById('focusedCatSubDonutPanel');
+  if (panelEl) {
+    delete panelEl.dataset.contextKey;
+    delete panelEl.dataset.dataSig;
+    panelEl.classList.remove('entering');
+    panelEl.classList.add('hidden');
+    panelEl.innerHTML = '';
+  }
+}
+
+/** Toggle sub-category (Category 2) filtering from the right-bottom drilldown donut. */
+window.toggleSubcategoryFilter = function (cat2) {
+  const sel2 = document.getElementById('filterCategory2');
+  if (!sel2) return;
+  const nextVal = cat2 === 'ALL' || sel2.value === cat2 ? 'ALL' : cat2;
+  const hasOpt = Array.from(sel2.options).some((opt) => opt.value === nextVal);
+  sel2.value = hasOpt ? nextVal : 'ALL';
+  if (typeof syncAllCustomSelects === 'function') {
+    syncAllCustomSelects();
+  }
+  renderExpenseDonutDashboard(state.selectedMonth);
+  renderExpenseList(state.selectedMonth);
+};
+
+/** Build a harmonious tone-on-tone HEX palette anchored on the parent category color. */
+function buildSubcategoryPalette(baseHex, count) {
+  const safeCount = Math.max(1, Number(count || 1));
+  const clean = String(baseHex || '#4f46e5').replace('#', '').trim();
+  const fullHex =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((ch) => ch + ch)
+          .join('')
+      : clean.length === 6
+      ? clean
+      : '4f46e5';
+
+  const r = parseInt(fullHex.slice(0, 2), 16) / 255;
+  const g = parseInt(fullHex.slice(2, 4), 16) / 255;
+  const b = parseInt(fullHex.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+  }
+
+  const baseH = h;
+  const baseS = s * 100;
+  const baseL = l * 100;
+
+  const hslToHex = (hueDeg, satPct, lightPct) => {
+    const hh = (((hueDeg % 360) + 360) % 360) / 360;
+    const ss = Math.max(8, Math.min(94, satPct)) / 100;
+    const ll = Math.max(26, Math.min(78, lightPct)) / 100;
+    const hue2rgb = (p, q, t) => {
+      let tt = t;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    };
+    const q = ll < 0.5 ? ll * (1 + ss) : ll + ss - ll * ss;
+    const p = 2 * ll - q;
+    const rr = Math.round(hue2rgb(p, q, hh + 1 / 3) * 255);
+    const gg = Math.round(hue2rgb(p, q, hh) * 255);
+    const bb = Math.round(hue2rgb(p, q, hh - 1 / 3) * 255);
+    return `#${[rr, gg, bb].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
+  };
+
+  const steps = [
+    { dh: 0, ds: 0, dl: 0 },
+    { dh: 14, ds: -6, dl: 12 },
+    { dh: -14, ds: -10, dl: 22 },
+    { dh: 24, ds: -14, dl: -10 },
+    { dh: -24, ds: -16, dl: 28 },
+    { dh: 8, ds: 4, dl: -16 },
+    { dh: -8, ds: -12, dl: 17 },
+    { dh: 28, ds: -18, dl: 25 }
+  ];
+
+  const palette = [];
+  for (let i = 0; i < safeCount; i++) {
+    if (i === 0) {
+      palette.push(`#${fullHex}`);
+      continue;
+    }
+    const step = steps[i % steps.length];
+    const lap = Math.floor(i / steps.length);
+    const lapJitter = lap * (i % 2 === 0 ? 5 : -5);
+    const nextH = baseH + step.dh + lapJitter;
+    const nextS = baseS < 18 ? baseS + 4 : baseS + step.ds;
+    const nextL = baseL + step.dl + lap * 4;
+    palette.push(hslToHex(nextH, nextS, nextL));
+  }
+  return palette;
+}
+
+/** Render the selected category's sub-category donut chart & list below its pinned bar card. */
+function renderFocusedCategorySubDonut(cat1, exps) {
+  const panelEl = document.getElementById('focusedCatSubDonutPanel');
+  if (!panelEl) return;
+
+  const catTheme = getCategoryTheme(cat1);
+  const catExps = exps.filter((e) => e.category1 === cat1);
+  const catTotal = catExps.reduce((s, e) => s + Number(e.amount || 0), 0);
+  const subMap = {};
+
+  catExps.forEach((e) => {
+    const c2 = e.category2 || '기타';
+    if (!subMap[c2]) subMap[c2] = { amount: 0, count: 0 };
+    subMap[c2].amount += Number(e.amount || 0);
+    subMap[c2].count += 1;
+  });
+
+  const rawSubItems = Object.entries(subMap)
+    .map(([cat2, info]) => ({
+      cat2,
+      amount: Math.round(info.amount),
+      count: info.count,
+      pct: catTotal > 0 ? Math.round((info.amount / catTotal) * 1000) / 10 : 0
+    }))
+    .sort((a, b) => b.amount - a.amount || b.count - a.count || a.cat2.localeCompare(b.cat2));
+
+  const subPalette = buildSubcategoryPalette(catTheme.color, rawSubItems.length);
+  const subItems = rawSubItems.map((item, idx) => ({
+    ...item,
+    color: subPalette[idx] || catTheme.color
+  }));
+
+  const activeFilterC2 = document.getElementById('filterCategory2')?.value || 'ALL';
+  const selectedSub =
+    activeFilterC2 !== 'ALL'
+      ? subItems.find((s) => s.cat2 === activeFilterC2) || {
+          cat2: activeFilterC2,
+          amount: 0,
+          count: 0,
+          pct: 0
+        }
+      : null;
+
+  const centerLabelTxt = selectedSub
+    ? `${selectedSub.cat2} · ${selectedSub.pct}%`
+    : `${cat1} 합계`;
+  const centerValueTxt = formatKRW(selectedSub ? selectedSub.amount : catTotal);
+  const centerCountTxt = `${selectedSub ? selectedSub.count : catExps.length}건`;
+
+  const isDark = isDarkModeActive();
+  const donutBorderColor = isDark ? '#0f172a' : '#ffffff';
+  const emptyRingColor = isDark ? '#334155' : '#e2e8f0';
+  const nextLabels = subItems.length ? subItems.map((s) => s.cat2) : ['내역 없음'];
+  const nextData = subItems.length ? subItems.map((s) => s.amount) : [1];
+  const nextBgColors = subItems.length
+    ? subItems.map((s) =>
+        activeFilterC2 !== 'ALL' && activeFilterC2 !== s.cat2 ? s.color + '38' : s.color
+      )
+    : [emptyRingColor];
+
+  const handleSubDonutClick = (_evt, elements) => {
+    if (!subItems.length || !elements || !elements.length) {
+      if (activeFilterC2 !== 'ALL') {
+        window.toggleSubcategoryFilter('ALL');
+      }
+      return;
+    }
+    const clickedSub = subItems[elements[0].index]?.cat2;
+    if (clickedSub) {
+      window.toggleSubcategoryFilter(clickedSub);
+    }
+  };
+
+  const renderContextKey = `${state.currentUser}|${state.selectedMonth}|${state.analyticsScope}|${cat1}|${catTheme.color}`;
+  const renderDataSig = subItems.map((s) => `${s.cat2}:${s.amount}:${s.count}`).join('|');
+  const existingCanvas = document.getElementById('focusedCat2PieChart');
+  const canUpdateInPlace =
+    !panelEl.classList.contains('hidden') &&
+    panelEl.dataset.contextKey === renderContextKey &&
+    panelEl.dataset.dataSig === renderDataSig &&
+    focusedCat2PieChartInstance &&
+    existingCanvas &&
+    focusedCat2PieChartInstance.canvas === existingCanvas;
+
+  if (canUpdateInPlace) {
+    panelEl.querySelectorAll('.focused-subcat-row[data-cat2]').forEach((rowEl) => {
+      const rowCat2 = rowEl.dataset.cat2;
+      const isSel = activeFilterC2 === rowCat2;
+      const isDim = activeFilterC2 !== 'ALL' && !isSel;
+      rowEl.classList.toggle('active', isSel);
+      rowEl.classList.toggle('dimmed', isDim);
+    });
+
+    const headActionEl = panelEl.querySelector('.focused-subcat-head-action');
+    if (headActionEl) {
+      headActionEl.innerHTML =
+        activeFilterC2 !== 'ALL'
+          ? `<button type="button" class="focused-subcat-clear-btn" onclick="toggleSubcategoryFilter('ALL')">상세 필터 해제 ✕</button>`
+          : `<span class="focused-subcat-hint">항목 클릭 시 내역 필터</span>`;
+    }
+
+    const centerWrapEl = panelEl.querySelector('.focused-subcat-center');
+    const centerLblEl = panelEl.querySelector('.focused-subcat-center-label');
+    const centerValEl = panelEl.querySelector('.focused-subcat-center-value');
+    const centerCntEl = panelEl.querySelector('.focused-subcat-center-count');
+    if (centerLblEl) centerLblEl.textContent = centerLabelTxt;
+    if (centerValEl) centerValEl.textContent = centerValueTxt;
+    if (centerCntEl) centerCntEl.textContent = centerCountTxt;
+    if (centerWrapEl) {
+      centerWrapEl.classList.remove('pulsing');
+      void centerWrapEl.offsetWidth;
+      centerWrapEl.classList.add('pulsing');
+    }
+
+    focusedCat2PieChartInstance.data.labels = nextLabels;
+    focusedCat2PieChartInstance.data.datasets[0].data = nextData;
+    focusedCat2PieChartInstance.data.datasets[0].backgroundColor = nextBgColors;
+    focusedCat2PieChartInstance.data.datasets[0].borderColor = donutBorderColor;
+    focusedCat2PieChartInstance.options.onClick = handleSubDonutClick;
+    focusedCat2PieChartInstance.update();
+    return;
+  }
+
+  if (focusedCat2PieChartInstance) {
+    focusedCat2PieChartInstance.destroy();
+    focusedCat2PieChartInstance = null;
+  }
+
+  const subRowsHtml =
+    subItems.length === 0
+      ? `<div class="focused-subcat-empty">이번 달 '${escapeHtml(cat1)}' 지출 내역이 없습니다</div>`
+      : subItems
+          .map((sub, idx) => {
+            const isSel = activeFilterC2 === sub.cat2;
+            const isDim = activeFilterC2 !== 'ALL' && !isSel;
+            const barW = Math.min(100, Math.max(4, sub.pct));
+            return `
+              <button
+                type="button"
+                class="focused-subcat-row ${isSel ? 'active' : ''} ${isDim ? 'dimmed' : ''}"
+                data-cat2="${escapeHtml(sub.cat2)}"
+                style="--subcat-idx:${idx};"
+                onclick="toggleSubcategoryFilter('${escapeJsArg(sub.cat2)}')"
+                title="클릭하여 '${escapeHtml(sub.cat2)}' 내역 필터"
+              >
+                <div class="focused-subcat-row-top">
+                  <span class="focused-subcat-name-wrap">
+                    <span class="focused-subcat-dot" style="background:${sub.color}"></span>
+                    <span class="focused-subcat-name">${escapeHtml(sub.cat2)}</span>
+                    <span class="focused-subcat-cnt">${sub.count}건</span>
+                  </span>
+                  <span class="focused-subcat-vals">
+                    <span class="focused-subcat-amt">${formatKRW(sub.amount)}</span>
+                    <span class="focused-subcat-pct" style="color:${sub.color}">${sub.pct}%</span>
+                  </span>
                 </div>
-                <div class="breakdown-right">
-                  <span style="font-weight:700;">${formatKRW(sub.amount)}</span>
-                  <span class="breakdown-pct" style="color:${color};">${sub.pctInGroup}%</span>
+                <div class="focused-subcat-bar-track">
+                  <div class="focused-subcat-bar-fill" style="width:${barW}%; background:${sub.color};"></div>
                 </div>
-              </div>
-              <div class="subcat-mini-bar-track">
-                <div class="subcat-mini-bar-fill" style="width:${barW}%; background:${color};"></div>
-              </div>
-            </div>
-          `;
-        })
-        .join('');
+              </button>
+            `;
+          })
+          .join('');
 
-      return `
-        <div class="subcat-pie-card">
-          <div class="subcat-pie-head">
-            <div class="subcat-pie-title">
-              ${renderCatAvatarHtml(grp.cat1, 'sm')}
-              <span>${escapeHtml(grp.cat1)}</span>
-              <span class="kpi-badge">${grp.shareOfMonth}%</span>
-            </div>
-            <span class="subcat-pie-total">${formatKRW(grp.total)}</span>
-          </div>
-
-          <div class="subcat-canvas-box">
-            <canvas id="${canvasId}"></canvas>
-          </div>
-
-          <div class="subcat-mini-list">
-            ${subRowsHtml}
-          </div>
+  const isFreshEntrance =
+    panelEl.classList.contains('hidden') || panelEl.dataset.contextKey !== renderContextKey;
+  panelEl.dataset.contextKey = renderContextKey;
+  panelEl.dataset.dataSig = renderDataSig;
+  panelEl.classList.remove('hidden');
+  panelEl.innerHTML = `
+    <div class="focused-subcat-head">
+      <div class="focused-subcat-title-wrap">
+        ${renderCatAvatarHtml(cat1, 'sm')}
+        <div class="focused-subcat-title-texts">
+          <strong class="focused-subcat-title">${escapeHtml(cat1)} 상세분류 도넛</strong>
+          <span class="focused-subcat-sub">${subItems.length}개 상세분류 · 총 ${catExps.length}건 (${formatKRW(catTotal)})</span>
         </div>
-      `;
-    })
-    .join('');
+      </div>
+      <div class="focused-subcat-head-action">
+        ${
+          activeFilterC2 !== 'ALL'
+            ? `<button type="button" class="focused-subcat-clear-btn" onclick="toggleSubcategoryFilter('ALL')">상세 필터 해제 ✕</button>`
+            : `<span class="focused-subcat-hint">항목 클릭 시 내역 필터</span>`
+        }
+      </div>
+    </div>
 
-  const subDonutBorder = isDarkModeActive() ? '#1e293b' : '#ffffff';
-  sortedGroups.forEach((grp, grpIdx) => {
-    const canvas = document.getElementById(`subPieCanvas-${grpIdx}`);
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    const colors = grp.subs.map((_, subIdx) => CHART_COLORS[(grpIdx * 2 + subIdx) % CHART_COLORS.length]);
+    <div class="focused-subcat-body">
+      <div class="focused-subcat-canvas-wrap">
+        <canvas id="focusedCat2PieChart"></canvas>
+        <div class="focused-subcat-center">
+          <span class="focused-subcat-center-label">${escapeHtml(centerLabelTxt)}</span>
+          <strong class="focused-subcat-center-value">${centerValueTxt}</strong>
+          <span class="focused-subcat-center-count">${centerCountTxt}</span>
+        </div>
+      </div>
+      <div class="focused-subcat-list">
+        ${subRowsHtml}
+      </div>
+    </div>
+  `;
 
-    const chart = new Chart(ctx, {
-      type: 'doughnut',
-      data: {
-        labels: grp.subs.map((s) => s.cat2),
-        datasets: [
-          {
-            data: grp.subs.map((s) => s.amount),
-            backgroundColor: colors,
-            borderWidth: 2,
-            borderColor: subDonutBorder
-          }
-        ]
+  if (isFreshEntrance) {
+    panelEl.classList.remove('entering');
+    void panelEl.offsetWidth;
+    panelEl.classList.add('entering');
+  } else {
+    panelEl.classList.remove('entering');
+  }
+
+  const canvasEl = document.getElementById('focusedCat2PieChart');
+  if (!canvasEl) return;
+
+  const ctx = canvasEl.getContext('2d');
+  focusedCat2PieChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: nextLabels,
+      datasets: [
+        {
+          data: nextData,
+          backgroundColor: nextBgColors,
+          borderWidth: 2.5,
+          borderRadius: 4,
+          borderColor: donutBorderColor,
+          hoverOffset: 7
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: {
+        duration: 440,
+        animateRotate: true,
+        animateScale: true
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '60%',
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: (context) => {
-                const sub = grp.subs[context.dataIndex];
-                return ` ${sub.cat2}: ${formatKRW(sub.amount)} (${sub.pctInGroup}%)`;
-              }
+      cutout: '62%',
+      onClick: handleSubDonutClick,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (context) => {
+              if (!subItems.length) return '지출 없음';
+              const s = subItems[context.dataIndex];
+              if (!s) return '';
+              return ` ${s.cat2}: ${formatKRW(s.amount)} (${s.pct}% · ${s.count}건)`;
             }
           }
         }
       }
-    });
-    subPieChartInstances.push(chart);
+    }
   });
 }
 
@@ -1016,24 +1469,32 @@ function renderComparisonOverview(currExps, baseline, ym = state.selectedMonth) 
   const cards = [
     {
       title: '총 지출',
+      iconKey: 'card',
+      iconTone: 'indigo',
       prevVal: prevTotal,
       currVal: currTotal,
       invertColor: false
     },
     {
       title: '순수 소비',
+      iconKey: 'cart',
+      iconTone: 'amber',
       prevVal: prevConsume,
       currVal: currConsume,
       invertColor: false
     },
     {
       title: '월간 저축',
+      iconKey: 'coin',
+      iconTone: 'emerald',
       prevVal: prevSaving,
       currVal: currSaving,
       invertColor: true
     },
     {
-      title: `일평균 소비 (${currDays}일 기준)`,
+      title: `일평균 소비 (${currDays}일)`,
+      iconKey: 'chart',
+      iconTone: 'sky',
       prevVal: prevAvgDaily,
       currVal: currAvgDaily,
       invertColor: false
@@ -1046,20 +1507,34 @@ function renderComparisonOverview(currExps, baseline, ym = state.selectedMonth) 
     .map((c) => {
       const diff = c.currVal - c.prevVal;
       const pct = c.prevVal > 0 ? Math.round((diff / c.prevVal) * 100) : 0;
+      const maxPair = Math.max(c.currVal, c.prevVal, 1);
+      const prevBarW = c.prevVal > 0 ? Math.max(4, Math.round((c.prevVal / maxPair) * 100)) : 0;
+      const currBarW = c.currVal > 0 ? Math.max(4, Math.round((c.currVal / maxPair) * 100)) : 0;
       let diffClass = '';
       if (diff > 0) diffClass = c.invertColor ? 'text-emerald' : 'text-rose';
       if (diff < 0) diffClass = c.invertColor ? 'text-rose' : 'text-emerald';
 
       return `
         <div class="comp-box">
-          <div class="comp-box-title">${escapeHtml(c.title)}</div>
-          <div class="comp-row">
-            <span style="color:#64748b;">${escapeHtml(baseline.shortLabel || '전월')}</span>
-            <strong>${formatKRW(c.prevVal)}</strong>
+          <div class="comp-box-head">
+            <span class="comp-box-icon-wrap ${c.iconTone}">${FINLOG_ICON_MAP[c.iconKey] || ''}</span>
+            <span class="comp-box-title">${escapeHtml(c.title)}</span>
           </div>
           <div class="comp-row">
-            <span style="color:#0f172a; font-weight:600;">당월</span>
-            <strong style="color:#4f46e5;">${formatKRW(c.currVal)}</strong>
+            <span class="comp-row-label">${escapeHtml(baseline.shortLabel || '전월')}</span>
+            <strong class="comp-row-prev-val">${formatKRW(c.prevVal)}</strong>
+          </div>
+          <div class="comp-row">
+            <span class="comp-row-curr-label">당월</span>
+            <strong class="comp-row-curr-val">${formatKRW(c.currVal)}</strong>
+          </div>
+          <div class="comp-mini-bars" aria-hidden="true">
+            <div class="comp-mini-track">
+              <div class="comp-mini-fill prev" style="width:${prevBarW}%;"></div>
+            </div>
+            <div class="comp-mini-track">
+              <div class="comp-mini-fill curr ${c.iconTone}" style="width:${currBarW}%;"></div>
+            </div>
           </div>
           <div class="comp-diff ${diffClass}">
             <span>증감</span>

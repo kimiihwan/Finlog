@@ -1,3 +1,21 @@
+const ASSET_TYPE_ICON_KEY_MAP = {
+  '예금/비상금': 'shield',
+  '정기적금': 'coin',
+  '자유적금': 'piggy',
+  '주택청약': 'home',
+  '주식/ETF': 'chart',
+  '연금저축': 'gift',
+  '기타자산': 'card'
+};
+
+function getAssetTypeSvg(type = '') {
+  const iconKey = ASSET_TYPE_ICON_KEY_MAP[type];
+  if (iconKey && FINLOG_ICON_MAP[iconKey]) {
+    return FINLOG_ICON_MAP[iconKey];
+  }
+  return ACTION_SVGS.bank;
+}
+
 // Compute current savings accumulation per account id (as of selectedMonth, including initialAmount before ledger)
 function getAccountAccumulationMap(upToYm = state.selectedMonth) {
   const map = {};
@@ -145,7 +163,7 @@ function renderAssetsTab() {
           <div class="account-card-head">
             <div class="account-head-left">
               <div class="cat-svg-avatar sm" style="background:${item.color}18; color:${item.color};">
-                ${ACTION_SVGS.bank}
+                ${getAssetTypeSvg(item.type)}
               </div>
               <div>
                 <div style="display:flex; align-items:center; gap:6px;">
@@ -170,7 +188,7 @@ function renderAssetsTab() {
           </div>
 
           <div class="account-total-highlight">
-            <span style="font-size:12.5px; font-weight:600; color:#475569;">현재 계좌 총액</span>
+            <span class="account-total-label">현재 계좌 총액</span>
             <strong class="account-total-value">${formatKRW(item.amount)}</strong>
           </div>
 
@@ -235,6 +253,7 @@ function renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavin
   const pillsEl = document.getElementById('accountFilterPills');
   const bannerEl = document.getElementById('selectedAccountSummaryBanner');
   const assetNameMap = new Map(state.assets.map((a) => [a.id, a.name]));
+  const assetTypeMap = new Map(state.assets.map((a) => [a.id, a.type]));
 
   if (
     state.selectedAccountFilter !== 'ALL' &&
@@ -276,14 +295,14 @@ function renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavin
   if (state.selectedAccountFilter === 'ALL') {
     bannerEl.innerHTML = `
       <div><strong>전체 저축 자산</strong></div>
-      <div style="font-weight:800; color:#059669;">${formatKRW(totalSavingAsset)} (100%)</div>
+      <div class="banner-total-accent saving">${formatKRW(totalSavingAsset)} (100%)</div>
     `;
   } else if (state.selectedAccountFilter === 'UNLINKED') {
     filteredRecords = savingExpenses.filter((e) => !e.linkedAssetId || !accMap[e.linkedAssetId]);
     const pct = totalSavingAsset > 0 ? Math.round((unlinkedSavingSum / totalSavingAsset) * 1000) / 10 : 0;
     bannerEl.innerHTML = `
       <div><strong>미지정 저축</strong></div>
-      <div style="font-weight:800; color:#059669;">${formatKRW(unlinkedSavingSum)} (${pct}%)</div>
+      <div class="banner-total-accent saving">${formatKRW(unlinkedSavingSum)} (${pct}%)</div>
     `;
   } else {
     const info = accMap[state.selectedAccountFilter];
@@ -292,15 +311,15 @@ function renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavin
     bannerEl.innerHTML = `
       <div>
         <strong>${escapeHtml(info.asset.name)}</strong>
-        <span style="color:#64748b; margin-left:6px;">시작 전 ${formatKRW(info.initialAmount)} + 저축 ${formatKRW(info.savingSum)}</span>
+        <span class="banner-sub-meta">시작 전 ${formatKRW(info.initialAmount)} + 저축 ${formatKRW(info.savingSum)}</span>
       </div>
-      <div style="font-weight:800; color:#4f46e5;">${formatKRW(info.totalAmount)} (${pct}%)</div>
+      <div class="banner-total-accent primary">${formatKRW(info.totalAmount)} (${pct}%)</div>
     `;
   }
 
   const savingTbody = document.getElementById('savingRecordsTableBody');
   if (filteredRecords.length === 0) {
-    savingTbody.innerHTML = `<tr><td colspan="4" class="text-center" style="padding:24px; color:#94a3b8;">내역 없음</td></tr>`;
+    savingTbody.innerHTML = `<tr><td colspan="4" class="text-center saving-empty-cell">내역 없음</td></tr>`;
   } else {
     savingTbody.innerHTML = filteredRecords
       .map((e) => {
@@ -308,16 +327,19 @@ function renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavin
           e.linkedAssetId && assetNameMap.has(e.linkedAssetId)
             ? assetNameMap.get(e.linkedAssetId)
             : '미지정';
+        const linkedType = e.linkedAssetId && assetTypeMap.has(e.linkedAssetId)
+          ? assetTypeMap.get(e.linkedAssetId)
+          : '';
         const ownerKeyArg = escapeJsArg(e._ownerKey || state.currentUser);
         return `
           <tr class="clickable-row" style="cursor:pointer;" onclick="startEditExpense('${escapeJsArg(e.id)}', '${ownerKeyArg}')" title="클릭하여 저축 내역 수정">
-            <td style="font-size:12px; color:#64748b; white-space:nowrap;">${escapeHtml(formatShortDatetime(e.datetime))}</td>
+            <td class="saving-row-date">${escapeHtml(formatShortDatetime(e.datetime))}</td>
             <td>
-              <div style="font-weight:700;">${escapeHtml(e.title)}</div>
-              <div style="font-size:11.5px; color:#94a3b8;">${escapeHtml(e.category2)}</div>
+              <div class="saving-row-title">${escapeHtml(e.title)}</div>
+              <div class="saving-row-sub">${escapeHtml(e.category2)}</div>
             </td>
-            <td><span class="account-badge-inline">${ACTION_SVGS.bank}<span>${escapeHtml(linkedName)}</span></span></td>
-            <td class="text-right" style="font-weight:800; color:#059669;">+${formatKRW(e.amount)}</td>
+            <td><span class="account-badge-inline">${getAssetTypeSvg(linkedType)}<span>${escapeHtml(linkedName)}</span></span></td>
+            <td class="text-right saving-row-amount">+${formatKRW(e.amount)}</td>
           </tr>
         `;
       })
@@ -328,25 +350,51 @@ function renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavin
 function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
   const sorted = [...shareEntries].sort((a, b) => b.amount - a.amount);
   const listEl = document.getElementById('accountShareBreakdownList');
+  const activeFilter = state.selectedAccountFilter || 'ALL';
+  const selectedEntry =
+    activeFilter !== 'ALL' ? sorted.find((s) => s.id === activeFilter) || null : null;
+
+  const centerLabelEl = document.getElementById('accountShareCenterLabel');
+  const centerValueEl = document.getElementById('accountShareCenterValue');
+  const centerPctEl = document.getElementById('accountShareCenterPct');
+
+  if (selectedEntry) {
+    if (centerLabelEl) centerLabelEl.textContent = selectedEntry.name;
+    if (centerValueEl) centerValueEl.textContent = formatKRW(selectedEntry.amount);
+    if (centerPctEl) centerPctEl.textContent = `비중 ${selectedEntry.pct}%`;
+  } else {
+    const activeCount = sorted.filter((s) => s.amount > 0).length;
+    if (centerLabelEl) centerLabelEl.textContent = '전체 저축';
+    if (centerValueEl) centerValueEl.textContent = formatKRW(totalSavingAsset);
+    if (centerPctEl) centerPctEl.textContent = activeCount > 0 ? `${activeCount}계좌 · 100%` : '0%';
+  }
 
   if (sorted.length === 0 || totalSavingAsset === 0) {
-    listEl.innerHTML = `<div style="color:#94a3b8; font-size:13px; padding:16px;">내역 없음</div>`;
+    listEl.innerHTML = `<div class="saving-empty-cell" style="font-size:13px; padding:16px;">내역 없음</div>`;
   } else {
     listEl.innerHTML = sorted
-      .map(
-        (item) => `
-        <div class="breakdown-item" style="cursor:pointer;" onclick="selectAccountFilter('${escapeJsArg(item.id)}')">
-          <div class="breakdown-left">
-            <span class="color-dot" style="background:${item.color}"></span>
-            <strong>${escapeHtml(item.name)}</strong>
+      .map((item) => {
+        const isSelected = activeFilter === item.id;
+        const isDimmed = activeFilter !== 'ALL' && !isSelected;
+        const barW = item.amount > 0 ? Math.min(100, Math.max(4, item.pct)) : 0;
+        return `
+          <div class="breakdown-item clickable asset-share-item ${isSelected ? 'active' : ''} ${isDimmed ? 'dimmed' : ''}" onclick="selectAccountFilter('${escapeJsArg(item.id)}')">
+            <div class="asset-share-row-top">
+              <div class="breakdown-left">
+                <span class="color-dot" style="background:${item.color}"></span>
+                <strong>${escapeHtml(item.name)}</strong>
+              </div>
+              <div class="breakdown-right">
+                <span class="asset-share-amt">${formatKRW(item.amount)}</span>
+                <span class="breakdown-pct">${item.pct}%</span>
+              </div>
+            </div>
+            <div class="asset-share-mini-track">
+              <div class="asset-share-mini-fill" style="width:${barW}%; background:${item.color};"></div>
+            </div>
           </div>
-          <div class="breakdown-right">
-            <span style="font-weight:700;">${formatKRW(item.amount)}</span>
-            <span class="breakdown-pct">${item.pct}%</span>
-          </div>
-        </div>
-      `
-      )
+        `;
+      })
       .join('');
   }
 
@@ -358,11 +406,25 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
   const hasData = sorted.some((s) => s.amount > 0);
   const nextLabels = hasData ? sorted.map((i) => i.name) : ['없음'];
   const nextData = hasData ? sorted.map((i) => i.amount) : [1];
-  const nextBgColors = hasData ? sorted.map((i) => i.color) : [emptyRingColor];
+  const nextBgColors = hasData
+    ? sorted.map((i) => (activeFilter !== 'ALL' && activeFilter !== i.id ? i.color + '38' : i.color))
+    : [emptyRingColor];
   const formatShareTooltip = (context) => {
     if (!hasData) return '내역 없음';
     const item = sorted[context.dataIndex];
     return item ? ` ${item.name}: ${formatKRW(item.amount)} (${item.pct}%)` : '';
+  };
+  const handleAssetDonutClick = (_evt, elements) => {
+    if (!hasData || !elements || !elements.length) {
+      if (activeFilter !== 'ALL') {
+        window.selectAccountFilter('ALL');
+      }
+      return;
+    }
+    const clickedItem = sorted[elements[0].index];
+    if (clickedItem) {
+      window.selectAccountFilter(clickedItem.id);
+    }
   };
 
   if (accountSharePieChartInstance && accountSharePieChartInstance.canvas === canvasEl) {
@@ -370,6 +432,7 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
     accountSharePieChartInstance.data.datasets[0].data = nextData;
     accountSharePieChartInstance.data.datasets[0].backgroundColor = nextBgColors;
     accountSharePieChartInstance.data.datasets[0].borderColor = donutBorderColor;
+    accountSharePieChartInstance.options.onClick = handleAssetDonutClick;
     accountSharePieChartInstance.options.plugins.tooltip.callbacks.label = formatShareTooltip;
     accountSharePieChartInstance.update();
     return;
@@ -385,8 +448,10 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
         {
           data: nextData,
           backgroundColor: nextBgColors,
-          borderWidth: 2,
-          borderColor: donutBorderColor
+          borderWidth: 2.5,
+          borderRadius: 4,
+          borderColor: donutBorderColor,
+          hoverOffset: 7
         }
       ]
     },
@@ -394,7 +459,8 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
       responsive: true,
       maintainAspectRatio: false,
       animation: { duration: 280 },
-      cutout: '62%',
+      cutout: '64%',
+      onClick: handleAssetDonutClick,
       plugins: {
         legend: { display: false },
         tooltip: {

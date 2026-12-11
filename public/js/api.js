@@ -27,7 +27,6 @@ const state = {
   selectedMonth: '2026-10',
   analyticsScope: 'all', // 'all' | 'consume'
   expCompareMode: 'mom', // 'mom' | 'target'
-  expDonutViewMode: 'main', // 'main' | 'sub'
   reportPeriodMode: 'mom', // 'mom' | 'qoq' | 'hoh' | 'yoy'
   compSortMode: 'curr', // 'curr' | 'diff'
   selectedAccountFilter: 'ALL', // 'ALL' | asset.id | 'UNLINKED'
@@ -46,7 +45,7 @@ const state = {
 };
 
 let cat1PieChartInstance = null;
-let subPieChartInstances = [];
+let focusedCat2PieChartInstance = null;
 let accountSharePieChartInstance = null;
 let assetGrowthChartInstance = null;
 

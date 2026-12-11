@@ -30,15 +30,15 @@ function refreshChartsForColorTheme() {
     }
   }
 
-  if (typeof subPieChartInstances !== 'undefined' && Array.isArray(subPieChartInstances)) {
-    const subBorder = isDark ? '#1e293b' : '#ffffff';
-    subPieChartInstances.forEach((chart) => {
-      const ds = chart?.data?.datasets?.[0];
-      if (ds) {
-        ds.borderColor = subBorder;
-        chart.update('none');
+  if (typeof focusedCat2PieChartInstance !== 'undefined' && focusedCat2PieChartInstance) {
+    const ds = focusedCat2PieChartInstance.data?.datasets?.[0];
+    if (ds) {
+      ds.borderColor = isDark ? '#0f172a' : '#ffffff';
+      if (focusedCat2PieChartInstance.data?.labels?.[0] === '내역 없음') {
+        ds.backgroundColor = [emptyRingColor];
       }
-    });
+      focusedCat2PieChartInstance.update('none');
+    }
   }
 
   if (typeof accountSharePieChartInstance !== 'undefined' && accountSharePieChartInstance) {

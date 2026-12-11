@@ -224,6 +224,13 @@ window.switchExpCompareMode = function (mode) {
   renderExpenseDonutDashboard(ym);
 };
 
+/** Return unified bar/badge tone ('ok' | 'warn' | 'over') from a ratio percentage. */
+function getUnifiedBarTone(pctVal) {
+  if (pctVal > 100) return 'over';
+  if (pctVal >= 80) return 'warn';
+  return 'ok';
+}
+
 // 1. Compact Single-Template Comparison Strip (전월 비교 ⇄ 목표 대비 전환)
 function renderTopKpis(ym, prevYm) {
   const currExps = getMonthExpenses(ym);
@@ -273,7 +280,7 @@ function renderTopKpis(ym, prevYm) {
   const metricsAreaEl = document.getElementById('compactCompareMetricsArea');
 
   if (!isTargetMode) {
-    // Mode 1: 전월 비교 (컨셉: 전월 대비 절감=Emerald(ok), 소폭증가=Amber(warn), 증가=Rose(over))
+    // Mode 1: 전월 비교 (퍼센트 기준 통일 색상: <80% ok, 80~100% warn, >100% over, 0원 same)
     if (metricsAreaEl) {
       metricsAreaEl.onclick = null;
       metricsAreaEl.style.cursor = 'default';
@@ -291,14 +298,7 @@ function renderTopKpis(ym, prevYm) {
     const diffPct =
       focusPrev > 0 ? Math.round((diff / focusPrev) * 1000) / 10 : 0;
 
-    let momTone = 'same';
-    if (focusPrev === 0 && focusCurr > 0) {
-      momTone = 'over';
-    } else if (diff < 0) {
-      momTone = 'ok';
-    } else if (diff > 0) {
-      momTone = momRatioPct <= 110 ? 'warn' : 'over';
-    }
+    const momTone = focusCurr === 0 ? 'same' : getUnifiedBarTone(momRatioPct);
 
     if (fillEl) {
       fillEl.className = `compact-compare-fill ${momTone}`;
@@ -312,21 +312,21 @@ function renderTopKpis(ym, prevYm) {
         badgeEl.textContent = '0%';
         subStatEl.textContent = '0원';
       } else if (focusPrev === 0) {
-        badgeEl.textContent = 'NEW (100%)';
+        badgeEl.textContent = 'NEW';
         subStatEl.textContent = `+${formatKRW(focusCurr)}`;
       } else if (diff > 0) {
-        badgeEl.textContent = `${momRatioPct}% (▲${Math.abs(diffPct)}%)`;
-        subStatEl.textContent = `+${formatKRW(Math.abs(diff))}`;
+        badgeEl.textContent = `${momRatioPct}%`;
+        subStatEl.textContent = `▲${Math.abs(diffPct)}% (+${formatKRW(Math.abs(diff))})`;
       } else if (diff < 0) {
-        badgeEl.textContent = `${momRatioPct}% (▼${Math.abs(diffPct)}%)`;
-        subStatEl.textContent = `-${formatKRW(Math.abs(diff))}`;
+        badgeEl.textContent = `${momRatioPct}%`;
+        subStatEl.textContent = `▼${Math.abs(diffPct)}% (-${formatKRW(Math.abs(diff))})`;
       } else {
-        badgeEl.textContent = '100% (0%)';
+        badgeEl.textContent = '100%';
         subStatEl.textContent = '동일';
       }
     }
   } else {
-    // Mode 2: 목표 대비 (컨셉: <80% 안정=Emerald(ok), 80~100% 주의=Amber(warn), >100% 초과=Rose(over))
+    // Mode 2: 목표 대비 (퍼센트 기준 통일 색상: <80% ok, 80~100% warn, >100% over, 0원/미설정 same)
     const focusTarget = isConsumeOnly ? consumeTarget : totalTarget;
     const targetCompareSpent =
       !isConsumeOnly && savingTarget === 0 ? currConsume : focusCurr;
@@ -340,7 +340,8 @@ function renderTopKpis(ym, prevYm) {
     if (focusTarget > 0) {
       const targetPct = Math.round((targetCompareSpent / focusTarget) * 1000) / 10;
       const remain = focusTarget - targetCompareSpent;
-      const statusCls = targetPct > 100 ? 'over' : targetPct >= 80 ? 'warn' : 'ok';
+      const statusCls =
+        targetCompareSpent === 0 ? 'same' : getUnifiedBarTone(targetPct);
 
       if (baseValEl) baseValEl.textContent = `/ 목표 ${formatKRW(focusTarget)}`;
       if (fillEl) {
@@ -501,22 +502,6 @@ window.toggleDonutCategoryFilter = function (cat1) {
   window.selectCategoryFilterChip(nextVal);
 };
 
-window.switchExpenseDonutMode = function (mode) {
-  state.expDonutViewMode = mode === 'sub' ? 'sub' : 'main';
-  const mainPane = document.getElementById('expMainDonutPane');
-  const subPane = document.getElementById('expSubDonutPane');
-  const mainBtn = document.getElementById('expDonutMainModeBtn');
-  const subBtn = document.getElementById('expDonutSubModeBtn');
-
-  const isSub = state.expDonutViewMode === 'sub';
-  if (mainPane) mainPane.classList.toggle('hidden', isSub);
-  if (subPane) subPane.classList.toggle('hidden', !isSub);
-  if (mainBtn) mainBtn.classList.toggle('active', !isSub);
-  if (subBtn) subBtn.classList.toggle('active', isSub);
-
-  renderExpenseDonutDashboard(state.selectedMonth);
-};
-
 // Main Donut Hero Dashboard inside Tab 1 (지출 내역)
 function renderExpenseDonutDashboard(ym) {
   const prevYm = getPrevMonth(ym);
@@ -539,9 +524,6 @@ function renderExpenseDonutDashboard(ym) {
   }
 
   renderCat1PieAndList(scopeExpsCurr, scopeExpsPrev);
-  if (state.expDonutViewMode === 'sub') {
-    renderPerCategorySubCharts(scopeExpsCurr);
-  }
 }
 
 window.openBudgetModal = function (focusCat1 = '') {
@@ -570,36 +552,46 @@ function buildExpenseFeedItemHtml(e, assetMap) {
 
   return `
     <div
-      class="expense-feed-item clickable-row compact-single-line"
+      class="expense-feed-item clickable-row"
       onclick="startEditExpense('${expIdArg}', '${ownerKeyArg}')"
       title="클릭하여 지출 내역 수정"
     >
       <div class="feed-left">
-        ${renderCatAvatarHtml(e.category1, 'sm')}
-        <div class="feed-inline-main">
-          <span class="feed-cat-pill">${escapeHtml(e.category1)} · ${escapeHtml(e.category2)}</span>
-          <span class="feed-title">${escapeHtml(e.title)}</span>
-          ${
-            isInstallment
-              ? `<span class="installment-badge-inline" title="총 할부원금 ${formatKRW(instTotal)}">할부 ${instCurrent}/${instMonths}</span>`
-              : ''
-          }
-          ${
-            e.place
-              ? `<span class="place-badge-inline">${ACTION_SVGS.pin}<span>${escapeHtml(e.place)}</span></span>`
-              : ''
-          }
-          ${
-            isSaving
-              ? `<span class="account-badge-inline">${ACTION_SVGS.bank}<span>${escapeHtml(linkedName)}</span></span>`
-              : ''
-          }
-          ${e.memo ? `<span class="feed-memo" title="${escapeHtml(e.memo)}">· ${escapeHtml(e.memo)}</span>` : ''}
+        ${renderCatAvatarHtml(e.category1)}
+        <div class="feed-info">
+          <div class="feed-title-row">
+            <span class="feed-title">${escapeHtml(e.title)}</span>
+            ${
+              isInstallment
+                ? `<span class="installment-badge-inline" title="총 할부원금 ${formatKRW(instTotal)}">할부 ${instCurrent}/${instMonths}회차</span>`
+                : ''
+            }
+            ${
+              e.place
+                ? `<span class="place-badge-inline">${ACTION_SVGS.pin}<span>${escapeHtml(e.place)}</span></span>`
+                : ''
+            }
+            ${
+              isSaving
+                ? `<span class="account-badge-inline">${ACTION_SVGS.bank}<span>${escapeHtml(linkedName)}</span></span>`
+                : ''
+            }
+          </div>
+          <div class="feed-sub-row">
+            <span class="feed-cat-tag">${escapeHtml(e.category1)} · ${escapeHtml(e.category2)}</span>
+            <span class="feed-meta-sep">·</span>
+            <span class="feed-datetime-txt">${escapeHtml(formatShortDatetime(e.datetime))}</span>
+            ${
+              isInstallment
+                ? `<span class="feed-meta-sep">·</span><span class="feed-inst-total">원금 ${formatKRW(instTotal)}</span>`
+                : ''
+            }
+            ${e.memo ? `<span class="feed-meta-sep">·</span><span class="feed-memo" title="${escapeHtml(e.memo)}">${escapeHtml(e.memo)}</span>` : ''}
+          </div>
         </div>
       </div>
 
       <div class="feed-right">
-        <span class="feed-datetime-inline">${escapeHtml(formatShortDatetime(e.datetime))}</span>
         <span class="feed-amount ${isSaving ? 'saving' : ''}">${isSaving ? '+' : ''}${formatKRW(e.amount)}</span>
         <div class="row-actions" onclick="event.stopPropagation()">
           <button type="button" class="action-icon-btn del" title="삭제" onclick="deleteExpense('${expIdArg}', '${ownerKeyArg}')">
