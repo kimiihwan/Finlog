@@ -5,6 +5,7 @@ npm-debug.log
 .gemini
 .vscode
 .claude
+.agents
 data
 *.md
 start-finlog.bat
