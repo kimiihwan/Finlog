@@ -228,21 +228,6 @@ function syncHeaderUserBadge() {
   if (typeof syncExpenseModalLedgerBadge === 'function') {
     syncExpenseModalLedgerBadge();
   }
-
-  // Safely default devReqAuthor without injecting custom ledger names into the 3-author select
-  const mappedAuthor = u === 'woodam' ? '우담' : u === 'heehwan' ? '희환' : u === 'shared' ? '공동' : null;
-  if (mappedAuthor) {
-    state.devReqAuthor = mappedAuthor;
-  } else if (!['우담', '희환', '공동'].includes(state.devReqAuthor)) {
-    state.devReqAuthor = '공동';
-  }
-  const writeAuthorSel = document.getElementById('devReqWriteAuthor');
-  if (writeAuthorSel) {
-    const safeVal = ['우담', '희환', '공동'].includes(state.devReqAuthor) ? state.devReqAuthor : '공동';
-    writeAuthorSel.value = safeVal;
-    renderCustomSelectVisual('devReqWriteAuthor');
-  }
-  syncDevReqTabChips();
 }
 
 function renderHeaderUserPopover() {
@@ -342,9 +327,6 @@ function lockToQuizGate() {
   clearAuthSession();
   const dataModal = document.getElementById('dataModal');
   if (dataModal) dataModal.classList.add('hidden');
-  toggleDevReqDrawer(false);
-  const sideTrigger = document.getElementById('devReqSideTrigger');
-  if (sideTrigger) sideTrigger.classList.add('hidden');
 
   const gate = document.getElementById('landingGate');
   const shell = document.getElementById('appShell');
@@ -373,9 +355,6 @@ function openUserSelectionScreen() {
   saveAuthSession('user-select', state.currentUser);
   const dataModal = document.getElementById('dataModal');
   if (dataModal) dataModal.classList.add('hidden');
-  toggleDevReqDrawer(false);
-  const sideTrigger = document.getElementById('devReqSideTrigger');
-  if (sideTrigger) sideTrigger.classList.add('hidden');
 
   const gate = document.getElementById('landingGate');
   const shell = document.getElementById('appShell');
@@ -409,13 +388,11 @@ window.selectFinlogUser = async function (userKey) {
     const gate = document.getElementById('landingGate');
     const card = document.getElementById('landingCard');
     const shell = document.getElementById('appShell');
-    const sideTrigger = document.getElementById('devReqSideTrigger');
     const isFromGate = Boolean(gate && !gate.classList.contains('hidden'));
     const resolvedKey = db.user || validKey;
 
     if (isFromGate) {
       if (shell) shell.classList.remove('hidden');
-      if (sideTrigger) sideTrigger.classList.remove('hidden');
       gate.classList.add('unlocking');
       applyServerState(db);
       const ledgerName = getLedgerLabel(resolvedKey);

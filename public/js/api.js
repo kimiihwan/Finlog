@@ -10,21 +10,11 @@ const state = {
   assets: [],
   expenses: [],
   expensesByMonth: {},
-  devRequests: [],
   profileCounts: {},
   expTitleSuggestIndex: -1,
   expTitleSuggestions: [],
   expenseSortMode: 'date-group', // 'date-group' | 'latest' | 'amount-desc'
   editingSubCat: null, // { category1, oldSubName, draftValue } | null
-  devReqAuthor: '희환',
-  devReqTag: '기능추가',
-  devReqFilterAuthor: 'ALL', // 'ALL' | '우담' | '희환' | '공동'
-  devReqFilterTag: 'ALL', // 'ALL' | '기능추가' | 'UI/디자인' | '수정요청'
-  devReqFilter: 'all', // 'all' | 'open' | 'done'
-  editingDevReqId: null,
-  editingDevReqAuthor: '희환',
-  editingDevReqTag: '기능추가',
-  editingDevReqContent: '',
   selectedMonth: '2026-10',
   analyticsScope: 'all', // 'all' | 'consume'
   expCompareMode: 'mom', // 'mom' | 'target'
@@ -145,7 +135,6 @@ function applyServerState(db) {
   state.rawAssets = activeProfile?.assets || db.assets || [];
   state.rawExpenses = activeProfile?.expenses || db.expenses || [];
   state.allProfiles = db.allProfiles || {};
-  state.devRequests = Array.isArray(db.devRequests) ? db.devRequests : [];
   if (db.profileCounts) {
     state.profileCounts = db.profileCounts;
   }
@@ -161,7 +150,6 @@ function applyServerState(db) {
   renderNewGroupPreviewButton();
   populateCategorySelects();
   populateLinkedAssetSelect();
-  renderDevRequests();
   renderAll();
 }
 

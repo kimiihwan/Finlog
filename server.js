@@ -42,7 +42,6 @@ app.use('/api/expenses', require('./routes/expenses'));
 app.use('/api/assets', require('./routes/assets'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/budgets', require('./routes/budgets'));
-app.use('/api/dev-requests', require('./routes/devRequests'));
 app.use('/api', require('./routes/admin'));
 
 app.listen(PORT, '0.0.0.0', () => {

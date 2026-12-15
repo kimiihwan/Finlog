@@ -14,7 +14,6 @@ function switchTab(tabId) {
 // Event Bindings (modularized by feature domain)
 function bindEvents() {
   bindAuthEvents();
-  bindDevRequestEvents();
   bindNavigationAndPickerEvents();
   bindExpenseEvents();
   bindAnalyticsEvents();
@@ -112,115 +111,6 @@ function bindAuthEvents() {
       renderLedgerEditUI();
     });
   }
-}
-
-function bindDevRequestEvents() {
-  // Side Dev Feature Request Board Events
-  document.getElementById('devReqSideTrigger').addEventListener('click', () => {
-    toggleDevReqDrawer();
-  });
-  document.getElementById('closeDevReqDrawerBtn').addEventListener('click', () => {
-    toggleDevReqDrawer(false);
-  });
-  const devBackdrop = document.getElementById('devReqBackdrop');
-  if (devBackdrop) {
-    devBackdrop.addEventListener('click', () => {
-      toggleDevReqDrawer(false);
-    });
-  }
-  document.getElementById('openDevReqFromSettingsBtn').addEventListener('click', () => {
-    document.getElementById('dataModal').classList.add('hidden');
-    toggleDevReqDrawer(true);
-  });
-
-  document.getElementById('devReqWriteAuthor').addEventListener('change', (e) => {
-    state.devReqAuthor = e.target.value;
-  });
-
-  document.getElementById('devReqWriteTag').addEventListener('change', (e) => {
-    state.devReqTag = e.target.value;
-  });
-
-  document.querySelectorAll('#devFilterAuthorTrack .dev-seg-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const val = btn.dataset.filterAuthor;
-      state.devReqFilterAuthor = val;
-      if (val !== 'ALL') {
-        state.devReqAuthor = val;
-        const sel = document.getElementById('devReqWriteAuthor');
-        if (sel) {
-          sel.value = val;
-          renderCustomSelectVisual('devReqWriteAuthor');
-        }
-      }
-      renderDevRequests();
-    });
-  });
-
-  document.querySelectorAll('#devFilterTagTrack .dev-seg-tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const val = btn.dataset.filterTag;
-      state.devReqFilterTag = val;
-      if (val !== 'ALL') {
-        state.devReqTag = val;
-        const sel = document.getElementById('devReqWriteTag');
-        if (sel) {
-          sel.value = val;
-          renderCustomSelectVisual('devReqWriteTag');
-        }
-      }
-      renderDevRequests();
-    });
-  });
-
-  document.getElementById('devResetFiltersBtn').addEventListener('click', () => {
-    state.devReqFilterAuthor = 'ALL';
-    state.devReqFilterTag = 'ALL';
-    state.devReqFilter = 'all';
-    renderDevRequests();
-  });
-
-  document.querySelectorAll('.dev-filter-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.devReqFilter = btn.dataset.filter;
-      renderDevRequests();
-    });
-  });
-
-  document.getElementById('devReqForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const input = document.getElementById('devReqContentInput');
-    const content = (input.value || '').trim();
-    if (!content) return;
-    await withButtonLoading(document.getElementById('devReqSubmitBtn'), async () => {
-      try {
-        const res = await apiCall('/api/dev-requests', {
-          method: 'POST',
-          body: JSON.stringify({
-            author:
-              state.devReqAuthor ||
-              (['woodam', 'heehwan', 'shared'].includes(state.currentUser)
-                ? getLedgerLabel(state.currentUser)
-                : '공동'),
-            tag: state.devReqTag || '기능추가',
-            content
-          })
-        });
-        input.value = '';
-        applyServerState(res.state);
-        showToast('개발 요구사항이 등록되었습니다.');
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-  });
-
-  document.getElementById('devReqContentInput').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      document.getElementById('devReqForm').requestSubmit();
-    }
-  });
 }
 
 function bindNavigationAndPickerEvents() {
@@ -1168,12 +1058,6 @@ function bindGlobalModalEvents() {
     if (dataModal && !dataModal.classList.contains('hidden')) {
       dataModal.classList.add('hidden');
       return;
-    }
-
-    // 9. Side Dev Request Drawer
-    const devDrawer = document.getElementById('devReqDrawer');
-    if (devDrawer && !devDrawer.classList.contains('hidden')) {
-      toggleDevReqDrawer(false);
     }
   });
 }

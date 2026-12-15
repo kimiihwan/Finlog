@@ -28,10 +28,8 @@ async function initApp() {
       saveAuthSession('app', state.currentUser);
       const gate = document.getElementById('landingGate');
       const shell = document.getElementById('appShell');
-      const sideTrigger = document.getElementById('devReqSideTrigger');
       if (gate) gate.classList.add('hidden');
       if (shell) shell.classList.remove('hidden');
-      if (sideTrigger) sideTrigger.classList.remove('hidden');
     }
   } else {
     setTimeout(() => {

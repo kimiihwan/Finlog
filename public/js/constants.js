@@ -510,9 +510,3 @@ function isDarkModeActive() {
   return document.body?.dataset?.colorMode === 'dark';
 }
 
-function normalizeAuthorLabel(author) {
-  const val = String(author || '').trim();
-  if (!val || val === '공통' || val === '공동') return '공동';
-  return val;
-}
-

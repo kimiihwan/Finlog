@@ -243,9 +243,7 @@ const CUSTOM_SELECT_IDS = [
   'expCategory1',
   'expCategory2',
   'expLinkedAsset',
-  'expInstallmentMonths',
-  'devReqWriteAuthor',
-  'devReqWriteTag'
+  'expInstallmentMonths'
 ];
 
 const CARET_SVG = `<svg class="finlog-select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
@@ -313,24 +311,6 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
   if (selectId === 'assetType') {
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:#eef2ff; color:#4f46e5;">${FINLOG_ICON_MAP.piggy}</span>`,
-      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
-    };
-  }
-
-  if (selectId === 'devReqWriteAuthor') {
-    const colorMap = { '우담': '#ec4899', '희환': '#4f46e5', '공동': '#059669', '공통': '#059669' };
-    const dotColor = colorMap[optValue] || '#4f46e5';
-    return {
-      iconHtml: `<span class="color-dot" style="background:${dotColor}; width:8.5px; height:8.5px;"></span>`,
-      labelHtml: `<span class="finlog-opt-label">작성: ${escapeHtml(optText)}</span>`
-    };
-  }
-
-  if (selectId === 'devReqWriteTag') {
-    const tagColors = { '기능추가': '#4f46e5', 'UI/디자인': '#db2777', '수정요청': '#d97706' };
-    const col = tagColors[optValue] || '#475569';
-    return {
-      iconHtml: `<span class="finlog-trigger-icon" style="background:${hexToSoftBg(col)}; color:${col}; width:18px; height:18px;">${FINLOG_ICON_MAP.tag}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
     };
   }
