@@ -41,7 +41,18 @@ const state = {
   ledgerEditColor: '#7c3aed',
   ledgerEditManualIcon: false,
   ledgerEditManualColor: false,
-  ledgerEditFromLanding: false
+  ledgerEditFromLanding: false,
+  // Banksalad Inbox state
+  inboxPendingCount: 0,
+  inboxData: null,
+  inboxStatusTab: 'pending',
+  inboxFilterMonth: 'ALL',
+  inboxFilterType: 'ALL',
+  inboxFilterLedger: 'ALL',
+  inboxSearchQuery: '',
+  inboxSelectedIds: [],
+  inboxTokenRevealed: false,
+  editingInboxItemId: ''
 };
 
 let cat1PieChartInstance = null;
@@ -138,6 +149,9 @@ function applyServerState(db) {
   if (db.profileCounts) {
     state.profileCounts = db.profileCounts;
   }
+  if (typeof db.inboxPendingCount === 'number') {
+    state.inboxPendingCount = db.inboxPendingCount;
+  }
   recomputeActiveProfileData();
   syncHeaderUserBadge();
   renderUserSelectionCounts();
@@ -151,5 +165,11 @@ function applyServerState(db) {
   populateCategorySelects();
   populateLinkedAssetSelect();
   renderAll();
+  if (typeof syncInboxBadges === 'function') {
+    syncInboxBadges();
+  }
+  if (typeof renderInboxView === 'function' && document.body.classList.contains('is-inbox-view')) {
+    renderInboxView();
+  }
 }
 

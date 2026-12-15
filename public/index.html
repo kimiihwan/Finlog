@@ -156,6 +156,14 @@
 
       <!-- Top Right Theme & Settings Triggers -->
       <div class="header-actions">
+        <button type="button" id="openInboxBtn" class="action-pill-btn inbox-header-btn" title="뱅크샐러드 내역 수집함 열기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+          </svg>
+          <span class="inbox-btn-label">수집함</span>
+          <span id="headerInboxCountBadge" class="inbox-header-badge hidden">0</span>
+        </button>
         <button type="button" id="headerThemeToggleBtn" class="action-pill-btn theme-toggle-btn" title="라이트 / 다크 모드 전환" aria-label="테마 전환">
           <svg class="svg-icon sm theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" fill-opacity="0.14"/>
@@ -211,6 +219,15 @@
 
     <!-- TAB 1: 지출 내역 -->
     <main id="tab-expenses" class="tab-panel active">
+      <!-- 뱅크샐러드 내역 수집함 대기 알림 스트립 -->
+      <div id="inboxPendingAlertBanner" class="inbox-pending-strip hidden" role="status">
+        <div class="inbox-pending-strip-left">
+          <span class="inbox-pending-strip-icon" aria-hidden="true">📥</span>
+          <span id="inboxPendingAlertText" class="inbox-pending-strip-text">뱅크샐러드 내역 <strong>0건</strong>이 검수를 기다리고 있어요</span>
+        </div>
+        <button type="button" id="openInboxFromBannerBtn" class="btn btn-primary btn-xs">수집함 열기 →</button>
+      </div>
+
       <!-- MAIN HERO: 콤팩트 통합 지출 대시보드 (전월 비교 ⇄ 목표 대비 전환 + 카테고리 비중) -->
       <div class="card expense-donut-hero-card">
         <div class="donut-hero-header">
@@ -625,6 +642,138 @@
             </table>
           </div>
         </div>
+      </div>
+    </main>
+
+    <!-- TAB 4 (Full-page View): 내역 수집함 -->
+    <main id="tab-inbox" class="tab-panel">
+      <div class="card inbox-hero-card">
+        <div class="inbox-hero-top">
+          <div class="inbox-hero-title-group">
+            <div class="inbox-hero-icon-badge" aria-hidden="true">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+                <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+              </svg>
+            </div>
+            <div>
+              <div class="inbox-hero-heading-row">
+                <h2 class="card-title">내역 수집함</h2>
+                <span class="count-pill" id="inboxPendingSummaryPill">대기 0건</span>
+              </div>
+              <p id="inboxLastSyncMeta" class="inbox-last-sync-meta">최근 동기화 기록 없음</p>
+            </div>
+          </div>
+
+          <div class="inbox-hero-actions">
+            <button type="button" id="toggleInboxUploadBtn" class="btn btn-primary btn-sm">
+              <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              <span>엑셀 올리기</span>
+            </button>
+            <button type="button" id="openGmailSyncModalBtn" class="btn btn-outline btn-sm gmail-sync-trigger-btn">
+              <span id="gmailSyncStatusDot" class="gmail-status-dot" aria-hidden="true"></span>
+              <span>Gmail 자동 연동</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Excel / ZIP Upload Panel -->
+        <div id="inboxUploadPanel" class="inbox-upload-panel hidden">
+          <div id="inboxDropzone" class="inbox-dropzone" role="button" tabindex="0" aria-label="뱅크샐러드 엑셀 또는 ZIP 파일 선택 및 드래그 앤 드롭">
+            <input type="file" id="inboxFileInput" class="hidden" accept=".xlsx,.xls,.zip" />
+            <div class="inbox-dropzone-icon" aria-hidden="true">📄</div>
+            <div class="inbox-dropzone-texts">
+              <strong id="inboxDropzoneTitle">뱅크샐러드 내보내기 파일(.xlsx / .zip)을 여기에 끌어다 놓거나 클릭해 선택하세요</strong>
+              <span id="inboxDropzoneSub">암호화된 엑셀·ZIP 파일도 자동으로 복호화하고 중복·수입·이체를 분류합니다.</span>
+            </div>
+          </div>
+
+          <div class="inbox-upload-options-row">
+            <span class="inbox-pwd-info-chip">🔐 기본 비밀번호 0000 자동 해제</span>
+            <label class="inbox-custom-pwd-label" for="inboxCustomPasswordCheck">
+              <input type="checkbox" id="inboxCustomPasswordCheck" />
+              <span>다른 비밀번호 사용</span>
+            </label>
+            <div id="inboxPasswordWrap" class="inbox-pwd-input-wrap hidden">
+              <input type="password" id="inboxPasswordInput" placeholder="파일 비밀번호 입력" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inbox List Card -->
+      <div class="card inbox-list-card mt-20">
+        <!-- 1단: 상태 탭 + 완료·제외 정리 -->
+        <div class="inbox-status-bar">
+          <div id="inboxStatusTabs" class="inbox-status-tabs" role="tablist" aria-label="수집 내역 상태">
+            <button type="button" class="inbox-status-tab active" data-status="pending" role="tab" aria-selected="true">
+              <span>검수 대기</span>
+              <span class="inbox-tab-count" id="inboxCountPending">0</span>
+            </button>
+            <button type="button" class="inbox-status-tab" data-status="confirmed" role="tab" aria-selected="false">
+              <span>확정됨</span>
+              <span class="inbox-tab-count" id="inboxCountConfirmed">0</span>
+            </button>
+            <button type="button" class="inbox-status-tab" data-status="excluded" role="tab" aria-selected="false">
+              <span>제외됨</span>
+              <span class="inbox-tab-count" id="inboxCountExcluded">0</span>
+            </button>
+          </div>
+
+          <button type="button" id="inboxPurgeBtn" class="btn btn-outline btn-sm inbox-purge-btn" title="확정됨 및 제외됨 항목 비우기">
+            <span>완료·제외 정리</span>
+          </button>
+        </div>
+
+        <!-- 2단: 필터 바 -->
+        <div class="inbox-filter-bar">
+          <select id="inboxFilterMonth" aria-label="월별 필터">
+            <option value="ALL">전체 월</option>
+          </select>
+          <select id="inboxFilterType" aria-label="유형 필터">
+            <option value="ALL">전체 유형</option>
+            <option value="지출">지출</option>
+            <option value="이체">이체</option>
+            <option value="수입">수입</option>
+          </select>
+          <select id="inboxFilterLedger" aria-label="대상 가계부 필터">
+            <option value="ALL">전체 가계부</option>
+          </select>
+          <div class="search-input-wrap inbox-search-wrap">
+            <svg class="svg-icon sm text-muted search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7"/>
+              <path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
+            </svg>
+            <input type="search" id="inboxSearchInput" placeholder="내역·결제수단·메모 검색..." />
+          </div>
+        </div>
+
+        <!-- 3단: 다중 선택 일괄 액션 바 -->
+        <div id="inboxBulkBar" class="inbox-bulk-bar">
+          <div class="inbox-bulk-left">
+            <label class="inbox-select-all-label" for="inboxSelectAllCheck">
+              <input type="checkbox" id="inboxSelectAllCheck" />
+              <span>전체 선택</span>
+            </label>
+            <span id="inboxSelectedSummary" class="inbox-selected-summary">0건 선택됨</span>
+          </div>
+
+          <div class="inbox-bulk-actions">
+            <select id="inboxBulkLedgerSelect" class="inbox-bulk-ledger-select" aria-label="일괄 대상 가계부 지정">
+              <option value="">가계부 일괄 지정...</option>
+            </select>
+            <button type="button" id="inboxBulkExcludeBtn" class="btn btn-outline btn-sm" disabled>선택 제외</button>
+            <button type="button" id="inboxBulkConfirmBtn" class="btn btn-primary btn-sm" disabled>선택 확정</button>
+            <button type="button" id="inboxBulkRestoreBtn" class="btn btn-outline btn-sm hidden" disabled>선택 대기로 복구</button>
+          </div>
+        </div>
+
+        <!-- 4단: 검수 리스트 -->
+        <div id="inboxItemsList" class="inbox-items-list"></div>
       </div>
     </main>
 
@@ -1216,6 +1365,179 @@
     </div>
   </div>
 
+  <!-- POPUP MODAL: 수집함 단건 상세 수정 -->
+  <div id="inboxDetailModal" class="modal-backdrop hidden" style="z-index: 1050;">
+    <div class="modal-box modal-box-lg">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <h3 style="font-size: 18px; font-weight: 700;">수집 내역 상세 수정</h3>
+        </div>
+        <button type="button" id="closeInboxDetailModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="inboxDetailOriginBanner" class="inbox-detail-origin-banner hidden"></div>
+
+      <form id="inboxDetailForm" class="stack-form">
+        <input type="hidden" id="inboxDetailId" value="" />
+
+        <div class="form-group">
+          <label for="inboxDetailLedger">반영 가계부 <span class="req">*</span></label>
+          <select id="inboxDetailLedger" required></select>
+        </div>
+
+        <div class="form-group">
+          <label for="inboxDetailTitle">지출 명 <span class="req">*</span></label>
+          <input type="text" id="inboxDetailTitle" placeholder="예: 스타벅스, 점심 식사" required />
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="inboxDetailCategory1">분류 <span class="req">*</span></label>
+            <select id="inboxDetailCategory1" required></select>
+          </div>
+          <div class="form-group">
+            <label for="inboxDetailCategory2">상세분류 <span class="req">*</span></label>
+            <select id="inboxDetailCategory2" required></select>
+          </div>
+        </div>
+
+        <div id="inboxDetailSavingBox" class="saving-link-banner hidden">
+          <div class="form-group" style="margin: 0;">
+            <label for="inboxDetailLinkedAsset" style="color:#059669;">저축 계좌 선택</label>
+            <select id="inboxDetailLinkedAsset"></select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="inboxDetailAmount">금액 (원) <span class="req">*</span></label>
+            <input type="text" inputmode="numeric" id="inboxDetailAmount" placeholder="0" autocomplete="off" required />
+          </div>
+          <div class="form-group">
+            <label for="inboxDetailDatetime">일시 <span class="req">*</span></label>
+            <input type="datetime-local" id="inboxDetailDatetime" required />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="inboxDetailPlace">사용 장소 <span class="opt-label">(선택)</span></label>
+            <input type="text" id="inboxDetailPlace" placeholder="예: 스타벅스 강남점" />
+          </div>
+          <div class="form-group">
+            <label for="inboxDetailInstallmentMonths">할부 개월</label>
+            <select id="inboxDetailInstallmentMonths">
+              <option value="1">일시불</option>
+              <option value="2">2개월 할부</option>
+              <option value="3">3개월 할부</option>
+              <option value="4">4개월 할부</option>
+              <option value="5">5개월 할부</option>
+              <option value="6">6개월 할부</option>
+              <option value="9">9개월 할부</option>
+              <option value="10">10개월 할부</option>
+              <option value="12">12개월 할부</option>
+              <option value="18">18개월 할부</option>
+              <option value="24">24개월 할부</option>
+              <option value="36">36개월 할부</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="inboxDetailMemo">메모 <span class="opt-label">(선택)</span></label>
+          <input type="text" id="inboxDetailMemo" placeholder="결제수단 또는 메모" />
+        </div>
+
+        <div class="form-actions inbox-detail-footer">
+          <button type="button" id="cancelInboxDetailModalBtn" class="btn btn-outline">취소</button>
+          <div class="inbox-detail-submit-group">
+            <button type="button" id="inboxDetailSaveDraftBtn" class="btn btn-outline">임시 저장</button>
+            <button type="submit" id="inboxDetailConfirmSubmitBtn" class="btn btn-primary">저장 후 확정</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- POPUP MODAL: Gmail 자동 연동 설정 (Apps Script) -->
+  <div id="gmailSyncModal" class="modal-backdrop hidden" style="z-index: 1060;">
+    <div class="modal-box modal-box-xl gmail-sync-modal-box">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+          </svg>
+          <h3 style="font-size: 18px; font-weight: 700;">Gmail 자동 연동 설정</h3>
+        </div>
+        <button type="button" id="closeGmailSyncModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="gmail-sync-status-banner">
+        <div class="gmail-status-banner-left">
+          <div class="gmail-status-title-row">
+            <span id="gmailSyncStatusBadge" class="gmail-sync-status-badge">대기 중</span>
+            <strong class="gmail-account-label">finlog.banksalad@gmail.com</strong>
+          </div>
+          <span id="gmailSyncLastAt" class="gmail-sync-last-at">최근 웹훅 수신 기록이 없습니다</span>
+        </div>
+
+        <div class="gmail-token-box">
+          <span class="gmail-token-label">연동 토큰</span>
+          <code id="gmailTokenPreview" class="gmail-token-code">••••••••</code>
+          <button type="button" id="toggleGmailTokenBtn" class="btn btn-outline btn-xs">보기</button>
+          <button type="button" id="regenerateGmailTokenBtn" class="btn btn-outline btn-xs">재발급</button>
+        </div>
+      </div>
+
+      <div class="gmail-steps-grid">
+        <div class="gmail-step-card">
+          <div class="gmail-step-head">
+            <span class="gmail-step-num">STEP 1</span>
+            <strong>Apps Script 프로젝트 열기</strong>
+          </div>
+          <p class="gmail-step-desc"><code>finlog.banksalad@gmail.com</code> 계정으로 로그인한 상태에서 Google Apps Script 새 프로젝트를 만드세요.</p>
+          <a href="https://script.google.com" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm gmail-step-link">script.google.com 열기 ↗</a>
+        </div>
+
+        <div class="gmail-step-card gmail-step-code-card">
+          <div class="gmail-step-head">
+            <span class="gmail-step-num">STEP 2</span>
+            <strong>Code.gs 붙여넣기</strong>
+            <button type="button" id="copyAppsScriptBtn" class="btn btn-primary btn-xs gmail-copy-btn">코드 복사</button>
+          </div>
+          <p id="gmailWebhookOriginHint" class="gmail-step-desc">아래 스크립트를 복사해 <code>Code.gs</code>에 붙여넣은 뒤 <code>syncBanksaladAttachments</code> 함수를 한 번 실행해 Gmail 권한을 허용하세요.</p>
+          <pre id="appsScriptCodePre" class="gmail-code-pre"></pre>
+        </div>
+
+        <div class="gmail-step-card">
+          <div class="gmail-step-head">
+            <span class="gmail-step-num">STEP 3</span>
+            <strong>5분마다 자동 실행 트리거 설정</strong>
+          </div>
+          <p class="gmail-step-desc">좌측 시계 아이콘(트리거) → <strong>트리거 추가</strong> → 함수: <code>syncBanksaladAttachments</code>, 시간 기반 <strong>5분마다</strong>로 저장하면 자동 수집됩니다.</p>
+          <button type="button" id="refreshSyncLogsBtn" class="btn btn-outline btn-sm">동기화 상태 새로고침</button>
+        </div>
+      </div>
+
+      <div class="gmail-logs-section">
+        <div class="gmail-logs-head">
+          <h4>최근 수집·동기화 이력</h4>
+          <span class="gmail-logs-sub">최신 10건</span>
+        </div>
+        <div id="gmailSyncLogList" class="gmail-sync-log-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Custom FinLog Confirmation Modal (replaces native browser confirm) -->
   <div id="finlogConfirmModal" class="modal-backdrop hidden" style="z-index: 1500;">
     <div class="modal-box confirm-modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage">
@@ -1247,6 +1569,7 @@
   <script defer src="/js/expenses.js"></script>
   <script defer src="/js/analytics.js"></script>
   <script defer src="/js/assets.js"></script>
+  <script defer src="/js/inbox.js"></script>
   <script defer src="/js/events.js"></script>
   <script defer src="/js/main.js"></script>
 </body>

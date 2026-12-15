@@ -7,6 +7,7 @@ const {
   MAX_CUSTOM_LEDGERS
 } = require('../lib/constants');
 const { HttpError, withDb } = require('../lib/http');
+const { reassignPendingLedgerOnDelete } = require('../lib/inboxDb');
 
 const router = express.Router();
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -181,6 +182,7 @@ router.delete(
     if (db.profiles && db.profiles[id]) {
       delete db.profiles[id];
     }
+    reassignPendingLedgerOnDelete(id, 'heehwan');
 
     return {
       deletedId: id,

@@ -11,6 +11,9 @@
     "cloud:push": "powershell -ExecutionPolicy Bypass -File ./deploy-cloud.ps1 -Action push"
   },
   "dependencies": {
-    "express": "^4.21.2"
+    "@zip.js/zip.js": "^2.27.0",
+    "express": "^4.21.2",
+    "officecrypto-tool": "^0.0.19",
+    "xlsx": "^0.18.5"
   }
 }

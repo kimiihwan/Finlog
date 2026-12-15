@@ -1,4 +1,8 @@
 function switchTab(tabId) {
+  document.body.classList.remove('is-inbox-view');
+  const openInboxBtn = document.getElementById('openInboxBtn');
+  if (openInboxBtn) openInboxBtn.classList.remove('active');
+
   document.querySelectorAll('.tab-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tabId);
   });
@@ -18,6 +22,7 @@ function bindEvents() {
   bindExpenseEvents();
   bindAnalyticsEvents();
   bindAssetEvents();
+  bindInboxEvents();
   bindCategoryAndSettingsEvents();
   bindGlobalModalEvents();
 }
@@ -941,6 +946,282 @@ function bindCategoryAndSettingsEvents() {
   });
 }
 
+function bindInboxEvents() {
+  const openInboxBtn = document.getElementById('openInboxBtn');
+  if (openInboxBtn) {
+    openInboxBtn.addEventListener('click', openInboxView);
+  }
+  const openBannerBtn = document.getElementById('openInboxFromBannerBtn');
+  if (openBannerBtn) {
+    openBannerBtn.addEventListener('click', openInboxView);
+  }
+
+  const toggleUploadBtn = document.getElementById('toggleInboxUploadBtn');
+  if (toggleUploadBtn) {
+    toggleUploadBtn.addEventListener('click', () => {
+      const panel = document.getElementById('inboxUploadPanel');
+      if (panel) panel.classList.toggle('hidden');
+    });
+  }
+
+  const openGmailBtn = document.getElementById('openGmailSyncModalBtn');
+  if (openGmailBtn) {
+    openGmailBtn.addEventListener('click', openGmailSyncModal);
+  }
+
+  // Dropzone & File Input
+  const dropzone = document.getElementById('inboxDropzone');
+  const fileInput = document.getElementById('inboxFileInput');
+  if (dropzone && fileInput) {
+    dropzone.addEventListener('click', (e) => {
+      if (e.target === fileInput) return;
+      fileInput.click();
+    });
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone.addEventListener('dragleave', (e) => {
+      if (!dropzone.contains(e.relatedTarget)) {
+        dropzone.classList.remove('is-dragover');
+      }
+    });
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleInboxFileUpload(file);
+    });
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) handleInboxFileUpload(file);
+    });
+  }
+
+  const customPwdCheck = document.getElementById('inboxCustomPasswordCheck');
+  if (customPwdCheck) {
+    customPwdCheck.addEventListener('change', () => {
+      const wrap = document.getElementById('inboxPasswordWrap');
+      const pwdInput = document.getElementById('inboxPasswordInput');
+      if (wrap) wrap.classList.toggle('hidden', !customPwdCheck.checked);
+      if (customPwdCheck.checked && pwdInput) {
+        pwdInput.focus();
+      }
+    });
+  }
+
+  // Status Tabs
+  const statusTabs = document.getElementById('inboxStatusTabs');
+  if (statusTabs) {
+    statusTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.inbox-status-tab');
+      if (!btn || !btn.dataset.status) return;
+      if (state.inboxStatusTab === btn.dataset.status) return;
+      state.inboxStatusTab = btn.dataset.status;
+      state.inboxSelectedIds = [];
+      renderInboxView();
+    });
+  }
+
+  const purgeBtn = document.getElementById('inboxPurgeBtn');
+  if (purgeBtn) {
+    purgeBtn.addEventListener('click', handleInboxPurge);
+  }
+
+  // Filters & Search
+  const filterMonth = document.getElementById('inboxFilterMonth');
+  if (filterMonth) {
+    filterMonth.addEventListener('change', () => {
+      state.inboxFilterMonth = filterMonth.value || 'ALL';
+      state.inboxSelectedIds = [];
+      renderInboxView();
+    });
+  }
+  const filterType = document.getElementById('inboxFilterType');
+  if (filterType) {
+    filterType.addEventListener('change', () => {
+      state.inboxFilterType = filterType.value || 'ALL';
+      state.inboxSelectedIds = [];
+      renderInboxView();
+    });
+  }
+  const filterLedger = document.getElementById('inboxFilterLedger');
+  if (filterLedger) {
+    filterLedger.addEventListener('change', () => {
+      state.inboxFilterLedger = filterLedger.value || 'ALL';
+      state.inboxSelectedIds = [];
+      renderInboxView();
+    });
+  }
+  const searchInput = document.getElementById('inboxSearchInput');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      state.inboxSearchQuery = searchInput.value || '';
+      state.inboxSelectedIds = [];
+      renderInboxView();
+    });
+  }
+
+  // Bulk Select & Actions
+  const selectAllCheck = document.getElementById('inboxSelectAllCheck');
+  if (selectAllCheck) {
+    selectAllCheck.addEventListener('change', () => {
+      const filtered = getFilteredInboxItems();
+      const targetStatus = state.inboxStatusTab === 'excluded' ? 'excluded' : 'pending';
+      const selectableIds = filtered
+        .filter((it) => it.status === targetStatus)
+        .map((it) => it.id);
+
+      state.inboxSelectedIds = selectAllCheck.checked ? selectableIds : [];
+      const selectedSet = new Set(state.inboxSelectedIds);
+
+      document.querySelectorAll('#inboxItemsList .inbox-item-check').forEach((chk) => {
+        const checked = selectedSet.has(chk.dataset.id);
+        chk.checked = checked;
+        chk.closest('.inbox-item-card')?.classList.toggle('is-selected', checked);
+      });
+      syncInboxBulkBar(filtered);
+    });
+  }
+
+  const bulkLedgerSel = document.getElementById('inboxBulkLedgerSelect');
+  if (bulkLedgerSel) {
+    bulkLedgerSel.addEventListener('change', () => {
+      if (bulkLedgerSel.value) {
+        handleInboxBulkAssignLedger(bulkLedgerSel.value);
+      }
+    });
+  }
+  document.getElementById('inboxBulkExcludeBtn')?.addEventListener('click', handleInboxBulkExclude);
+  document.getElementById('inboxBulkConfirmBtn')?.addEventListener('click', handleInboxBulkConfirm);
+  document.getElementById('inboxBulkRestoreBtn')?.addEventListener('click', handleInboxBulkRestore);
+
+  // Delegated Inline Review Card Events
+  const itemsList = document.getElementById('inboxItemsList');
+  if (itemsList) {
+    itemsList.addEventListener('change', (e) => {
+      const chk = e.target.closest('.inbox-item-check');
+      if (chk) {
+        const id = chk.dataset.id;
+        const nextSet = new Set(state.inboxSelectedIds || []);
+        if (chk.checked) nextSet.add(id);
+        else nextSet.delete(id);
+        state.inboxSelectedIds = Array.from(nextSet);
+        chk.closest('.inbox-item-card')?.classList.toggle('is-selected', chk.checked);
+        syncInboxBulkBar(getFilteredInboxItems());
+        return;
+      }
+
+      const sel = e.target.closest('.inbox-inline-select');
+      if (sel) {
+        handleInboxInlineFieldChange(sel);
+      }
+    });
+
+    itemsList.addEventListener('input', (e) => {
+      const inp = e.target.closest('.inbox-title-input, .inbox-memo-input');
+      if (inp && inp.dataset.id && inp.dataset.field) {
+        scheduleInboxTextPatch(inp.dataset.id, inp.dataset.field, inp.value);
+      }
+    });
+
+    itemsList.addEventListener('focusout', (e) => {
+      const inp = e.target.closest('.inbox-title-input, .inbox-memo-input');
+      if (inp && inp.dataset.id && inp.dataset.field) {
+        handleInboxInlineFieldChange(inp);
+      }
+    });
+
+    itemsList.addEventListener('click', (e) => {
+      const btn = e.target.closest('.inbox-action-btn');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      if (!id || !action) return;
+
+      if (action === 'detail') {
+        openInboxDetailModal(id);
+      } else if (action === 'exclude') {
+        window.excludeInboxItem(id);
+      } else if (action === 'confirm') {
+        window.confirmInboxItem(id, btn);
+      } else if (action === 'unconfirm') {
+        window.unconfirmInboxItem(id, false);
+      } else if (action === 'restore') {
+        window.restoreInboxItem(id, false);
+      }
+    });
+  }
+
+  // Detail Modal Events (#inboxDetailModal)
+  const detailModal = document.getElementById('inboxDetailModal');
+  const detailAmount = document.getElementById('inboxDetailAmount');
+  if (detailAmount) {
+    bindCommaAmountInput(detailAmount);
+  }
+  document.getElementById('closeInboxDetailModalBtn')?.addEventListener('click', closeInboxDetailModal);
+  document.getElementById('cancelInboxDetailModalBtn')?.addEventListener('click', closeInboxDetailModal);
+  if (detailModal) {
+    bindModalBackdropClose(detailModal, closeInboxDetailModal);
+  }
+
+  document.getElementById('inboxDetailLedger')?.addEventListener('change', () => {
+    syncInboxDetailLinkedAssetOptions('');
+  });
+  document.getElementById('inboxDetailCategory1')?.addEventListener('change', () => {
+    syncInboxDetailCategory2Options('');
+    if (document.getElementById('inboxDetailCategory1')?.value === '저축') {
+      syncInboxDetailLinkedAssetOptions();
+    }
+  });
+  document.getElementById('inboxDetailSaveDraftBtn')?.addEventListener('click', () => {
+    saveInboxDetail(false);
+  });
+  document.getElementById('inboxDetailForm')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    saveInboxDetail(true);
+  });
+
+  // Gmail Sync Modal Events (#gmailSyncModal)
+  const gmailModal = document.getElementById('gmailSyncModal');
+  document.getElementById('closeGmailSyncModalBtn')?.addEventListener('click', closeGmailSyncModal);
+  if (gmailModal) {
+    bindModalBackdropClose(gmailModal, closeGmailSyncModal);
+  }
+  document.getElementById('toggleGmailTokenBtn')?.addEventListener('click', () => {
+    state.inboxTokenRevealed = !state.inboxTokenRevealed;
+    renderGmailSyncModal();
+  });
+  document.getElementById('regenerateGmailTokenBtn')?.addEventListener('click', handleRegenerateGmailToken);
+  document.getElementById('copyAppsScriptBtn')?.addEventListener('click', copyAppsScriptToClipboard);
+  document.getElementById('refreshSyncLogsBtn')?.addEventListener('click', async () => {
+    const btn = document.getElementById('refreshSyncLogsBtn');
+    await withButtonLoading(
+      btn,
+      async () => {
+        try {
+          await loadInboxState();
+          renderGmailSyncModal();
+          showToast('동기화 상태를 새로고침했습니다.');
+        } catch (err) {
+          showToast(err.message);
+        }
+      },
+      '조회 중...'
+    );
+  });
+}
+
 function bindGlobalModalEvents() {
   const categoryEditModal = document.getElementById('categoryEditModal');
   const categoryManageModal = document.getElementById('categoryManageModal');
@@ -1025,6 +1306,20 @@ function bindGlobalModalEvents() {
     const ledgerManageModalEl = document.getElementById('ledgerManageModal');
     if (ledgerManageModalEl && !ledgerManageModalEl.classList.contains('hidden')) {
       closeLedgerManageModal();
+      return;
+    }
+
+    // 4-d. Gmail Sync modal (z-index: 1060)
+    const gmailSyncModalEl = document.getElementById('gmailSyncModal');
+    if (gmailSyncModalEl && !gmailSyncModalEl.classList.contains('hidden')) {
+      closeGmailSyncModal();
+      return;
+    }
+
+    // 4-e. Inbox Detail modal (z-index: 1050)
+    const inboxDetailModalEl = document.getElementById('inboxDetailModal');
+    if (inboxDetailModalEl && !inboxDetailModalEl.classList.contains('hidden')) {
+      closeInboxDetailModal();
       return;
     }
 

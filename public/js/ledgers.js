@@ -480,6 +480,9 @@ window.deleteCustomLedger = async function (ledgerId) {
       method: 'DELETE'
     });
     applyServerState(res.state);
+    if (state.inboxData && typeof loadInboxState === 'function') {
+      await loadInboxState().catch(() => {});
+    }
     if (wasCurrent) {
       const fallbackLabel = getLedgerLabel(res.fallbackUser || state.currentUser || 'heehwan');
       showToast(`'${ledger.name}' 삭제 완료 · '${fallbackLabel}' 가계부로 전환되었습니다.`);

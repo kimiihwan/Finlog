@@ -27,7 +27,7 @@ app.use((req, res, next) => {
 });
 
 app.use(gzipMiddleware);
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '20mb' }));
 app.use(
   express.static(path.join(__dirname, 'public'), {
     etag: true,
@@ -42,6 +42,7 @@ app.use('/api/expenses', require('./routes/expenses'));
 app.use('/api/assets', require('./routes/assets'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/budgets', require('./routes/budgets'));
+app.use('/api/inbox', require('./routes/inbox'));
 app.use('/api', require('./routes/admin'));
 
 app.listen(PORT, '0.0.0.0', () => {
