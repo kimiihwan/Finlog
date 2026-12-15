@@ -1,5 +1,6 @@
 const state = {
-  currentUser: 'heehwan', // 'woodam' | 'heehwan' | 'shared'
+  currentUser: 'heehwan', // default or custom ledger id
+  ledgers: [],
   categories: {},
   categoryMeta: {},
   budgets: {},
@@ -41,7 +42,16 @@ const state = {
   newGroupColor: '#7c3aed',
   // Category edit modal state
   editingIconKey: 'utensils',
-  editingColor: '#ea580c'
+  editingColor: '#ea580c',
+  // Ledger create/edit modal state
+  ledgerEditMode: 'create',
+  ledgerEditId: '',
+  ledgerEditType: 'purpose',
+  ledgerEditIconKey: 'sparkles',
+  ledgerEditColor: '#7c3aed',
+  ledgerEditManualIcon: false,
+  ledgerEditManualColor: false,
+  ledgerEditFromLanding: false
 };
 
 let cat1PieChartInstance = null;
@@ -93,7 +103,7 @@ async function apiCall(url, options = {}) {
 
 
 function recomputeActiveProfileData() {
-  const ownerLabel = USER_LABELS[state.currentUser] || '희환';
+  const ownerLabel = getLedgerLabel(state.currentUser);
   state.assets = (state.rawAssets || []).map((a) => ({
     ...a,
     rawName: a.name,
@@ -118,8 +128,15 @@ function recomputeActiveProfileData() {
 }
 
 function applyServerState(db) {
+  state.ledgers = Array.isArray(db.ledgers) && db.ledgers.length ? db.ledgers : DEFAULT_LEDGERS_FALLBACK;
   if (db.user) {
     state.currentUser = db.user;
+  }
+  if (typeof readAuthSession === 'function' && typeof saveAuthSession === 'function') {
+    const activeSession = readAuthSession();
+    if (activeSession && activeSession.user !== state.currentUser) {
+      saveAuthSession(activeSession.step || 'app', state.currentUser);
+    }
   }
   state.categories = db.categories || {};
   state.categoryMeta = db.categoryMeta || {};
@@ -135,6 +152,12 @@ function applyServerState(db) {
   recomputeActiveProfileData();
   syncHeaderUserBadge();
   renderUserSelectionCounts();
+  if (typeof renderLedgerManageModalIfOpen === 'function') {
+    renderLedgerManageModalIfOpen();
+  }
+  if (typeof syncExpenseModalLedgerBadge === 'function') {
+    syncExpenseModalLedgerBadge();
+  }
   renderNewGroupPreviewButton();
   populateCategorySelects();
   populateLinkedAssetSelect();

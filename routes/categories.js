@@ -1,5 +1,5 @@
 const express = require('express');
-const { VALID_USERS, DEFAULT_CATEGORY_META } = require('../lib/constants');
+const { DEFAULT_CATEGORY_META } = require('../lib/constants');
 const { ensureCategoryPair } = require('../lib/db');
 const { HttpError, withDb } = require('../lib/http');
 
@@ -62,8 +62,9 @@ router.put(
       db.categories = updatedCategories;
       delete db.categoryMeta[oldTrim];
       db.categoryMeta[newTrim] = updatedMeta;
-      VALID_USERS.forEach((u) => {
-        db.profiles[u].expenses = db.profiles[u].expenses.map((e) =>
+      Object.keys(db.profiles || {}).forEach((u) => {
+        if (!db.profiles[u]) return;
+        db.profiles[u].expenses = (db.profiles[u].expenses || []).map((e) =>
           e.category1 === oldTrim ? { ...e, category1: newTrim } : e
         );
         if (db.profiles[u].budgets && db.profiles[u].budgets[oldTrim] !== undefined) {
@@ -89,11 +90,12 @@ router.delete(
     const targetC1 = String(category1).trim();
 
     let migratedCount = 0;
-    VALID_USERS.forEach((u) => {
-      (db.profiles[u]?.expenses || []).forEach((e) => {
+    Object.keys(db.profiles || {}).forEach((u) => {
+      if (!db.profiles[u]) return;
+      (db.profiles[u].expenses || []).forEach((e) => {
         if (e.category1 === targetC1) migratedCount += 1;
       });
-      if (db.profiles[u]?.budgets && db.profiles[u].budgets[targetC1] !== undefined) {
+      if (db.profiles[u].budgets && db.profiles[u].budgets[targetC1] !== undefined) {
         delete db.profiles[u].budgets[targetC1];
       }
     });
@@ -115,7 +117,8 @@ router.delete(
       ensureCategoryPair(db, fallbackCategory, fallbackSub);
 
       if (migratedCount > 0) {
-        VALID_USERS.forEach((u) => {
+        Object.keys(db.profiles || {}).forEach((u) => {
+          if (!db.profiles[u]) return;
           db.profiles[u].expenses = (db.profiles[u].expenses || []).map((e) => {
             if (e.category1 === targetC1) {
               const subExists = (db.categories[fallbackCategory] || []).includes(e.category2);
@@ -153,8 +156,9 @@ router.put(
       throw new HttpError(404, '해당 분류를 찾을 수 없습니다.');
     }
     db.categories[c1] = Array.from(new Set(db.categories[c1].map((item) => (item === oldSub ? newSub : item))));
-    VALID_USERS.forEach((u) => {
-      db.profiles[u].expenses = db.profiles[u].expenses.map((e) =>
+    Object.keys(db.profiles || {}).forEach((u) => {
+      if (!db.profiles[u]) return;
+      db.profiles[u].expenses = (db.profiles[u].expenses || []).map((e) =>
         e.category1 === c1 && e.category2 === oldSub ? { ...e, category2: newSub } : e
       );
     });
@@ -179,7 +183,8 @@ router.delete(
     }
     const fallbackSub = (db.categories[c1] && db.categories[c1][0]) || '기타';
     let migratedCount = 0;
-    VALID_USERS.forEach((u) => {
+    Object.keys(db.profiles || {}).forEach((u) => {
+      if (!db.profiles[u]) return;
       db.profiles[u].expenses = (db.profiles[u].expenses || []).map((e) => {
         if (e.category1 === c1 && e.category2 === c2) {
           migratedCount += 1;

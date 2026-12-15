@@ -996,6 +996,7 @@ window.pickExpTitleSuggestion = function (idx) {
 function openNewExpenseModal() {
   if (typeof clearPassiveToasts === 'function') clearPassiveToasts();
   resetExpenseForm();
+  if (typeof syncExpenseModalLedgerBadge === 'function') syncExpenseModalLedgerBadge();
   populateLinkedAssetSelect();
   toggleSavingLinkBanner();
   syncAllCustomSelects();
@@ -1091,6 +1092,7 @@ window.startEditExpense = function (id, ownerKey = state.currentUser) {
   document.getElementById('expenseFormTitle').textContent =
     instMonths > 1 ? `할부 지출 수정 (${instMonths}개월)` : '지출 수정';
   document.getElementById('expenseSubmitBtn').textContent = '저장';
+  if (typeof syncExpenseModalLedgerBadge === 'function') syncExpenseModalLedgerBadge();
   hideExpTitleSuggestions();
   document.getElementById('expenseModal').classList.remove('hidden');
 };

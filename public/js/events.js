@@ -38,7 +38,80 @@ function bindAuthEvents() {
       openUserSelectionScreen();
     });
   }
-  document.getElementById('switchUserFromSettingsBtn').addEventListener('click', openUserSelectionScreen);
+  document.getElementById('switchUserFromSettingsBtn').addEventListener('click', () => {
+    const dataModal = document.getElementById('dataModal');
+    if (dataModal) dataModal.classList.add('hidden');
+    openLedgerManageModal();
+  });
+
+  // Multi-Ledger Create / Manage / Edit Bindings
+  const landingCreateBtn = document.getElementById('landingCreateLedgerBtn');
+  if (landingCreateBtn) {
+    landingCreateBtn.addEventListener('click', () => {
+      openCreateLedgerModal({ fromLanding: true });
+    });
+  }
+  const popCreateBtn = document.getElementById('popoverCreateLedgerBtn');
+  if (popCreateBtn) {
+    popCreateBtn.addEventListener('click', () => {
+      closeHeaderUserPopover();
+      openCreateLedgerModal({ fromLanding: false });
+    });
+  }
+  const popManageBtn = document.getElementById('popoverManageLedgerBtn');
+  if (popManageBtn) {
+    popManageBtn.addEventListener('click', () => {
+      closeHeaderUserPopover();
+      openLedgerManageModal();
+    });
+  }
+  const openCreateFromManageBtn = document.getElementById('openCreateLedgerFromManageBtn');
+  if (openCreateFromManageBtn) {
+    openCreateFromManageBtn.addEventListener('click', () => {
+      openCreateLedgerModal({ fromLanding: false });
+    });
+  }
+  const ledgerManageModal = document.getElementById('ledgerManageModal');
+  const closeLedgerManageBtn = document.getElementById('closeLedgerManageModalBtn');
+  if (closeLedgerManageBtn) {
+    closeLedgerManageBtn.addEventListener('click', closeLedgerManageModal);
+  }
+  if (ledgerManageModal) {
+    bindModalBackdropClose(ledgerManageModal, closeLedgerManageModal);
+  }
+
+  const ledgerEditModal = document.getElementById('ledgerEditModal');
+  const closeLedgerEditBtn = document.getElementById('closeLedgerEditModalBtn');
+  const cancelLedgerEditBtn = document.getElementById('cancelLedgerEditModalBtn');
+  if (closeLedgerEditBtn) {
+    closeLedgerEditBtn.addEventListener('click', closeLedgerEditModal);
+  }
+  if (cancelLedgerEditBtn) {
+    cancelLedgerEditBtn.addEventListener('click', closeLedgerEditModal);
+  }
+  if (ledgerEditModal) {
+    bindModalBackdropClose(ledgerEditModal, closeLedgerEditModal);
+  }
+  const ledgerEditForm = document.getElementById('ledgerEditForm');
+  if (ledgerEditForm) {
+    ledgerEditForm.addEventListener('submit', handleLedgerEditSubmit);
+  }
+  const ledgerEditNameInp = document.getElementById('ledgerEditName');
+  if (ledgerEditNameInp) {
+    ledgerEditNameInp.addEventListener('input', renderLedgerEditUI);
+  }
+  const ledgerEditDescInp = document.getElementById('ledgerEditDesc');
+  if (ledgerEditDescInp) {
+    ledgerEditDescInp.addEventListener('input', renderLedgerEditUI);
+  }
+  const ledgerEditCustomColorInp = document.getElementById('ledgerEditCustomColorInput');
+  if (ledgerEditCustomColorInp) {
+    ledgerEditCustomColorInp.addEventListener('input', (e) => {
+      state.ledgerEditColor = e.target.value;
+      state.ledgerEditManualColor = true;
+      renderLedgerEditUI();
+    });
+  }
 }
 
 function bindDevRequestEvents() {
@@ -124,7 +197,11 @@ function bindDevRequestEvents() {
         const res = await apiCall('/api/dev-requests', {
           method: 'POST',
           body: JSON.stringify({
-            author: state.devReqAuthor || USER_LABELS[state.currentUser] || '공통',
+            author:
+              state.devReqAuthor ||
+              (['woodam', 'heehwan', 'shared'].includes(state.currentUser)
+                ? getLedgerLabel(state.currentUser)
+                : '공동'),
             tag: state.devReqTag || '기능추가',
             content
           })
@@ -884,7 +961,8 @@ function bindCategoryAndSettingsEvents() {
     const a = document.createElement('a');
     a.href = url;
     const todayStr = new Date().toISOString().slice(0, 10);
-    a.download = `finlog_expenses_${state.currentUser}_${todayStr}.csv`;
+    const safeName = getLedgerLabel(state.currentUser).replace(/[\\/:*?"<>|\s]+/g, '_');
+    a.download = `finlog_expenses_${safeName}_${todayStr}.csv`;
     a.click();
     URL.revokeObjectURL(url);
     showToast('전체 지출 내역 CSV 다운로드 완료');
@@ -933,9 +1011,10 @@ function bindCategoryAndSettingsEvents() {
 
   // Reset Sample / Empty
   document.getElementById('resetSampleBtn').addEventListener('click', async () => {
+    const ledgerName = getLedgerLabel(state.currentUser);
     const confirmed = await showConfirmModal({
       title: '샘플 데이터 복원',
-      message: '현재 프로필의 데이터를 샘플 데이터로 복원하시겠습니까?',
+      message: `'${ledgerName}' 가계부의 데이터를 샘플 데이터로 복원하시겠습니까?`,
       confirmText: '샘플 복원',
       confirmClass: 'btn-primary'
     });
@@ -953,9 +1032,10 @@ function bindCategoryAndSettingsEvents() {
   });
 
   document.getElementById('resetEmptyBtn').addEventListener('click', async () => {
+    const ledgerName = getLedgerLabel(state.currentUser);
     const confirmed = await showConfirmModal({
       title: '모든 데이터 초기화',
-      message: '현재 프로필의 모든 지출 및 계좌 데이터를 비우시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.',
+      message: `'${ledgerName}' 가계부의 모든 지출 및 계좌 데이터를 비우시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.`,
       confirmText: '전체 초기화'
     });
     if (!confirmed) return;
@@ -1041,6 +1121,20 @@ function bindGlobalModalEvents() {
     // 4. Inline Subcategory Edit inside Category Manager
     if (state.editingSubCat) {
       window.cancelSubCategoryEdit();
+      return;
+    }
+
+    // 4-b. Ledger Create/Edit modal
+    const ledgerEditModalEl = document.getElementById('ledgerEditModal');
+    if (ledgerEditModalEl && !ledgerEditModalEl.classList.contains('hidden')) {
+      closeLedgerEditModal();
+      return;
+    }
+
+    // 4-c. Ledger Manage modal
+    const ledgerManageModalEl = document.getElementById('ledgerManageModal');
+    if (ledgerManageModalEl && !ledgerManageModalEl.classList.contains('hidden')) {
+      closeLedgerManageModal();
       return;
     }
 

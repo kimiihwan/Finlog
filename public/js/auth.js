@@ -24,6 +24,7 @@ function readAuthSession() {
 
 function saveAuthSession(step = 'app', userKey = state.currentUser) {
   try {
+    const cleanUser = typeof userKey === 'string' && userKey.trim() ? userKey.trim() : 'heehwan';
     const nowTs = Date.now();
     lastActivityWriteTs = nowTs;
     localStorage.setItem(
@@ -31,7 +32,7 @@ function saveAuthSession(step = 'app', userKey = state.currentUser) {
       JSON.stringify({
         unlocked: true,
         step,
-        user: ['woodam', 'heehwan', 'shared'].includes(userKey) ? userKey : 'heehwan',
+        user: cleanUser,
         lastActiveAt: nowTs
       })
     );
@@ -115,48 +116,130 @@ function spawnQuizFloatingEmojis(emojiList) {
   }
 }
 
+function applyActiveLedgerTheme() {
+  const hex = typeof getCurrentUserAccentHex === 'function' ? getCurrentUserAccentHex() : '#4f46e5';
+  const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
+  const pal = computeLedgerPalette(hex, isDark);
+  const s = document.body?.style;
+  if (!s) return;
+  s.setProperty('--user-accent', pal.accent);
+  s.setProperty('--user-accent-hover', pal.hover);
+  s.setProperty('--user-accent-text', pal.text);
+  s.setProperty('--user-accent-soft', pal.soft);
+  s.setProperty('--user-accent-border', pal.border);
+  s.setProperty('--user-accent-glow', pal.glow);
+  s.setProperty('--user-ambient-1', pal.ambient1);
+  s.setProperty('--user-ambient-2', pal.ambient2);
+}
+
+function buildLedgerMetaSummary(ledger, info) {
+  const desc = (ledger.description || '').trim();
+  const assets = Number(info?.assets || 0);
+  const expenses = Number(info?.expenses || 0);
+  const statParts = [];
+  if (assets > 0) statParts.push(`계좌 ${assets}개`);
+  if (expenses > 0) statParts.push(`지출 ${expenses}건`);
+  const statStr = statParts.length > 0 ? statParts.join(' · ') : '새 가계부';
+  if (desc) return `${desc} · ${statStr}`;
+  const typeMeta = LEDGER_TYPE_META[ledger.type] || LEDGER_TYPE_META.purpose;
+  return `${typeMeta.label} 가계부 · ${statStr}`;
+}
+
 function renderUserSelectionCounts() {
+  const grid = document.getElementById('ledgerSelectGrid');
+  if (!grid) return;
+
   const counts = state.profileCounts || {};
-  const defaults = {
-    woodam: '우담의 개인 가계부',
-    heehwan: '희환의 개인 가계부',
-    shared: '데이트 · 함께 쓴 지출 가계부'
+  const ledgers = getLedgersList();
+  const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
+  const defaultLedgers = ledgers.filter((l) => l.isDefault);
+  const customLedgers = ledgers.filter((l) => !l.isDefault);
+
+  const buildCardHtml = (ledger) => {
+    const pal = computeLedgerPalette(ledger.color, isDark);
+    const typeMeta = LEDGER_TYPE_META[ledger.type] || LEDGER_TYPE_META.purpose;
+    const info = counts[ledger.id];
+    const metaText = buildLedgerMetaSummary(ledger, info);
+    const isCurrent = state.currentUser === ledger.id;
+
+    return `
+      <button
+        type="button"
+        class="user-profile-card ${isCurrent ? 'is-active' : ''}"
+        style="--ledger-accent:${pal.accent}; --ledger-text:${pal.text}; --ledger-soft:${pal.soft}; --ledger-border:${pal.border}; --ledger-glow:${pal.glow};"
+        onclick="selectFinlogUser('${escapeJsArg(ledger.id)}')"
+      >
+        <div class="user-profile-avatar">
+          ${getLedgerIconSvg(ledger.iconKey)}
+        </div>
+        <div class="user-profile-info">
+          <div class="user-profile-name-row">
+            <strong class="user-profile-name">${escapeHtml(ledger.name)}</strong>
+            <span class="user-profile-tag">${escapeHtml(typeMeta.label)}</span>
+          </div>
+          <span class="user-profile-meta">${escapeHtml(metaText)}</span>
+        </div>
+        <span class="user-profile-arrow">→</span>
+      </button>
+    `;
   };
-  ['woodam', 'heehwan', 'shared'].forEach((u) => {
-    const el = document.getElementById(`userMeta-${u}`);
-    if (!el) return;
-    const info = counts[u];
-    if (info && info.assets > 0) {
-      el.textContent = `${defaults[u]} · 계좌 ${info.assets}개`;
-    } else if (info && info.expenses > 0) {
-      el.textContent = defaults[u];
-    } else {
-      el.textContent = `${defaults[u]} · 새 가계부`;
-    }
-  });
+
+  let html = '';
+  if (defaultLedgers.length > 0) {
+    html += `<div class="ledger-group-label">기본 가계부</div>`;
+    html += defaultLedgers.map(buildCardHtml).join('');
+  }
+  if (customLedgers.length > 0) {
+    html += `<div class="ledger-group-label">목적별 가계부</div>`;
+    html += customLedgers.map(buildCardHtml).join('');
+  }
+  grid.innerHTML = html;
 }
 
 function syncHeaderUserBadge() {
   const u = state.currentUser || 'heehwan';
-  const label = USER_LABELS[u] || '희환';
+  const ledger = getLedgerById(u);
+  const label = ledger?.name || getLedgerLabel(u);
+  const ledgers = getLedgersList();
+
   document.body.dataset.userTheme = u;
+  applyActiveLedgerTheme();
+
   const pill = document.getElementById('headerUserSwitchBtn');
+  const iconEl = document.getElementById('headerUserIcon');
   const nameEl = document.getElementById('headerUserNameLabel');
   if (pill) {
-    pill.classList.remove('woodam', 'heehwan', 'shared');
-    pill.classList.add(u);
+    pill.title = `${label} · 클릭하여 가계부 빠른 전환`;
+  }
+  if (iconEl) {
+    iconEl.innerHTML = getLedgerIconSvg(ledger?.iconKey);
   }
   if (nameEl) {
     nameEl.textContent = label;
+    nameEl.title = label;
+  }
+
+  const settingsMeta = document.getElementById('settingsLedgerCountMeta');
+  if (settingsMeta) {
+    settingsMeta.textContent = `추가 · 편집 · 전환 · ${ledgers.length}개`;
   }
 
   renderHeaderUserPopover();
+  if (typeof syncExpenseModalLedgerBadge === 'function') {
+    syncExpenseModalLedgerBadge();
+  }
 
-  // Also default devReqAuthor to current user for writing new items
-  state.devReqAuthor = label;
+  // Safely default devReqAuthor without injecting custom ledger names into the 3-author select
+  const mappedAuthor = u === 'woodam' ? '우담' : u === 'heehwan' ? '희환' : u === 'shared' ? '공동' : null;
+  if (mappedAuthor) {
+    state.devReqAuthor = mappedAuthor;
+  } else if (!['우담', '희환', '공동'].includes(state.devReqAuthor)) {
+    state.devReqAuthor = '공동';
+  }
   const writeAuthorSel = document.getElementById('devReqWriteAuthor');
   if (writeAuthorSel) {
-    writeAuthorSel.value = label;
+    const safeVal = ['우담', '희환', '공동'].includes(state.devReqAuthor) ? state.devReqAuthor : '공동';
+    writeAuthorSel.value = safeVal;
     renderCustomSelectVisual('devReqWriteAuthor');
   }
   syncDevReqTabChips();
@@ -166,39 +249,61 @@ function renderHeaderUserPopover() {
   const listEl = document.getElementById('headerUserPopoverList');
   if (!listEl) return;
   const counts = state.profileCounts || {};
-  const descMap = {
-    woodam: '우담의 개인 가계부',
-    heehwan: '희환의 개인 가계부',
-    shared: '데이트 · 함께 쓴 가계부'
+  const ledgers = getLedgersList();
+  const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
+  const defaultLedgers = ledgers.filter((l) => l.isDefault);
+  const customLedgers = ledgers.filter((l) => !l.isDefault);
+
+  const buildItemHtml = (ledger) => {
+    const isCurrent = state.currentUser === ledger.id;
+    const pal = computeLedgerPalette(ledger.color, isDark);
+    const typeMeta = LEDGER_TYPE_META[ledger.type] || LEDGER_TYPE_META.purpose;
+    const info = counts[ledger.id];
+    const desc = (ledger.description || '').trim();
+    const assets = Number(info?.assets || 0);
+    const expenses = Number(info?.expenses || 0);
+    let metaTxt = desc || `${typeMeta.label} 가계부`;
+    if (assets > 0 || expenses > 0) {
+      const parts = [];
+      if (assets > 0) parts.push(`계좌 ${assets}개`);
+      if (expenses > 0) parts.push(`지출 ${expenses}건`);
+      metaTxt = desc ? `${desc} · ${parts.join(' · ')}` : parts.join(' · ');
+    }
+
+    return `
+      <button
+        type="button"
+        class="user-popover-item ${isCurrent ? 'active' : ''}"
+        style="--ledger-accent:${pal.accent}; --ledger-text:${pal.text}; --ledger-soft:${pal.soft}; --ledger-border:${pal.border};"
+        onclick="quickSwitchFinlogUser('${escapeJsArg(ledger.id)}')"
+      >
+        <span class="user-popover-left">
+          <span class="user-popover-dot" style="background:${pal.soft}; color:${pal.text}; border-color:${pal.border};">
+            ${getLedgerIconSvg(ledger.iconKey)}
+          </span>
+          <span class="user-popover-texts">
+            <span class="user-popover-title-row">
+              <strong>${escapeHtml(ledger.name)}</strong>
+              <span class="user-popover-type-badge">${escapeHtml(typeMeta.label)}</span>
+            </span>
+            <small>${escapeHtml(metaTxt)}</small>
+          </span>
+        </span>
+        ${isCurrent ? CHECK_OPT_SVG : ''}
+      </button>
+    `;
   };
 
-  listEl.innerHTML = ['woodam', 'heehwan', 'shared']
-    .map((uKey) => {
-      const isCurrent = state.currentUser === uKey;
-      const uLabel = USER_LABELS[uKey];
-      const info = counts[uKey];
-      const metaTxt =
-        info && info.assets > 0
-          ? `계좌 ${info.assets}개`
-          : descMap[uKey];
-      return `
-        <button
-          type="button"
-          class="user-popover-item ${isCurrent ? 'active' : ''}"
-          onclick="quickSwitchFinlogUser('${uKey}')"
-        >
-          <span class="user-popover-left">
-            <span class="user-popover-dot ${uKey}">${escapeHtml(uLabel.slice(0, 1))}</span>
-            <span class="user-popover-texts">
-              <strong>${escapeHtml(uLabel)} 가계부</strong>
-              <small>${escapeHtml(metaTxt)}</small>
-            </span>
-          </span>
-          ${isCurrent ? CHECK_OPT_SVG : ''}
-        </button>
-      `;
-    })
-    .join('');
+  let html = '';
+  if (defaultLedgers.length > 0) {
+    html += `<div class="user-popover-group-label">기본</div>`;
+    html += defaultLedgers.map(buildItemHtml).join('');
+  }
+  if (customLedgers.length > 0) {
+    html += `<div class="user-popover-group-label">목적별</div>`;
+    html += customLedgers.map(buildItemHtml).join('');
+  }
+  listEl.innerHTML = html;
 }
 
 function toggleHeaderUserPopover(forceOpen) {
@@ -249,7 +354,7 @@ function lockToQuizGate() {
   const quizStep = document.getElementById('quizStepView');
   const userStep = document.getElementById('userSelectStepView');
 
-  card.classList.remove('wrong-alert', 'correct-success');
+  card.classList.remove('wrong-alert', 'correct-success', 'is-ledger-select');
   reactBox.classList.add('hidden');
   if (quizStep) quizStep.classList.remove('hidden');
   if (userStep) userStep.classList.add('hidden');
@@ -279,10 +384,10 @@ function openUserSelectionScreen() {
   const userStep = document.getElementById('userSelectStepView');
 
   card.classList.remove('wrong-alert');
-  card.classList.add('correct-success');
+  card.classList.add('correct-success', 'is-ledger-select');
   document.getElementById('potLeftEmoji').textContent = '🌱';
   document.getElementById('potRightEmoji').textContent = '🪴';
-  document.getElementById('quizStatusBubble').textContent = '누구의 가계부를 열까요? 👇';
+  document.getElementById('quizStatusBubble').textContent = '어떤 가계부를 열까요? 👇';
 
   if (quizStep) quizStep.classList.add('hidden');
   if (userStep) userStep.classList.remove('hidden');
@@ -293,31 +398,36 @@ function openUserSelectionScreen() {
 }
 
 window.selectFinlogUser = async function (userKey) {
-  const validKey = ['woodam', 'heehwan', 'shared'].includes(userKey) ? userKey : 'heehwan';
+  const validKey = typeof userKey === 'string' && userKey.trim() ? userKey.trim() : 'heehwan';
   state.currentUser = validKey;
   state.selectedAccountFilter = 'ALL';
   saveAuthSession('app', validKey);
   syncHeaderUserBadge();
 
   try {
-    const db = await apiCall(`/api/state?user=${validKey}`);
+    const db = await apiCall(`/api/state?user=${encodeURIComponent(validKey)}`);
     const gate = document.getElementById('landingGate');
+    const card = document.getElementById('landingCard');
     const shell = document.getElementById('appShell');
     const sideTrigger = document.getElementById('devReqSideTrigger');
     const isFromGate = Boolean(gate && !gate.classList.contains('hidden'));
+    const resolvedKey = db.user || validKey;
 
     if (isFromGate) {
       if (shell) shell.classList.remove('hidden');
       if (sideTrigger) sideTrigger.classList.remove('hidden');
       gate.classList.add('unlocking');
       applyServerState(db);
+      const ledgerName = getLedgerLabel(resolvedKey);
       setTimeout(() => {
         gate.classList.add('hidden');
-        showToast(`'${USER_LABELS[validKey]}' 가계부로 입장했습니다.`);
+        if (card) card.classList.remove('is-ledger-select');
+        showToast(`'${ledgerName}' 가계부로 입장했습니다.`);
       }, 320);
     } else {
       applyServerState(db);
-      showToast(`'${USER_LABELS[validKey]}' 가계부로 전환했습니다.`);
+      const ledgerName = getLedgerLabel(resolvedKey);
+      showToast(`'${ledgerName}' 가계부로 전환했습니다.`);
     }
   } catch (err) {
     showToast(err.message);
@@ -356,7 +466,8 @@ function handleQuizGateSubmit(e) {
     setTimeout(() => {
       const quizStep = document.getElementById('quizStepView');
       const userStep = document.getElementById('userSelectStepView');
-      bubble.textContent = '누구의 가계부를 열까요? 👇';
+      bubble.textContent = '어떤 가계부를 열까요? 👇';
+      card.classList.add('is-ledger-select');
       if (quizStep) quizStep.classList.add('hidden');
       if (userStep) userStep.classList.remove('hidden');
       renderUserSelectionCounts();

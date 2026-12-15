@@ -15,9 +15,10 @@ async function initApp() {
   // Restore active session if unlocked within the last 30 minutes
   const activeSession = readAuthSession();
   if (activeSession) {
-    state.currentUser = ['woodam', 'heehwan', 'shared'].includes(activeSession.user)
-      ? activeSession.user
-      : 'heehwan';
+    state.currentUser =
+      activeSession.user && typeof activeSession.user === 'string' && activeSession.user.trim()
+        ? activeSession.user.trim()
+        : 'heehwan';
     syncHeaderUserBadge();
 
     if (activeSession.step === 'user-select') {
@@ -40,7 +41,7 @@ async function initApp() {
   }
 
   try {
-    const db = await apiCall(`/api/state?user=${state.currentUser}`);
+    const db = await apiCall(`/api/state?user=${encodeURIComponent(state.currentUser)}`);
     applyServerState(db);
   } catch (err) {
     showToast(err.message);

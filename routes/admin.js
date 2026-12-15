@@ -9,7 +9,7 @@ const router = express.Router();
 router.get('/state', (req, res) => {
   try {
     const db = readDb();
-    const userKey = getUserKey(req);
+    const userKey = getUserKey(req, db);
     res.json(buildClientState(db, userKey));
   } catch (err) {
     res.status(500).json({ error: err.message });

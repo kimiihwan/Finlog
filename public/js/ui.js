@@ -71,6 +71,9 @@ function refreshChartsForColorTheme() {
 function applyColorTheme(mode, shouldRender = true) {
   const nextMode = mode === 'dark' ? 'dark' : 'light';
   document.body.dataset.colorMode = nextMode;
+  if (typeof applyActiveLedgerTheme === 'function') {
+    applyActiveLedgerTheme();
+  }
   try {
     localStorage.setItem(COLOR_MODE_STORAGE_KEY, nextMode);
   } catch {

@@ -184,6 +184,31 @@ const FINLOG_ICON_LIBRARY = [
     key: 'tag',
     label: '기타/일반',
     svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" fill="currentColor" fill-opacity="0.14"/><path d="M7 7h.01"/></svg>`
+  },
+  {
+    key: 'user',
+    label: '개인/프로필',
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" fill="currentColor" fill-opacity="0.16"/><path d="M5 20a7 7 0 0 1 14 0" fill="currentColor" fill-opacity="0.12"/></svg>`
+  },
+  {
+    key: 'users',
+    label: '함께/공동',
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7.5" r="3.5" fill="currentColor" fill-opacity="0.16"/><path d="M2 20v-1.5a4.5 4.5 0 0 1 4.5-4.5h5a4.5 4.5 0 0 1 4.5 4.5V20" fill="currentColor" fill-opacity="0.12"/><path d="M16.5 4.2a3.2 3.2 0 0 1 0 6.2"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.87"/></svg>`
+  },
+  {
+    key: 'ring',
+    label: '결혼/기념',
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="14" r="6.5" fill="currentColor" fill-opacity="0.14"/><path d="m9.5 7.5 2.5-3.5 2.5 3.5-2.5 1.8Z" fill="currentColor" fill-opacity="0.22"/></svg>`
+  },
+  {
+    key: 'calendarStar',
+    label: '일정/이벤트',
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3" fill="currentColor" fill-opacity="0.12"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m12 12.6.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 14.7l2-.3Z" fill="currentColor" fill-opacity="0.22"/></svg>`
+  },
+  {
+    key: 'suitcase',
+    label: '짐/출장/여행',
+    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="13" rx="2.5" fill="currentColor" fill-opacity="0.15"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M10 7v13M14 7v13"/></svg>`
   }
 ];
 
@@ -259,7 +284,7 @@ function renderCatAvatarHtml(cat1, sizeClass = '') {
 const USER_LABELS = {
   woodam: '우담',
   heehwan: '희환',
-  shared: '공동'
+  shared: '공통'
 };
 
 const USER_ACCENT_HEX = {
@@ -268,8 +293,216 @@ const USER_ACCENT_HEX = {
   shared: '#059669'
 };
 
+const LEDGER_TYPE_META = {
+  user: { label: '사용자', iconKey: 'user', color: '#4f46e5' },
+  shared: { label: '함께', iconKey: 'users', color: '#059669' },
+  purpose: { label: '목적별', iconKey: 'sparkles', color: '#7c3aed' },
+  event: { label: '기념·행사', iconKey: 'ring', color: '#db2777' },
+  travel: { label: '여행', iconKey: 'plane', color: '#0284c7' },
+  project: { label: '프로젝트', iconKey: 'home', color: '#059669' }
+};
+
+const CUSTOM_LEDGER_TYPES = ['purpose', 'event', 'travel', 'project'];
+
+const LEDGER_QUICK_TEMPLATES = [
+  {
+    name: '결혼 준비',
+    type: 'event',
+    iconKey: 'ring',
+    color: '#db2777',
+    description: '예식·스드메·신혼집 준비 비용'
+  },
+  {
+    name: '1000일 기념 여행',
+    type: 'travel',
+    iconKey: 'plane',
+    color: '#0284c7',
+    description: '기념일 여행 경비 모음'
+  },
+  {
+    name: '집들이·이사',
+    type: 'project',
+    iconKey: 'home',
+    color: '#059669',
+    description: '이사·인테리어·살림살이'
+  }
+];
+
+const DEFAULT_LEDGERS_FALLBACK = [
+  {
+    id: 'heehwan',
+    name: '희환',
+    type: 'user',
+    iconKey: 'user',
+    color: '#4f46e5',
+    description: '희환의 개인 가계부',
+    isDefault: true
+  },
+  {
+    id: 'woodam',
+    name: '우담',
+    type: 'user',
+    iconKey: 'user',
+    color: '#e11d48',
+    description: '우담의 개인 가계부',
+    isDefault: true
+  },
+  {
+    id: 'shared',
+    name: '공통',
+    type: 'shared',
+    iconKey: 'users',
+    color: '#059669',
+    description: '데이트 · 함께 쓴 지출 가계부',
+    isDefault: true
+  }
+];
+
+function getLedgersList() {
+  if (typeof state !== 'undefined' && Array.isArray(state.ledgers) && state.ledgers.length > 0) {
+    return state.ledgers;
+  }
+  return DEFAULT_LEDGERS_FALLBACK;
+}
+
+function getLedgerById(id) {
+  const list = getLedgersList();
+  return list.find((l) => l.id === id) || list.find((l) => l.id === 'heehwan') || list[0] || DEFAULT_LEDGERS_FALLBACK[0];
+}
+
+function getLedgerLabel(id) {
+  const list = getLedgersList();
+  const exact = list.find((l) => l.id === id);
+  if (exact && exact.name) return exact.name;
+  return USER_LABELS[id] || '희환';
+}
+
+function getLedgerIconSvg(iconKey) {
+  return FINLOG_ICON_MAP[iconKey] || FINLOG_ICON_MAP.sparkles || FINLOG_ICON_MAP.tag;
+}
+
+function parseHexToRgb(hex) {
+  let clean = String(hex || '').trim().replace('#', '');
+  if (clean.length === 3) {
+    clean = clean.split('').map((c) => c + c).join('');
+  }
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+    return { r: 79, g: 70, b: 229 };
+  }
+  return {
+    r: parseInt(clean.slice(0, 2), 16),
+    g: parseInt(clean.slice(2, 4), 16),
+    b: parseInt(clean.slice(4, 6), 16)
+  };
+}
+
+function rgbToHsl(r, g, b) {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case rn:
+        h = (gn - bn) / d + (gn < bn ? 6 : 0);
+        break;
+      case gn:
+        h = (bn - rn) / d + 2;
+        break;
+      default:
+        h = (rn - gn) / d + 4;
+        break;
+    }
+    h *= 60;
+  }
+  return { h, s: s * 100, l: l * 100 };
+}
+
+function hslToRgb(h, s, l) {
+  const hn = ((h % 360) + 360) % 360;
+  const sn = Math.max(0, Math.min(100, s)) / 100;
+  const ln = Math.max(0, Math.min(100, l)) / 100;
+  const c = (1 - Math.abs(2 * ln - 1)) * sn;
+  const x = c * (1 - Math.abs(((hn / 60) % 2) - 1));
+  const m = ln - c / 2;
+  let r1 = 0;
+  let g1 = 0;
+  let b1 = 0;
+  if (hn < 60) [r1, g1, b1] = [c, x, 0];
+  else if (hn < 120) [r1, g1, b1] = [x, c, 0];
+  else if (hn < 180) [r1, g1, b1] = [0, c, x];
+  else if (hn < 240) [r1, g1, b1] = [0, x, c];
+  else if (hn < 300) [r1, g1, b1] = [x, 0, c];
+  else [r1, g1, b1] = [c, 0, x];
+  return {
+    r: Math.round((r1 + m) * 255),
+    g: Math.round((g1 + m) * 255),
+    b: Math.round((b1 + m) * 255)
+  };
+}
+
+function rgbToHex({ r, g, b }) {
+  const toHex = (v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function computeLedgerPalette(hex, isDark = false) {
+  const baseRgb = parseHexToRgb(hex);
+  const hsl = rgbToHsl(baseRgb.r, baseRgb.g, baseRgb.b);
+  const sat = hsl.s < 12 ? hsl.s : Math.max(48, Math.min(92, hsl.s));
+
+  if (isDark) {
+    const accL = Math.max(58, Math.min(68, hsl.l + 12));
+    const hovL = Math.min(78, accL + 8);
+    const txtL = Math.max(76, Math.min(86, accL + 16));
+    const accRgb = hslToRgb(hsl.h, sat, accL);
+    const hovRgb = hslToRgb(hsl.h, sat, hovL);
+    const txtRgb = hslToRgb(hsl.h, Math.min(94, sat + 4), txtL);
+    const amb2Rgb = hslToRgb(hsl.h + 28, Math.max(40, sat - 8), accL);
+    return {
+      accent: rgbToHex(accRgb),
+      hover: rgbToHex(hovRgb),
+      text: rgbToHex(txtRgb),
+      soft: `rgba(${accRgb.r}, ${accRgb.g}, ${accRgb.b}, 0.18)`,
+      border: `rgba(${accRgb.r}, ${accRgb.g}, ${accRgb.b}, 0.42)`,
+      glow: `rgba(${accRgb.r}, ${accRgb.g}, ${accRgb.b}, 0.30)`,
+      ambient1: `rgba(${accRgb.r}, ${accRgb.g}, ${accRgb.b}, 0.09)`,
+      ambient2: `rgba(${amb2Rgb.r}, ${amb2Rgb.g}, ${amb2Rgb.b}, 0.06)`
+    };
+  }
+
+  // Light mode: preserve vibrant mid-tone swatches, clamp overly bright yellows/pastels for contrast
+  const accL = hsl.l > 58 ? 46 : Math.max(30, hsl.l);
+  const hovL = Math.max(22, accL - 8);
+  const txtL = Math.min(42, accL);
+  const accRgb = hslToRgb(hsl.h, hsl.l > 58 ? sat : hsl.s, accL);
+  const hovRgb = hslToRgb(hsl.h, hsl.l > 58 ? sat : hsl.s, hovL);
+  const txtRgb = hslToRgb(hsl.h, hsl.l > 58 ? sat : hsl.s, txtL);
+  const amb2Rgb = hslToRgb(hsl.h + 26, sat, 52);
+
+  return {
+    accent: rgbToHex(accRgb),
+    hover: rgbToHex(hovRgb),
+    text: rgbToHex(txtRgb),
+    soft: `rgba(${accRgb.r}, ${accRgb.g}, ${accRgb.b}, 0.11)`,
+    border: `rgba(${accRgb.r}, ${accRgb.g}, ${accRgb.b}, 0.30)`,
+    glow: `rgba(${accRgb.r}, ${accRgb.g}, ${accRgb.b}, 0.24)`,
+    ambient1: `rgba(${accRgb.r}, ${accRgb.g}, ${accRgb.b}, 0.065)`,
+    ambient2: `rgba(${amb2Rgb.r}, ${amb2Rgb.g}, ${amb2Rgb.b}, 0.045)`
+  };
+}
+
 function getCurrentUserAccentHex() {
   const u = (typeof state !== 'undefined' && state.currentUser) || 'heehwan';
+  const ledger = getLedgerById(u);
+  if (ledger && ledger.color) return ledger.color;
   return USER_ACCENT_HEX[u] || '#4f46e5';
 }
 
