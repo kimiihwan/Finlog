@@ -498,7 +498,10 @@ function syncExpenseModalLedgerBadge() {
   const badgeEl = document.getElementById('expenseModalLedgerBadge');
   if (!badgeEl) return;
   const formEl = document.getElementById('expenseForm');
-  const ownerKey = (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser || 'heehwan';
+  const isInboxEdit = Boolean(formEl?.dataset?.inboxItemId);
+  const ownerKey = isInboxEdit
+    ? document.getElementById('expTargetLedger')?.value || formEl?.dataset?.ownerKey || state.currentUser || 'heehwan'
+    : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser || 'heehwan';
   const ledger = getLedgerById(ownerKey);
   const pal = computeLedgerPalette(ledger?.color, isDarkModeActive());
   badgeEl.style.background = pal.soft;

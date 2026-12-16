@@ -9,6 +9,12 @@ function switchTab(tabId) {
   document.querySelectorAll('.tab-panel').forEach((p) => {
     p.classList.toggle('active', p.id === tabId);
   });
+  if (typeof saveAuthSession === 'function') {
+    saveAuthSession('app', state.currentUser);
+  }
+  if (typeof syncHeaderUserBadge === 'function') {
+    syncHeaderUserBadge();
+  }
   renderAll();
   if (tabId === 'tab-analytics') {
     requestAnimationFrame(drawStackedBridgeRibbons);
@@ -355,6 +361,26 @@ function bindExpenseEvents() {
     document.getElementById('categoryManageModal').classList.remove('hidden');
   });
 
+  // Target Ledger change inside Expense Modal (Banksalad edit mode)
+  const expTargetLedgerSel = document.getElementById('expTargetLedger');
+  if (expTargetLedgerSel) {
+    expTargetLedgerSel.addEventListener('change', () => {
+      const formEl = document.getElementById('expenseForm');
+      const nextLedgerId = expTargetLedgerSel.value || state.currentUser;
+      if (formEl) {
+        formEl.dataset.ownerKey = nextLedgerId;
+      }
+      if (typeof syncExpenseModalLedgerBadge === 'function') {
+        syncExpenseModalLedgerBadge();
+      }
+      populateLinkedAssetSelect('', nextLedgerId);
+      if (document.getElementById('expCategory1')?.value === '저축') {
+        autoMatchAccountBySubcategory(document.getElementById('expCategory2')?.value || '', nextLedgerId);
+      }
+      syncAllCustomSelects();
+    });
+  }
+
   // 분류 & 상세분류 change in Expense Modal
   document.getElementById('expCategory1').addEventListener('change', () => {
     updateExpCategory2Options();
@@ -362,7 +388,11 @@ function bindExpenseEvents() {
   });
   document.getElementById('expCategory2').addEventListener('change', (e) => {
     if (document.getElementById('expCategory1').value === '저축') {
-      autoMatchAccountBySubcategory(e.target.value);
+      const formEl = document.getElementById('expenseForm');
+      const activeLedgerId = formEl?.dataset?.inboxItemId
+        ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
+        : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser;
+      autoMatchAccountBySubcategory(e.target.value, activeLedgerId);
     }
   });
 
@@ -385,20 +415,38 @@ function bindExpenseEvents() {
       showToast('계좌명을 입력해주세요.');
       return;
     }
+    const formEl = document.getElementById('expenseForm');
+    const expId = document.getElementById('expenseId').value;
+    const isInboxEdit = Boolean(formEl?.dataset?.inboxItemId);
+    const targetLedgerId = isInboxEdit
+      ? document.getElementById('expTargetLedger')?.value || formEl?.dataset?.ownerKey || state.currentUser
+      : (expId && formEl?.dataset?.ownerKey) || state.currentUser;
+
     await withButtonLoading(document.getElementById('saveQuickAssetBtn'), async () => {
       try {
         const res = await apiCall('/api/assets', {
           method: 'POST',
+          headers: { 'X-Finlog-User': targetLedgerId },
           body: JSON.stringify({ name, type, initialAmount: 0, memo })
         });
-        state.assets = res.state.assets;
-        populateLinkedAssetSelect(res.asset.id);
+        if (res.state) {
+          if (res.state.allProfiles) state.allProfiles = res.state.allProfiles;
+          if (res.state.profileCounts) state.profileCounts = res.state.profileCounts;
+          if (targetLedgerId === state.currentUser) {
+            state.rawAssets = res.state.assets || state.allProfiles?.[targetLedgerId]?.assets || [];
+            recomputeActiveProfileData();
+          }
+        }
+        populateLinkedAssetSelect(res.asset.id, targetLedgerId);
         document.getElementById('expLinkedAsset').value = res.asset.id;
+        syncAllCustomSelects();
         document.getElementById('quickAssetName').value = '';
         document.getElementById('quickAssetMemo').value = '';
         document.getElementById('quickNewAssetBox').classList.add('hidden');
-        renderAssetsTab();
-        renderTopKpis(state.selectedMonth, getPrevMonth(state.selectedMonth));
+        if (targetLedgerId === state.currentUser) {
+          renderAssetsTab();
+          renderTopKpis(state.selectedMonth, getPrevMonth(state.selectedMonth));
+        }
         showToast(`'${name}' 계좌 생성 완료`);
       } catch (err) {
         showToast(err.message);
@@ -479,10 +527,26 @@ function bindExpenseEvents() {
     updateInstallmentPreview();
   });
 
+  // Banksalad Draft Save button inside Expense Modal
+  const expInboxDraftBtn = document.getElementById('expenseInboxDraftBtn');
+  if (expInboxDraftBtn) {
+    expInboxDraftBtn.addEventListener('click', () => {
+      if (typeof window.submitInboxExpenseModal === 'function') {
+        window.submitInboxExpenseModal(false);
+      }
+    });
+  }
+
   // Expense Form Submit
   document.getElementById('expenseForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const formEl = document.getElementById('expenseForm');
+    if (formEl?.dataset?.inboxItemId) {
+      if (typeof window.submitInboxExpenseModal === 'function') {
+        await window.submitInboxExpenseModal(true);
+      }
+      return;
+    }
     const id = document.getElementById('expenseId').value;
     const isEditingInstallment = Boolean(id && formEl?.dataset?.editingInstallment === 'true');
     const category1 = document.getElementById('expCategory1').value;
@@ -1073,24 +1137,28 @@ function bindInboxEvents() {
   }
 
   // Bulk Select & Actions
+  const handleSelectAllToggle = (checked) => {
+    const filtered = getFilteredInboxItems();
+    const targetStatus = state.inboxStatusTab === 'excluded' ? 'excluded' : 'pending';
+    const selectableIds = filtered
+      .filter((it) => it.status === targetStatus)
+      .map((it) => it.id);
+
+    state.inboxSelectedIds = checked ? selectableIds : [];
+    const selectedSet = new Set(state.inboxSelectedIds);
+
+    document.querySelectorAll('#inboxItemsList .inbox-item-check').forEach((chk) => {
+      const isChk = selectedSet.has(chk.dataset.id);
+      chk.checked = isChk;
+      chk.closest('.inbox-excel-row')?.classList.toggle('is-selected', isChk);
+    });
+    syncInboxBulkBar(filtered);
+  };
+
   const selectAllCheck = document.getElementById('inboxSelectAllCheck');
   if (selectAllCheck) {
     selectAllCheck.addEventListener('change', () => {
-      const filtered = getFilteredInboxItems();
-      const targetStatus = state.inboxStatusTab === 'excluded' ? 'excluded' : 'pending';
-      const selectableIds = filtered
-        .filter((it) => it.status === targetStatus)
-        .map((it) => it.id);
-
-      state.inboxSelectedIds = selectAllCheck.checked ? selectableIds : [];
-      const selectedSet = new Set(state.inboxSelectedIds);
-
-      document.querySelectorAll('#inboxItemsList .inbox-item-check').forEach((chk) => {
-        const checked = selectedSet.has(chk.dataset.id);
-        chk.checked = checked;
-        chk.closest('.inbox-item-card')?.classList.toggle('is-selected', checked);
-      });
-      syncInboxBulkBar(filtered);
+      handleSelectAllToggle(selectAllCheck.checked);
     });
   }
 
@@ -1106,10 +1174,16 @@ function bindInboxEvents() {
   document.getElementById('inboxBulkConfirmBtn')?.addEventListener('click', handleInboxBulkConfirm);
   document.getElementById('inboxBulkRestoreBtn')?.addEventListener('click', handleInboxBulkRestore);
 
-  // Delegated Inline Review Card Events
+  // Delegated Spreadsheet Table Events
   const itemsList = document.getElementById('inboxItemsList');
   if (itemsList) {
     itemsList.addEventListener('change', (e) => {
+      const tableSelectAll = e.target.closest('.inbox-table-select-all');
+      if (tableSelectAll) {
+        handleSelectAllToggle(tableSelectAll.checked);
+        return;
+      }
+
       const chk = e.target.closest('.inbox-item-check');
       if (chk) {
         const id = chk.dataset.id;
@@ -1117,32 +1191,18 @@ function bindInboxEvents() {
         if (chk.checked) nextSet.add(id);
         else nextSet.delete(id);
         state.inboxSelectedIds = Array.from(nextSet);
-        chk.closest('.inbox-item-card')?.classList.toggle('is-selected', chk.checked);
+        chk.closest('.inbox-excel-row')?.classList.toggle('is-selected', chk.checked);
         syncInboxBulkBar(getFilteredInboxItems());
-        return;
-      }
-
-      const sel = e.target.closest('.inbox-inline-select');
-      if (sel) {
-        handleInboxInlineFieldChange(sel);
-      }
-    });
-
-    itemsList.addEventListener('input', (e) => {
-      const inp = e.target.closest('.inbox-title-input, .inbox-memo-input');
-      if (inp && inp.dataset.id && inp.dataset.field) {
-        scheduleInboxTextPatch(inp.dataset.id, inp.dataset.field, inp.value);
-      }
-    });
-
-    itemsList.addEventListener('focusout', (e) => {
-      const inp = e.target.closest('.inbox-title-input, .inbox-memo-input');
-      if (inp && inp.dataset.id && inp.dataset.field) {
-        handleInboxInlineFieldChange(inp);
       }
     });
 
     itemsList.addEventListener('click', (e) => {
+      const titleBtn = e.target.closest('.inbox-excel-title-btn');
+      if (titleBtn && titleBtn.dataset.id) {
+        openInboxExpenseEditModal(titleBtn.dataset.id);
+        return;
+      }
+
       const btn = e.target.closest('.inbox-action-btn');
       if (!btn) return;
       const id = btn.dataset.id;
@@ -1150,7 +1210,7 @@ function bindInboxEvents() {
       if (!id || !action) return;
 
       if (action === 'detail') {
-        openInboxDetailModal(id);
+        openInboxExpenseEditModal(id);
       } else if (action === 'exclude') {
         window.excludeInboxItem(id);
       } else if (action === 'confirm') {
@@ -1161,36 +1221,15 @@ function bindInboxEvents() {
         window.restoreInboxItem(id, false);
       }
     });
-  }
 
-  // Detail Modal Events (#inboxDetailModal)
-  const detailModal = document.getElementById('inboxDetailModal');
-  const detailAmount = document.getElementById('inboxDetailAmount');
-  if (detailAmount) {
-    bindCommaAmountInput(detailAmount);
+    itemsList.addEventListener('dblclick', (e) => {
+      if (e.target.closest('input, button, a, label, select')) return;
+      const row = e.target.closest('.inbox-excel-row[data-item-id]');
+      if (row && row.dataset.itemId) {
+        openInboxExpenseEditModal(row.dataset.itemId);
+      }
+    });
   }
-  document.getElementById('closeInboxDetailModalBtn')?.addEventListener('click', closeInboxDetailModal);
-  document.getElementById('cancelInboxDetailModalBtn')?.addEventListener('click', closeInboxDetailModal);
-  if (detailModal) {
-    bindModalBackdropClose(detailModal, closeInboxDetailModal);
-  }
-
-  document.getElementById('inboxDetailLedger')?.addEventListener('change', () => {
-    syncInboxDetailLinkedAssetOptions('');
-  });
-  document.getElementById('inboxDetailCategory1')?.addEventListener('change', () => {
-    syncInboxDetailCategory2Options('');
-    if (document.getElementById('inboxDetailCategory1')?.value === '저축') {
-      syncInboxDetailLinkedAssetOptions();
-    }
-  });
-  document.getElementById('inboxDetailSaveDraftBtn')?.addEventListener('click', () => {
-    saveInboxDetail(false);
-  });
-  document.getElementById('inboxDetailForm')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    saveInboxDetail(true);
-  });
 
   // Gmail Sync Modal Events (#gmailSyncModal)
   const gmailModal = document.getElementById('gmailSyncModal');
@@ -1313,13 +1352,6 @@ function bindGlobalModalEvents() {
     const gmailSyncModalEl = document.getElementById('gmailSyncModal');
     if (gmailSyncModalEl && !gmailSyncModalEl.classList.contains('hidden')) {
       closeGmailSyncModal();
-      return;
-    }
-
-    // 4-e. Inbox Detail modal (z-index: 1050)
-    const inboxDetailModalEl = document.getElementById('inboxDetailModal');
-    if (inboxDetailModalEl && !inboxDetailModalEl.classList.contains('hidden')) {
-      closeInboxDetailModal();
       return;
     }
 

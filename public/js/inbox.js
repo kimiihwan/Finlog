@@ -1,9 +1,7 @@
-// Banksalad Inbox (내역 수집함) Frontend Module
+// Banksalad Ledger (뱅크샐러드 가계부) Frontend Module
 
 const INBOX_LABEL_NAME = 'finlog-synced';
 const INBOX_PROD_WEBHOOK_URL = 'https://ourfinlog.web.app/api/inbox/webhook';
-const inboxPatchTimers = new Map();
-const inboxDirtyKeys = new Set();
 const inboxInFlightActionIds = new Set();
 
 function getAssetsForLedger(ledgerId) {
@@ -22,14 +20,14 @@ function getInboxItemById(id) {
   return (state.inboxData?.items || []).find((it) => it.id === id) || null;
 }
 
-function getInboxRecommendHint(source) {
+function getInboxRecommendLabel(source) {
   switch (source) {
     case 'history':
-      return '✨ 과거 내역 추천';
+      return '과거 내역 추천';
     case 'payment_method':
-      return '✨ 결제수단 추천';
+      return '결제수단 추천';
     case 'category_map':
-      return '✨ 분류 자동 매핑';
+      return '분류 자동 매핑';
     default:
       return '';
   }
@@ -51,6 +49,14 @@ function formatInboxTimestamp(isoStr) {
   const hh = String(d.getHours()).padStart(2, '0');
   const mm = String(d.getMinutes()).padStart(2, '0');
   return `${y}.${m}.${day} ${hh}:${mm}`;
+}
+
+function formatInboxExcelDatetime(dtStr) {
+  if (!dtStr) return '-';
+  const [datePart, timePart] = String(dtStr).split('T');
+  const cleanDate = (datePart || '').replace(/-/g, '.');
+  const cleanTime = timePart ? timePart.slice(0, 5) : '';
+  return cleanTime ? `${cleanDate} ${cleanTime}` : cleanDate || '-';
 }
 
 function maskInboxToken(token) {
@@ -82,7 +88,7 @@ function syncInboxBadges() {
   if (bannerEl) {
     if (pendingCount > 0) {
       if (bannerTextEl) {
-        bannerTextEl.innerHTML = `뱅크샐러드 내역 <strong>${pendingCount}건</strong>이 검수를 기다리고 있어요`;
+        bannerTextEl.innerHTML = `뱅크샐러드 가계부 내역 <strong>${pendingCount}건</strong>이 검수를 기다리고 있어요`;
       }
       bannerEl.classList.remove('hidden');
     } else {
@@ -112,6 +118,19 @@ function syncInboxBadges() {
       lastMetaEl.textContent = `최근 동기화: ${formatInboxTimestamp(lastLog.at)} · ${srcLabel} (${statusLabel})`;
     } else {
       lastMetaEl.textContent = '최근 동기화 기록 없음';
+    }
+  }
+
+  if (typeof renderUserSelectionCounts === 'function') {
+    const userStep = document.getElementById('userSelectStepView');
+    if (userStep && !userStep.classList.contains('hidden')) {
+      renderUserSelectionCounts();
+    }
+  }
+  if (typeof renderHeaderUserPopover === 'function') {
+    const pop = document.getElementById('headerUserPopover');
+    if (pop && !pop.classList.contains('hidden')) {
+      renderHeaderUserPopover();
     }
   }
 }
@@ -155,6 +174,13 @@ function openInboxView() {
 
   const openBtn = document.getElementById('openInboxBtn');
   if (openBtn) openBtn.classList.add('active');
+
+  if (typeof saveAuthSession === 'function') {
+    saveAuthSession('inbox', state.currentUser);
+  }
+  if (typeof syncHeaderUserBadge === 'function') {
+    syncHeaderUserBadge();
+  }
 
   renderInboxView();
   loadInboxState().catch((err) => showToast(err.message));
@@ -248,6 +274,12 @@ function syncInboxFilterOptions() {
       bulkLedgerSel.value = prevVal;
     }
   }
+
+  if (typeof renderCustomSelectVisual === 'function') {
+    ['inboxFilterMonth', 'inboxFilterType', 'inboxFilterLedger', 'inboxBulkLedgerSelect'].forEach((id) =>
+      renderCustomSelectVisual(id)
+    );
+  }
 }
 
 function syncInboxBulkBar(filteredItems) {
@@ -266,12 +298,21 @@ function syncInboxBulkBar(filteredItems) {
     .map((it) => it.id);
   const selectedSet = new Set(state.inboxSelectedIds || []);
   const activeSelectedCount = selectableIds.filter((id) => selectedSet.has(id)).length;
+  const isAllChecked = selectableIds.length > 0 && activeSelectedCount === selectableIds.length;
+  const isIndeterminate = activeSelectedCount > 0 && activeSelectedCount < selectableIds.length;
 
   const selectAllCheck = document.getElementById('inboxSelectAllCheck');
   if (selectAllCheck) {
     selectAllCheck.disabled = selectableIds.length === 0;
-    selectAllCheck.checked = selectableIds.length > 0 && activeSelectedCount === selectableIds.length;
-    selectAllCheck.indeterminate = activeSelectedCount > 0 && activeSelectedCount < selectableIds.length;
+    selectAllCheck.checked = isAllChecked;
+    selectAllCheck.indeterminate = isIndeterminate;
+  }
+
+  const tableSelectAllCheck = document.querySelector('#inboxItemsList .inbox-table-select-all');
+  if (tableSelectAllCheck) {
+    tableSelectAllCheck.disabled = selectableIds.length === 0;
+    tableSelectAllCheck.checked = isAllChecked;
+    tableSelectAllCheck.indeterminate = isIndeterminate;
   }
 
   const summaryEl = document.getElementById('inboxSelectedSummary');
@@ -283,6 +324,7 @@ function syncInboxBulkBar(filteredItems) {
 
   const isPendingTab = state.inboxStatusTab === 'pending';
   const bulkLedgerSel = document.getElementById('inboxBulkLedgerSelect');
+  const bulkLedgerWrap = document.querySelector('.finlog-select[data-select-id="inboxBulkLedgerSelect"]');
   const bulkExcludeBtn = document.getElementById('inboxBulkExcludeBtn');
   const bulkConfirmBtn = document.getElementById('inboxBulkConfirmBtn');
   const bulkRestoreBtn = document.getElementById('inboxBulkRestoreBtn');
@@ -290,6 +332,12 @@ function syncInboxBulkBar(filteredItems) {
   if (bulkLedgerSel) {
     bulkLedgerSel.classList.toggle('hidden', !isPendingTab);
     bulkLedgerSel.disabled = activeSelectedCount === 0;
+  }
+  if (bulkLedgerWrap) {
+    bulkLedgerWrap.classList.toggle('hidden', !isPendingTab);
+  }
+  if (typeof renderCustomSelectVisual === 'function') {
+    renderCustomSelectVisual('inboxBulkLedgerSelect');
   }
   if (bulkExcludeBtn) {
     bulkExcludeBtn.classList.toggle('hidden', !isPendingTab);
@@ -305,181 +353,163 @@ function syncInboxBulkBar(filteredItems) {
   }
 }
 
-function buildAssetSelectOptionsHtml(ledgerId, selectedAssetId) {
-  const assets = getAssetsForLedger(ledgerId);
-  if (assets.length === 0) {
-    return `<option value="">계좌 없음</option>`;
-  }
-  return (
-    `<option value="">계좌 미지정</option>` +
-    assets
-      .map((a) => {
-        const isSel = a.id === selectedAssetId ? 'selected' : '';
-        return `<option value="${escapeHtml(a.id)}" ${isSel}>${escapeHtml(a.name)}</option>`;
-      })
-      .join('')
-  );
-}
-
-function renderInboxItemCardHtml(item) {
+function renderInboxExcelRowHtml(item, rowNumber) {
   const status = item.status || 'pending';
   const isPending = status === 'pending';
   const isConfirmed = status === 'confirmed';
-  const isExcluded = status === 'excluded';
   const isSelected = (state.inboxSelectedIds || []).includes(item.id);
+  const isDupSuspect = Boolean(item.possibleDuplicateInDb || item.isDuplicateSuspect);
   const typeLabel = item.rawType || '지출';
   const typeSlug = getInboxTypeSlug(typeLabel);
   const dtStr = item.datetime || (item.rawDate ? `${item.rawDate}T${item.rawTime || '00:00'}` : '');
+  const dtFormatted = formatInboxExcelDatetime(dtStr);
+  const itemAmount = Number(item.amount || Math.abs(item.rawAmount || 0));
 
-  const ledgers = getLedgersList();
   const cat1Keys = Object.keys(state.categories || {});
-  const curCat1 = cat1Keys.includes(item.category1) ? item.category1 : cat1Keys[0] || '기타';
+  const curCat1 = cat1Keys.includes(item.category1) ? item.category1 : item.category1 || cat1Keys[0] || '기타';
   const cat2List =
     state.categories?.[curCat1] && state.categories[curCat1].length > 0
       ? state.categories[curCat1]
       : ['기타'];
-  const curCat2 = cat2List.includes(item.category2) ? item.category2 : cat2List[0];
+  const curCat2 = item.category2 || cat2List[0];
 
-  const warnBadges = [];
-  if (item.possibleDuplicateInDb && isPending) {
-    warnBadges.push(`<span class="inbox-warn-badge dup">⚠️ 중복 의심</span>`);
+  const targetLedgerId =
+    (isConfirmed ? item.confirmedLedgerId : item.targetLedgerId) || item.targetLedgerId || 'heehwan';
+  const ledger = getLedgerById(targetLedgerId);
+  const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
+  const pal = computeLedgerPalette(ledger?.color || '#4f46e5', isDark);
+
+  const ledgerAssets = getAssetsForLedger(targetLedgerId);
+  const linkedAssetName =
+    curCat1 === '저축' && item.linkedAssetId
+      ? ledgerAssets.find((a) => a.id === item.linkedAssetId)?.name || ''
+      : '';
+
+  const warnChips = [];
+  if (isDupSuspect && isPending) {
+    warnChips.push(`<span class="inbox-warn-badge dup">${ACTION_SVGS.warning}<span>중복 의심</span></span>`);
   }
   if (item.isRefund) {
-    warnBadges.push(`<span class="inbox-warn-badge refund">↩️ 환불·취소</span>`);
+    warnChips.push(`<span class="inbox-warn-badge refund">${ACTION_SVGS.refund}<span>환불·취소</span></span>`);
   }
   if (item.isForeignCurrency) {
     const curCode = item.currency && item.currency !== 'KRW' ? ` (${escapeHtml(item.currency)})` : '';
-    warnBadges.push(`<span class="inbox-warn-badge fx">💱 외화 확인${curCode}</span>`);
+    warnChips.push(`<span class="inbox-warn-badge fx">${ACTION_SVGS.currency}<span>외화${curCode}</span></span>`);
   }
-
   const instMonths = Number(item.installmentMonths || 1);
-  const originParts = [
-    escapeHtml(item.paymentMethod || '결제수단 미상'),
-    `원본: ${escapeHtml(item.rawCategory1 || '-')} &gt; ${escapeHtml(item.rawCategory2 || '-')}`
-  ];
-  if (item.place) {
-    originParts.push(`장소: ${escapeHtml(item.place)}`);
+  if (instMonths > 1) {
+    warnChips.push(`<span class="inbox-inst-pill">할부 ${instMonths}개월</span>`);
   }
 
-  const recommendHint = getInboxRecommendHint(item.recommendSource);
+  const recommendLabel = getInboxRecommendLabel(item.recommendSource);
+  const safeId = escapeHtml(item.id);
+  const displayTitle = item.title || item.rawTitle || '-';
+  const rawCatText = `${item.rawCategory1 || '-'} > ${item.rawCategory2 || '-'}`;
 
-  let tier2Html = '';
+  let statusPillHtml = `<span class="inbox-status-pill pending">검수 대기</span>`;
+  if (isConfirmed) {
+    statusPillHtml = `<span class="inbox-status-pill confirmed">확정됨</span>`;
+  } else if (status === 'excluded') {
+    statusPillHtml = `<span class="inbox-status-pill excluded">${escapeHtml(item.autoExcludeReason || '수동 제외')}</span>`;
+  }
+
+  let actionsHtml = '';
   if (isPending) {
-    const ledgerOptions = ledgers
-      .map((l) => `<option value="${escapeHtml(l.id)}" ${l.id === item.targetLedgerId ? 'selected' : ''}>${escapeHtml(l.name)}</option>`)
-      .join('');
-    const cat1Options = cat1Keys
-      .map((c1) => `<option value="${escapeHtml(c1)}" ${c1 === curCat1 ? 'selected' : ''}>${escapeHtml(c1)}</option>`)
-      .join('');
-    const cat2Options = cat2List
-      .map((c2) => `<option value="${escapeHtml(c2)}" ${c2 === curCat2 ? 'selected' : ''}>${escapeHtml(c2)}</option>`)
-      .join('');
-    const isSaving = curCat1 === '저축';
-    const assetOptions = buildAssetSelectOptionsHtml(item.targetLedgerId, item.linkedAssetId);
-
-    tier2Html = `
-      <div class="inbox-card-tier2">
-        <div class="inbox-inline-controls">
-          <select class="inbox-inline-select inbox-ledger-select" data-field="targetLedgerId" data-id="${escapeHtml(item.id)}" aria-label="대상 가계부">
-            ${ledgerOptions}
-          </select>
-          <select class="inbox-inline-select inbox-cat1-select" data-field="category1" data-id="${escapeHtml(item.id)}" aria-label="분류">
-            ${cat1Options}
-          </select>
-          <select class="inbox-inline-select inbox-cat2-select" data-field="category2" data-id="${escapeHtml(item.id)}" aria-label="상세분류">
-            ${cat2Options}
-          </select>
-          <select class="inbox-inline-select inbox-asset-select ${isSaving ? '' : 'hidden'}" data-field="linkedAssetId" data-id="${escapeHtml(item.id)}" aria-label="저축 계좌">
-            ${assetOptions}
-          </select>
-          <input
-            type="text"
-            class="inbox-memo-input"
-            data-field="memo"
-            data-id="${escapeHtml(item.id)}"
-            value="${escapeHtml(item.memo || '')}"
-            placeholder="메모 입력..."
-            aria-label="메모"
-          />
-          ${recommendHint ? `<span class="inbox-recommend-hint">${escapeHtml(recommendHint)}</span>` : ''}
-        </div>
-
-        <div class="inbox-card-actions">
-          <button type="button" class="action-icon-btn inbox-action-btn" data-action="detail" data-id="${escapeHtml(item.id)}" title="상세 수정" aria-label="상세 수정">
-            ${ACTION_SVGS.edit}
-          </button>
-          <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="exclude" data-id="${escapeHtml(item.id)}">제외</button>
-          <button type="button" class="btn btn-primary btn-xs inbox-action-btn inbox-confirm-btn" data-action="confirm" data-id="${escapeHtml(item.id)}">✓ 확정</button>
-        </div>
-      </div>
+    actionsHtml = `
+      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="detail" data-id="${safeId}" title="편집">
+        ${ACTION_SVGS.edit}<span>편집</span>
+      </button>
+      <button type="button" class="btn btn-primary btn-xs inbox-action-btn inbox-confirm-btn" data-action="confirm" data-id="${safeId}">
+        ${ACTION_SVGS.check}<span>확정</span>
+      </button>
+      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="exclude" data-id="${safeId}">제외</button>
     `;
   } else if (isConfirmed) {
-    const confirmedLedgerName = getLedgerLabel(item.confirmedLedgerId || item.targetLedgerId);
-    const confirmedAssets = getAssetsForLedger(item.confirmedLedgerId || item.targetLedgerId);
-    const linkedAssetName = item.linkedAssetId
-      ? confirmedAssets.find((a) => a.id === item.linkedAssetId)?.name || ''
-      : '';
-    tier2Html = `
-      <div class="inbox-card-status-footer confirmed">
-        <div class="inbox-status-footer-meta">
-          <span class="inbox-status-pill confirmed">확정 완료</span>
-          <span><strong>${escapeHtml(confirmedLedgerName)}</strong> · ${escapeHtml(item.category1 || '')} &gt; ${escapeHtml(item.category2 || '')}</span>
-          ${linkedAssetName ? `<span>· 계좌: ${escapeHtml(linkedAssetName)}</span>` : ''}
-          ${item.confirmedAt ? `<span class="inbox-status-time">(${escapeHtml(formatInboxTimestamp(item.confirmedAt))})</span>` : ''}
-        </div>
-        <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="unconfirm" data-id="${escapeHtml(item.id)}">확정 취소</button>
-      </div>
+    actionsHtml = `
+      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="detail" data-id="${safeId}" title="상세 보기">
+        ${ACTION_SVGS.edit}<span>편집</span>
+      </button>
+      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="unconfirm" data-id="${safeId}">확정 취소</button>
     `;
-  } else if (isExcluded) {
-    const reasonText = item.autoExcludeReason || '수동 제외';
-    tier2Html = `
-      <div class="inbox-card-status-footer excluded">
-        <div class="inbox-status-footer-meta">
-          <span class="inbox-status-pill excluded">${escapeHtml(reasonText)}</span>
-          <span>대상: ${escapeHtml(getLedgerLabel(item.targetLedgerId))} · ${escapeHtml(item.category1 || '-')} &gt; ${escapeHtml(item.category2 || '-')}</span>
-          ${item.memo ? `<span>· 메모: ${escapeHtml(item.memo)}</span>` : ''}
-        </div>
-        <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="restore" data-id="${escapeHtml(item.id)}">대기로 복구</button>
-      </div>
+  } else {
+    actionsHtml = `
+      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="detail" data-id="${safeId}" title="편집">
+        ${ACTION_SVGS.edit}<span>편집</span>
+      </button>
+      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="restore" data-id="${safeId}">복구</button>
     `;
   }
 
   return `
-    <article
-      class="inbox-item-card status-${escapeHtml(status)} ${isSelected ? 'is-selected' : ''} ${item.possibleDuplicateInDb && isPending ? 'has-warning' : ''}"
-      data-item-id="${escapeHtml(item.id)}"
+    <tr
+      class="inbox-excel-row status-${escapeHtml(status)} ${isSelected ? 'is-selected' : ''} ${isDupSuspect && isPending ? 'has-warning' : ''}"
+      data-item-id="${safeId}"
     >
-      <div class="inbox-card-tier1">
-        <div class="inbox-tier1-main">
+      <td class="col-check">
+        ${
+          !isConfirmed
+            ? `<input type="checkbox" class="inbox-item-check" data-id="${safeId}" ${isSelected ? 'checked' : ''} aria-label="항목 선택" />`
+            : `<span class="inbox-cell-muted">-</span>`
+        }
+      </td>
+      <td class="col-num">${rowNumber}</td>
+      <td class="col-dt" title="${escapeHtml(dtStr.replace('T', ' '))}">${escapeHtml(dtFormatted)}</td>
+      <td class="col-type"><span class="inbox-type-badge type-${typeSlug}">${escapeHtml(typeLabel)}</span></td>
+      <td class="col-title">
+        <div class="inbox-excel-title-cell">
+          <button type="button" class="inbox-excel-title-btn" data-action="detail" data-id="${safeId}" title="${escapeHtml(displayTitle)} · 클릭하여 편집">
+            ${escapeHtml(displayTitle)}
+          </button>
+          ${warnChips.length ? `<div class="inbox-excel-chips">${warnChips.join('')}</div>` : ''}
           ${
-            !isConfirmed
-              ? `<input type="checkbox" class="inbox-item-check" data-id="${escapeHtml(item.id)}" ${isSelected ? 'checked' : ''} aria-label="항목 선택" />`
+            item.place
+              ? `<div class="inbox-excel-place">${ACTION_SVGS.pin}<span>${escapeHtml(item.place)}</span></div>`
               : ''
           }
-          <span class="inbox-type-badge type-${typeSlug}">${escapeHtml(typeLabel)}</span>
-          <span class="inbox-item-dt">${escapeHtml(formatShortDatetime(dtStr))}</span>
-          <div class="inbox-title-wrap">
+        </div>
+      </td>
+      <td class="col-amount text-right">
+        <strong class="inbox-item-amount ${item.isRefund ? 'is-refund' : ''}">${formatKRW(itemAmount)}</strong>
+      </td>
+      <td class="col-raw-cat" title="${escapeHtml(rawCatText)}">${escapeHtml(rawCatText)}</td>
+      <td class="col-pay" title="${escapeHtml(item.paymentMethod || '')}">${escapeHtml(item.paymentMethod || '-')}</td>
+      <td class="col-ledger">
+        <span class="inbox-ledger-pill" style="background:${pal.soft}; color:${pal.text}; border-color:${pal.border};">
+          <span class="inbox-ledger-pill-icon">${getLedgerIconSvg(ledger?.iconKey)}</span>
+          <span>${escapeHtml(ledger?.name || getLedgerLabel(targetLedgerId))}</span>
+        </span>
+      </td>
+      <td class="col-rec">
+        <div class="inbox-excel-rec-cell">
+          <div class="inbox-excel-cat-line">
+            ${renderCatAvatarHtml(curCat1, 'xs')}
+            <span class="inbox-excel-cat-text">${escapeHtml(curCat1)} &gt; ${escapeHtml(curCat2)}</span>
             ${
-              isPending
-                ? `<input type="text" class="inbox-title-input" data-field="title" data-id="${escapeHtml(item.id)}" value="${escapeHtml(item.title || '')}" placeholder="지출명 입력" aria-label="지출명" />`
-                : `<span class="inbox-title-readonly">${escapeHtml(item.title || item.rawTitle || '')}</span>`
+              recommendLabel
+                ? `<span class="inbox-rec-sparkle" title="${escapeHtml(recommendLabel)}">${ACTION_SVGS.sparkle}</span>`
+                : ''
             }
           </div>
+          ${
+            curCat1 === '저축'
+              ? `<div class="inbox-excel-asset">${ACTION_SVGS.bank}<span>${escapeHtml(linkedAssetName || '계좌 미지정')}</span></div>`
+              : ''
+          }
         </div>
-
-        <div class="inbox-tier1-right">
-          ${warnBadges.length ? `<div class="inbox-warn-badges">${warnBadges.join('')}</div>` : ''}
-          ${instMonths > 1 ? `<span class="inbox-inst-pill">할부 ${instMonths}개월</span>` : ''}
-          <strong class="inbox-item-amount ${item.isRefund ? 'is-refund' : ''}">${formatKRW(item.amount || Math.abs(item.rawAmount || 0))}</strong>
+      </td>
+      <td class="col-memo">
+        <div class="inbox-excel-memo-cell">
+          ${statusPillHtml}
+          ${item.memo ? `<span class="inbox-excel-memo-text" title="${escapeHtml(item.memo)}">${escapeHtml(item.memo)}</span>` : ''}
+          ${isConfirmed && item.confirmedAt ? `<span class="inbox-status-time">${escapeHtml(formatInboxTimestamp(item.confirmedAt))}</span>` : ''}
         </div>
-      </div>
-
-      <div class="inbox-card-origin-row">
-        <span>${originParts.join(' · ')}</span>
-      </div>
-
-      ${tier2Html}
-    </article>
+      </td>
+      <td class="col-actions sticky-right">
+        <div class="inbox-excel-actions">
+          ${actionsHtml}
+        </div>
+      </td>
+    </tr>
   `;
 }
 
@@ -505,16 +535,16 @@ function renderInboxView() {
 
   syncInboxFilterOptions();
   const filtered = getFilteredInboxItems();
-  syncInboxBulkBar(filtered);
 
   const listEl = document.getElementById('inboxItemsList');
   if (!listEl) return;
 
   if (!state.inboxData) {
+    syncInboxBulkBar(filtered);
     listEl.innerHTML = `
       <div class="inbox-empty-state">
-        <div class="inbox-empty-icon">📥</div>
-        <strong>수집함 데이터를 불러오는 중입니다...</strong>
+        <div class="inbox-empty-icon">${ACTION_SVGS.banksalad}</div>
+        <strong>뱅크샐러드 가계부 데이터를 불러오는 중입니다...</strong>
         <span>잠시만 기다려주세요.</span>
       </div>
     `;
@@ -522,10 +552,11 @@ function renderInboxView() {
   }
 
   if (filtered.length === 0) {
+    syncInboxBulkBar(filtered);
     const emptyMsgMap = {
       pending: '검수 대기 중인 내역이 없습니다',
-      confirmed: '확정된 수집 내역이 없습니다',
-      excluded: '제외된 수집 내역이 없습니다'
+      confirmed: '확정된 뱅크샐러드 내역이 없습니다',
+      excluded: '제외된 뱅크샐러드 내역이 없습니다'
     };
     const emptySubMap = {
       pending: '상단의 [엑셀 올리기] 또는 [Gmail 자동 연동]으로 뱅크샐러드 내역을 불러오세요.',
@@ -534,7 +565,7 @@ function renderInboxView() {
     };
     listEl.innerHTML = `
       <div class="inbox-empty-state">
-        <div class="inbox-empty-icon">${state.inboxStatusTab === 'pending' ? '✨' : '🗂️'}</div>
+        <div class="inbox-empty-icon">${state.inboxStatusTab === 'pending' ? ACTION_SVGS.sparkle : ACTION_SVGS.folderEmpty}</div>
         <strong>${escapeHtml(emptyMsgMap[state.inboxStatusTab] || '내역이 없습니다')}</strong>
         <span>${escapeHtml(emptySubMap[state.inboxStatusTab] || '')}</span>
       </div>
@@ -542,186 +573,50 @@ function renderInboxView() {
     return;
   }
 
-  listEl.innerHTML = filtered.map(renderInboxItemCardHtml).join('');
-}
+  const isConfirmedTab = state.inboxStatusTab === 'confirmed';
+  const totalSum = filtered.reduce(
+    (acc, it) => acc + Number(it.amount || Math.abs(it.rawAmount || 0)),
+    0
+  );
 
-async function patchInboxItem(id, updates, { silent = true } = {}) {
-  try {
-    const res = await apiCall(`/api/inbox/items/${encodeURIComponent(id)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(updates)
-    });
-    if (res.inbox) {
-      if (silent) {
-        state.inboxData = res.inbox;
-        if (res.inbox.counts && typeof res.inbox.counts.pending === 'number') {
-          state.inboxPendingCount = res.inbox.counts.pending;
-        }
-        syncInboxBadges();
-      } else {
-        applyInboxState(res.inbox);
-      }
-    }
-    return res;
-  } catch (err) {
-    showToast(err.message);
-    if (!silent) {
-      loadInboxState().catch(() => {});
-    }
-    return null;
-  }
-}
+  listEl.innerHTML = `
+    <div class="inbox-excel-wrap">
+      <table class="inbox-excel-table">
+        <thead>
+          <tr>
+            <th class="col-check">
+              ${!isConfirmedTab ? `<input type="checkbox" class="inbox-table-select-all" aria-label="전체 선택" />` : ''}
+            </th>
+            <th class="col-num">#</th>
+            <th class="col-dt">일시</th>
+            <th class="col-type">구분</th>
+            <th class="col-title">내역</th>
+            <th class="col-amount text-right">금액</th>
+            <th class="col-raw-cat">원본 분류</th>
+            <th class="col-pay">결제수단</th>
+            <th class="col-ledger">반영 가계부</th>
+            <th class="col-rec">추천 카테고리 / 연결자산</th>
+            <th class="col-memo">메모 / 상태</th>
+            <th class="col-actions sticky-right">작업</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${filtered.map((item, idx) => renderInboxExcelRowHtml(item, idx + 1)).join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="inbox-excel-footer">
+      <span class="inbox-excel-footer-count">총 <strong>${filtered.length}</strong>건</span>
+      <span class="inbox-excel-footer-sum">합계 <strong>${formatKRW(totalSum)}</strong></span>
+    </div>
+  `;
 
-function flushInboxPendingPatch(id) {
-  const timer = inboxPatchTimers.get(id);
-  if (timer) {
-    clearTimeout(timer);
-    inboxPatchTimers.delete(id);
-  }
-}
-
-function scheduleInboxTextPatch(id, field, value) {
-  const item = getInboxItemById(id);
-  if (item) {
-    item[field] = value;
-  }
-  inboxDirtyKeys.add(`${id}:${field}`);
-  flushInboxPendingPatch(id);
-  const timer = setTimeout(() => {
-    inboxPatchTimers.delete(id);
-    const cur = getInboxItemById(id);
-    if (!cur || cur.status !== 'pending' || inboxInFlightActionIds.has(id)) return;
-    inboxDirtyKeys.delete(`${id}:title`);
-    inboxDirtyKeys.delete(`${id}:memo`);
-    patchInboxItem(id, { title: cur.title, memo: cur.memo }, { silent: true });
-  }, 550);
-  inboxPatchTimers.set(id, timer);
-}
-
-function handleInboxInlineFieldChange(target) {
-  const id = target.dataset.id;
-  const field = target.dataset.field;
-  const item = getInboxItemById(id);
-  if (!id || !field || !item || item.status !== 'pending') return;
-
-  const card = target.closest('.inbox-item-card');
-
-  if (field === 'targetLedgerId') {
-    const nextLedgerId = target.value;
-    item.targetLedgerId = nextLedgerId;
-    const assets = getAssetsForLedger(nextLedgerId);
-    if (item.linkedAssetId && !assets.some((a) => a.id === item.linkedAssetId)) {
-      item.linkedAssetId = '';
-    }
-    if (card) {
-      const assetSel = card.querySelector('.inbox-asset-select');
-      if (assetSel) {
-        assetSel.innerHTML = buildAssetSelectOptionsHtml(nextLedgerId, item.linkedAssetId);
-        assetSel.value = item.linkedAssetId || '';
-      }
-    }
-    patchInboxItem(id, { targetLedgerId: nextLedgerId, linkedAssetId: item.linkedAssetId || '' }, { silent: true });
-    return;
-  }
-
-  if (field === 'category1') {
-    const nextCat1 = target.value;
-    item.category1 = nextCat1;
-    const subList =
-      state.categories?.[nextCat1] && state.categories[nextCat1].length > 0
-        ? state.categories[nextCat1]
-        : ['기타'];
-    item.category2 = subList[0];
-
-    if (nextCat1 === '저축') {
-      const assets = getAssetsForLedger(item.targetLedgerId);
-      const matched = assets.find((a) => a.type === item.category2 || a.name.includes(item.category2));
-      if (!item.linkedAssetId && matched) {
-        item.linkedAssetId = matched.id;
-      }
-    } else {
-      item.linkedAssetId = '';
-    }
-
-    if (card) {
-      const cat2Sel = card.querySelector('.inbox-cat2-select');
-      if (cat2Sel) {
-        cat2Sel.innerHTML = subList
-          .map((c2) => `<option value="${escapeHtml(c2)}" ${c2 === item.category2 ? 'selected' : ''}>${escapeHtml(c2)}</option>`)
-          .join('');
-        cat2Sel.value = item.category2;
-      }
-      const assetSel = card.querySelector('.inbox-asset-select');
-      if (assetSel) {
-        assetSel.classList.toggle('hidden', nextCat1 !== '저축');
-        if (nextCat1 === '저축') {
-          assetSel.innerHTML = buildAssetSelectOptionsHtml(item.targetLedgerId, item.linkedAssetId);
-          assetSel.value = item.linkedAssetId || '';
-        }
-      }
-    }
-    patchInboxItem(
-      id,
-      {
-        category1: item.category1,
-        category2: item.category2,
-        linkedAssetId: item.linkedAssetId || ''
-      },
-      { silent: true }
-    );
-    return;
-  }
-
-  if (field === 'category2') {
-    const nextCat2 = target.value;
-    item.category2 = nextCat2;
-    if (item.category1 === '저축') {
-      const assets = getAssetsForLedger(item.targetLedgerId);
-      const matched = assets.find((a) => a.type === nextCat2 || a.name.includes(nextCat2));
-      if (matched) {
-        item.linkedAssetId = matched.id;
-        if (card) {
-          const assetSel = card.querySelector('.inbox-asset-select');
-          if (assetSel) assetSel.value = matched.id;
-        }
-      }
-    }
-    patchInboxItem(
-      id,
-      { category2: nextCat2, linkedAssetId: item.linkedAssetId || '' },
-      { silent: true }
-    );
-    return;
-  }
-
-  if (field === 'linkedAssetId') {
-    item.linkedAssetId = target.value;
-    patchInboxItem(id, { linkedAssetId: target.value }, { silent: true });
-    return;
-  }
-
-  if (field === 'title' || field === 'memo') {
-    const key = `${id}:${field}`;
-    item[field] = target.value;
-    if (!inboxDirtyKeys.has(key)) return;
-    flushInboxPendingPatch(id);
-    const nextValue = target.value;
-    setTimeout(() => {
-      if (inboxInFlightActionIds.has(id)) return;
-      const cur = getInboxItemById(id);
-      if (!cur || cur.status !== 'pending') return;
-      inboxDirtyKeys.delete(key);
-      patchInboxItem(id, { [field]: nextValue }, { silent: true });
-    }, 90);
-  }
+  syncInboxBulkBar(filtered);
 }
 
 window.confirmInboxItem = async function (id, triggerBtn = null) {
   const item = getInboxItemById(id);
   if (!item) return;
-  flushInboxPendingPatch(id);
-  inboxDirtyKeys.delete(`${id}:title`);
-  inboxDirtyKeys.delete(`${id}:memo`);
   inboxInFlightActionIds.add(id);
 
   const payload = {
@@ -790,9 +685,6 @@ window.unconfirmInboxItem = async function (id, skipConfirm = false) {
 };
 
 window.excludeInboxItem = async function (id) {
-  flushInboxPendingPatch(id);
-  inboxDirtyKeys.delete(`${id}:title`);
-  inboxDirtyKeys.delete(`${id}:memo`);
   inboxInFlightActionIds.add(id);
   try {
     const res = await apiCall(`/api/inbox/items/${encodeURIComponent(id)}`, {
@@ -843,6 +735,9 @@ async function handleInboxBulkAssignLedger(targetLedgerId) {
     if (res.inbox) applyInboxState(res.inbox);
     const sel = document.getElementById('inboxBulkLedgerSelect');
     if (sel) sel.value = '';
+    if (typeof renderCustomSelectVisual === 'function') {
+      renderCustomSelectVisual('inboxBulkLedgerSelect');
+    }
     showToast(`${res.processedCount}건의 대상 가계부를 '${getLedgerLabel(targetLedgerId)}'(으)로 지정했습니다.`);
   } catch (err) {
     showToast(err.message);
@@ -883,7 +778,7 @@ async function handleInboxBulkConfirm() {
   selectedItems.forEach((it) => {
     const label = getLedgerLabel(it.targetLedgerId);
     byLedger.set(label, (byLedger.get(label) || 0) + 1);
-    if (it.possibleDuplicateInDb) dupCount += 1;
+    if (it.possibleDuplicateInDb || it.isDuplicateSuspect) dupCount += 1;
   });
 
   const breakdownText = Array.from(byLedger.entries())
@@ -892,7 +787,7 @@ async function handleInboxBulkConfirm() {
 
   let message = `${breakdownText} 등 총 ${selectedItems.length}건을 각 가계부에 반영합니다.`;
   if (dupCount > 0) {
-    message += `\n\n⚠️ 이 중 ${dupCount}건은 기존 가계부 내역과 중복 의심 항목입니다. 그대로 확정하시겠습니까?`;
+    message += `\n\n이 중 ${dupCount}건은 기존 가계부 내역과 중복 의심 항목입니다. 그대로 확정하시겠습니까?`;
   }
 
   const ok = await showConfirmModal({
@@ -954,7 +849,7 @@ async function handleInboxPurge() {
 
   const ok = await showConfirmModal({
     title: '완료·제외 항목 정리',
-    message: `확정됨(${counts.confirmed || 0}건) 및 제외됨(${counts.excluded || 0}건) 항목 총 ${targetCount}건을 수집함 목록에서 비우시겠습니까?\n(이미 가계부에 반영된 지출 내역은 그대로 유지됩니다.)`,
+    message: `확정됨(${counts.confirmed || 0}건) 및 제외됨(${counts.excluded || 0}건) 항목 총 ${targetCount}건을 뱅크샐러드 가계부 목록에서 비우시겠습니까?\n(이미 가계부에 반영된 지출 내역은 그대로 유지됩니다.)`,
     confirmText: '정리하기',
     danger: true
   });
@@ -978,130 +873,176 @@ async function handleInboxPurge() {
   );
 }
 
-// === Detail Modal (#inboxDetailModal) ===
-function syncInboxDetailCategory2Options(selectedCat2 = '') {
-  const c1 = document.getElementById('inboxDetailCategory1')?.value || '';
-  const c2Sel = document.getElementById('inboxDetailCategory2');
-  const savingBox = document.getElementById('inboxDetailSavingBox');
-  const subList =
-    state.categories?.[c1] && state.categories[c1].length > 0 ? state.categories[c1] : ['기타'];
+// === Integrated Expense Modal (#expenseModal) for Banksalad Edit & Confirm ===
+function renderExpBanksaladOriginBanner(item) {
+  const banner = document.getElementById('expBanksaladOriginBanner');
+  if (!banner || !item) return;
 
-  if (c2Sel) {
-    c2Sel.innerHTML = subList
-      .map((c2) => `<option value="${escapeHtml(c2)}">${escapeHtml(c2)}</option>`)
-      .join('');
-    if (selectedCat2 && subList.includes(selectedCat2)) {
-      c2Sel.value = selectedCat2;
-    }
+  const badges = [];
+  if ((item.possibleDuplicateInDb || item.isDuplicateSuspect) && item.status === 'pending') {
+    badges.push(`<span class="inbox-warn-badge dup">${ACTION_SVGS.warning}<span>중복 의심</span></span>`);
+  }
+  if (item.isRefund) {
+    badges.push(`<span class="inbox-warn-badge refund">${ACTION_SVGS.refund}<span>환불·취소</span></span>`);
+  }
+  if (item.isForeignCurrency) {
+    badges.push(`<span class="inbox-warn-badge fx">${ACTION_SVGS.currency}<span>외화 (${escapeHtml(item.currency || '')})</span></span>`);
+  }
+  if (Number(item.installmentMonths || 1) > 1) {
+    badges.push(`<span class="inbox-inst-pill">할부 ${Number(item.installmentMonths)}개월</span>`);
+  }
+  const recLabel = getInboxRecommendLabel(item.recommendSource);
+  if (recLabel) {
+    badges.push(`<span class="inbox-recommend-pill">${ACTION_SVGS.sparkle}<span>${escapeHtml(recLabel)}</span></span>`);
   }
 
-  if (savingBox) {
-    savingBox.classList.toggle('hidden', c1 !== '저축');
-  }
+  const rawDt = item.rawDate ? `${item.rawDate} ${item.rawTime || ''}`.trim() : formatInboxExcelDatetime(item.datetime);
+  const rawCat = `${item.rawCategory1 || '-'} > ${item.rawCategory2 || '-'}`;
+  const payMethod = item.paymentMethod || '결제수단 미상';
+  const rawTitle = item.rawTitle || item.title || '-';
+
+  banner.innerHTML = `
+    <div class="inbox-origin-line">
+      <div class="inbox-origin-meta">
+        <span class="inbox-origin-tag">${ACTION_SVGS.banksalad}<span>원본 내역</span></span>
+        <span>${escapeHtml(rawDt)} · ${escapeHtml(item.rawType || '지출')} · ${escapeHtml(rawCat)} · ${escapeHtml(payMethod)}</span>
+      </div>
+      ${badges.length ? `<div class="inbox-origin-badges">${badges.join('')}</div>` : ''}
+    </div>
+    <div class="inbox-origin-sub">
+      <span>원본 적요: <strong>${escapeHtml(rawTitle)}</strong> (${formatKRW(Math.abs(Number(item.rawAmount ?? item.amount ?? 0)))})</span>
+      ${
+        item.status === 'confirmed'
+          ? `<span class="inbox-origin-confirmed-note">이미 확정 완료된 내역입니다. 수정하려면 먼저 '확정 취소' 후 편집하세요.</span>`
+          : ''
+      }
+    </div>
+  `;
+  banner.classList.remove('hidden');
 }
 
-function syncInboxDetailLinkedAssetOptions(selectedAssetId = '') {
-  const ledgerId = document.getElementById('inboxDetailLedger')?.value || '';
-  const assetSel = document.getElementById('inboxDetailLinkedAsset');
-  if (!assetSel) return;
-
-  const prev = selectedAssetId !== undefined ? selectedAssetId : assetSel.value;
-  const assets = getAssetsForLedger(ledgerId);
-  assetSel.innerHTML = buildAssetSelectOptionsHtml(ledgerId, prev);
-  if (prev && assets.some((a) => a.id === prev)) {
-    assetSel.value = prev;
-  } else {
-    assetSel.value = '';
-  }
-}
-
-function openInboxDetailModal(id) {
+window.openInboxExpenseEditModal = function (id) {
   const item = getInboxItemById(id);
   if (!item) return;
+  if (typeof clearPassiveToasts === 'function') clearPassiveToasts();
 
-  state.editingInboxItemId = id;
-  document.getElementById('inboxDetailId').value = id;
+  resetExpenseForm();
 
-  const ledgerSel = document.getElementById('inboxDetailLedger');
+  const formEl = document.getElementById('expenseForm');
   const ledgers = getLedgersList();
-  ledgerSel.innerHTML = ledgers
-    .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
-    .join('');
-  ledgerSel.value = ledgers.some((l) => l.id === item.targetLedgerId)
-    ? item.targetLedgerId
+  const baseLedgerId =
+    item.status === 'confirmed' ? item.confirmedLedgerId || item.targetLedgerId : item.targetLedgerId;
+  const targetLedgerId = ledgers.some((l) => l.id === baseLedgerId)
+    ? baseLedgerId
     : ledgers[0]?.id || 'heehwan';
 
-  document.getElementById('inboxDetailTitle').value = item.title || item.rawTitle || '';
+  if (formEl) {
+    formEl.dataset.inboxItemId = id;
+    formEl.dataset.ownerKey = targetLedgerId;
+  }
+  state.editingInboxItemId = id;
 
-  const cat1Sel = document.getElementById('inboxDetailCategory1');
-  const cat1Keys = Object.keys(state.categories || {});
-  cat1Sel.innerHTML = cat1Keys
-    .map((c1) => `<option value="${escapeHtml(c1)}">${escapeHtml(c1)}</option>`)
-    .join('');
-  cat1Sel.value = cat1Keys.includes(item.category1) ? item.category1 : cat1Keys[0] || '';
-
-  syncInboxDetailCategory2Options(item.category2 || '');
-  syncInboxDetailLinkedAssetOptions(item.linkedAssetId || '');
-
-  document.getElementById('inboxDetailAmount').value = formatCommaNumber(item.amount || Math.abs(item.rawAmount || 0));
-  const dtStr = item.datetime || (item.rawDate ? `${item.rawDate}T${item.rawTime || '00:00'}` : getCurrentLocalDatetime());
-  document.getElementById('inboxDetailDatetime').value = dtStr.slice(0, 16);
-  document.getElementById('inboxDetailPlace').value = item.place || '';
-  document.getElementById('inboxDetailInstallmentMonths').value = String(item.installmentMonths || 1);
-  document.getElementById('inboxDetailMemo').value = item.memo || '';
-
-  const originBanner = document.getElementById('inboxDetailOriginBanner');
-  if (originBanner) {
-    const badges = [];
-    if (item.possibleDuplicateInDb) badges.push(`<span class="inbox-warn-badge dup">⚠️ 중복 의심</span>`);
-    if (item.isRefund) badges.push(`<span class="inbox-warn-badge refund">↩️ 환불·취소</span>`);
-    if (item.isForeignCurrency) badges.push(`<span class="inbox-warn-badge fx">💱 외화 (${escapeHtml(item.currency || '')})</span>`);
-
-    originBanner.innerHTML = `
-      <div class="inbox-origin-line">
-        <span><strong>원본</strong> · ${escapeHtml(item.rawType || '지출')} · ${escapeHtml(item.paymentMethod || '결제수단 미상')} · ${escapeHtml(item.rawCategory1 || '-')} &gt; ${escapeHtml(item.rawCategory2 || '-')}</span>
-        ${badges.length ? `<span class="inbox-origin-badges">${badges.join('')}</span>` : ''}
-      </div>
-    `;
-    originBanner.classList.remove('hidden');
+  const targetLedgerSel = document.getElementById('expTargetLedger');
+  const targetLedgerGroup = document.getElementById('expTargetLedgerGroup');
+  if (targetLedgerSel) {
+    targetLedgerSel.innerHTML = ledgers
+      .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
+      .join('');
+    targetLedgerSel.value = targetLedgerId;
+    targetLedgerSel.disabled = item.status === 'confirmed';
+  }
+  if (targetLedgerGroup) {
+    targetLedgerGroup.classList.remove('hidden');
   }
 
-  document.getElementById('inboxDetailModal').classList.remove('hidden');
+  renderExpBanksaladOriginBanner(item);
+
+  document.getElementById('expTitle').value = item.title || item.rawTitle || '';
+
+  const cat1Sel = document.getElementById('expCategory1');
+  const cat1Keys = Object.keys(state.categories || {});
+  const resolvedCat1 = cat1Keys.includes(item.category1) ? item.category1 : cat1Keys[0] || '';
+  if (cat1Sel && resolvedCat1) {
+    cat1Sel.value = resolvedCat1;
+  }
+  updateExpCategory2Options(item.category2 || '');
+
+  const instMonths = Number(item.installmentMonths || 1);
+  const instCheck = document.getElementById('expInstallmentCheck');
+  const instSel = document.getElementById('expInstallmentMonths');
+  const isInst = instMonths > 1 && resolvedCat1 !== '저축';
+  if (instCheck) instCheck.checked = isInst;
+  if (instSel) instSel.value = String(isInst ? instMonths : 2);
+
+  toggleSavingLinkBanner();
+  if (resolvedCat1 !== '저축') {
+    if (instCheck) instCheck.checked = isInst;
+    if (instSel) instSel.value = String(isInst ? instMonths : 2);
+  }
+
+  populateLinkedAssetSelect(item.linkedAssetId || '', targetLedgerId);
+  if (resolvedCat1 === '저축' && item.linkedAssetId) {
+    const linkedSel = document.getElementById('expLinkedAsset');
+    if (linkedSel) linkedSel.value = item.linkedAssetId;
+  }
+
+  document.getElementById('expAmount').value = formatCommaNumber(item.amount || Math.abs(item.rawAmount || 0));
+  const dtStr =
+    item.datetime ||
+    (item.rawDate ? `${item.rawDate}T${item.rawTime || '00:00'}` : getCurrentLocalDatetime());
+  setCustomDatetimeValue(dtStr.slice(0, 16));
+  document.getElementById('expPlace').value = item.place || '';
+  document.getElementById('expMemo').value = item.memo || '';
+
+  const isConfirmed = item.status === 'confirmed';
+  document.getElementById('expenseFormTitle').textContent = isConfirmed
+    ? '뱅크샐러드 내역 확인'
+    : '뱅크샐러드 내역 편집';
+
+  const draftBtn = document.getElementById('expenseInboxDraftBtn');
+  if (draftBtn) {
+    draftBtn.classList.toggle('hidden', isConfirmed);
+  }
+  const submitBtn = document.getElementById('expenseSubmitBtn');
+  if (submitBtn) {
+    submitBtn.textContent = isConfirmed ? '확정 완료됨' : '저장 후 확정';
+    submitBtn.disabled = isConfirmed;
+  }
+
+  updateInstallmentPreview();
+  if (typeof syncExpenseModalLedgerBadge === 'function') syncExpenseModalLedgerBadge();
+  syncAllCustomSelects();
+
+  document.getElementById('expenseModal').classList.remove('hidden');
   setTimeout(() => {
-    document.getElementById('inboxDetailTitle')?.focus();
-  }, 40);
-}
+    document.getElementById('expTitle')?.focus();
+  }, 50);
+};
 
-function closeInboxDetailModal() {
-  state.editingInboxItemId = '';
-  const modal = document.getElementById('inboxDetailModal');
-  if (modal) modal.classList.add('hidden');
-}
-
-async function saveInboxDetail(confirmAfter = false) {
-  const id = document.getElementById('inboxDetailId')?.value;
+window.submitInboxExpenseModal = async function (confirmAfter = false) {
+  const formEl = document.getElementById('expenseForm');
+  const id = formEl?.dataset?.inboxItemId || state.editingInboxItemId;
   if (!id) return;
 
-  const targetLedgerId = document.getElementById('inboxDetailLedger')?.value;
-  const title = (document.getElementById('inboxDetailTitle')?.value || '').trim();
-  const category1 = document.getElementById('inboxDetailCategory1')?.value;
-  const category2 = document.getElementById('inboxDetailCategory2')?.value;
-  const linkedAssetId =
-    category1 === '저축' ? document.getElementById('inboxDetailLinkedAsset')?.value || '' : '';
-  const amount = parseCommaNumber(document.getElementById('inboxDetailAmount')?.value || '');
-  const datetime = document.getElementById('inboxDetailDatetime')?.value || '';
-  const place = (document.getElementById('inboxDetailPlace')?.value || '').trim();
-  const installmentMonths = Number(document.getElementById('inboxDetailInstallmentMonths')?.value || 1);
-  const memo = (document.getElementById('inboxDetailMemo')?.value || '').trim();
+  const targetLedgerId = document.getElementById('expTargetLedger')?.value || formEl?.dataset?.ownerKey || state.currentUser;
+  const title = (document.getElementById('expTitle')?.value || '').trim();
+  const category1 = document.getElementById('expCategory1')?.value || '';
+  const category2 = document.getElementById('expCategory2')?.value || '';
+  const linkedAssetId = category1 === '저축' ? document.getElementById('expLinkedAsset')?.value || '' : '';
+  const amount = parseCommaNumber(document.getElementById('expAmount')?.value || '');
+  const datetime = document.getElementById('expDatetime')?.value || '';
+  const place = (document.getElementById('expPlace')?.value || '').trim();
+  const installmentMonths = getSelectedInstallmentMonths();
+  const memo = (document.getElementById('expMemo')?.value || '').trim();
 
   if (!title) {
     showToast('지출 명을 입력해주세요.');
-    document.getElementById('inboxDetailTitle')?.focus();
+    document.getElementById('expTitle')?.focus();
     return;
   }
   if (!amount || amount <= 0) {
     showToast('금액을 1원 이상 입력해주세요.');
-    document.getElementById('inboxDetailAmount')?.focus();
+    document.getElementById('expAmount')?.focus();
     return;
   }
   if (!datetime) {
@@ -1123,39 +1064,51 @@ async function saveInboxDetail(confirmAfter = false) {
   };
 
   const triggerBtn = confirmAfter
-    ? document.getElementById('inboxDetailConfirmSubmitBtn')
-    : document.getElementById('inboxDetailSaveDraftBtn');
+    ? document.getElementById('expenseSubmitBtn')
+    : document.getElementById('expenseInboxDraftBtn');
 
-  await withButtonLoading(triggerBtn, async () => {
-    try {
-      if (confirmAfter) {
-        const res = await apiCall(`/api/inbox/items/${encodeURIComponent(id)}/confirm`, {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-        closeInboxDetailModal();
-        if (res.state) applyServerState(res.state);
-        if (res.inbox) applyInboxState(res.inbox);
-        const ledgerLabel = getLedgerLabel(res.item?.confirmedLedgerId || targetLedgerId);
-        showToast(`'${ledgerLabel}' 가계부에 반영되었습니다.`, {
-          actionText: '실행 취소',
-          duration: 4800,
-          onAction: () => window.unconfirmInboxItem(id, true)
-        });
-      } else {
-        const res = await apiCall(`/api/inbox/items/${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          body: JSON.stringify(payload)
-        });
-        closeInboxDetailModal();
-        if (res.inbox) applyInboxState(res.inbox);
-        showToast('임시 저장되었습니다.');
+  await withButtonLoading(
+    triggerBtn,
+    async () => {
+      try {
+        if (confirmAfter) {
+          const res = await apiCall(`/api/inbox/items/${encodeURIComponent(id)}/confirm`, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          resetExpenseForm();
+          closeExpenseModal();
+          if (res.state) applyServerState(res.state);
+          if (res.inbox) applyInboxState(res.inbox);
+          if (document.body.classList.contains('is-inbox-view')) {
+            renderInboxView();
+          }
+          const ledgerLabel = getLedgerLabel(res.item?.confirmedLedgerId || targetLedgerId);
+          showToast(`'${ledgerLabel}' 가계부에 반영되었습니다.`, {
+            actionText: '실행 취소',
+            duration: 4800,
+            onAction: () => window.unconfirmInboxItem(id, true)
+          });
+        } else {
+          const res = await apiCall(`/api/inbox/items/${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+          });
+          resetExpenseForm();
+          closeExpenseModal();
+          if (res.inbox) applyInboxState(res.inbox);
+          if (document.body.classList.contains('is-inbox-view')) {
+            renderInboxView();
+          }
+          showToast('임시 저장되었습니다.');
+        }
+      } catch (err) {
+        showToast(err.message);
       }
-    } catch (err) {
-      showToast(err.message);
-    }
-  });
-}
+    },
+    confirmAfter ? '확정 중...' : '저장 중...'
+  );
+};
 
 // === File Upload (.xlsx / .xls / .zip) ===
 function readFileAsBase64(file) {

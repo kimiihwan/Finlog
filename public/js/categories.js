@@ -56,19 +56,32 @@ function updateExpCategory2Options(selectedCat2 = '') {
   }
 
   if (c1 === '저축') {
-    autoMatchAccountBySubcategory(expCat2.value);
+    const formEl = document.getElementById('expenseForm');
+    const activeLedgerId = formEl?.dataset?.inboxItemId
+      ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
+      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser;
+    autoMatchAccountBySubcategory(expCat2.value, activeLedgerId);
   }
   syncAllCustomSelects();
 }
 
-function autoMatchAccountBySubcategory(subcat) {
+function autoMatchAccountBySubcategory(subcat, ledgerId = '') {
   const sel = document.getElementById('expLinkedAsset');
-  if (!sel || state.assets.length === 0) return;
-  const matching = state.assets.find((a) => a.type === subcat || a.name.includes(subcat));
+  if (!sel) return;
+  const formEl = document.getElementById('expenseForm');
+  const resolvedLedgerId =
+    ledgerId ||
+    (formEl?.dataset?.inboxItemId
+      ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
+      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser);
+  const ledgerAssets =
+    typeof getAssetsForLedger === 'function' ? getAssetsForLedger(resolvedLedgerId) : state.assets || [];
+  if (ledgerAssets.length === 0) return;
+  const matching = ledgerAssets.find((a) => a.type === subcat || a.name.includes(subcat));
   if (matching) {
     sel.value = matching.id;
-  } else if (!sel.value && state.assets[0]) {
-    sel.value = state.assets[0].id;
+  } else if (!sel.value && ledgerAssets[0]) {
+    sel.value = ledgerAssets[0].id;
   }
   syncAllCustomSelects();
 }
@@ -303,7 +316,7 @@ function renderCategoryManager() {
 
           <div class="subcat-add-row">
             <input type="text" id="${safeId}" placeholder="상세분류 추가..." onkeydown="if(event.key==='Enter'){event.preventDefault(); addSubCategory('${escapeJsArg(cat1)}', '${safeId}');}" />
-            <button type="button" class="btn btn-outline btn-sm" onclick="addSubCategory('${escapeJsArg(cat1)}', '${safeId}')">＋</button>
+            <button type="button" class="btn btn-outline btn-sm inline-svg-link" onclick="addSubCategory('${escapeJsArg(cat1)}', '${safeId}')" title="상세분류 추가" aria-label="상세분류 추가">${ACTION_SVGS.plus}</button>
           </div>
         </div>
       `;
@@ -460,7 +473,7 @@ window.deleteCategoryGroup = async function (category1) {
     applyServerState(res.state);
     renderCategoryManager();
     if (res.migratedCount > 0) {
-      showToast(`'${category1}' 삭제 완료 (기존 내역 ${res.migratedCount}건 → '${res.fallbackCategory || '기타'}' 이동)`);
+      showToast(`'${category1}' 삭제 완료 (기존 내역 ${res.migratedCount}건, '${res.fallbackCategory || '기타'}'로 이동)`);
     } else {
       showToast(`'${category1}' 분류가 삭제되었습니다.`);
     }
@@ -568,7 +581,7 @@ window.deleteSubCategory = async function (category1, category2) {
     applyServerState(res.state);
     renderCategoryManager();
     if (res.migratedCount > 0) {
-      showToast(`'${category2}' 삭제 완료 (기존 내역 ${res.migratedCount}건 → '${res.fallbackSub || '기타'}' 이동)`);
+      showToast(`'${category2}' 삭제 완료 (기존 내역 ${res.migratedCount}건, '${res.fallbackSub || '기타'}'로 이동)`);
     } else {
       showToast(`'${category2}' 삭제 완료`);
     }

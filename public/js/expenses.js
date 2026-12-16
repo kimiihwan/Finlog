@@ -14,6 +14,11 @@ function toggleSavingLinkBanner() {
   const rowEl = document.getElementById('expAmountInstallmentRow');
   const instCheck = document.getElementById('expInstallmentCheck');
   const instSel = document.getElementById('expInstallmentMonths');
+  const formEl = document.getElementById('expenseForm');
+  const activeLedgerId = formEl?.dataset?.inboxItemId
+    ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
+    : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser;
+
   if (c1 === '저축') {
     box.classList.remove('hidden');
     if (instGroup) instGroup.classList.add('hidden');
@@ -23,8 +28,8 @@ function toggleSavingLinkBanner() {
       instSel.value = '2';
       instSel.disabled = true;
     }
-    populateLinkedAssetSelect();
-    autoMatchAccountBySubcategory(document.getElementById('expCategory2').value);
+    populateLinkedAssetSelect('', activeLedgerId);
+    autoMatchAccountBySubcategory(document.getElementById('expCategory2').value, activeLedgerId);
   } else {
     box.classList.add('hidden');
     if (instGroup) instGroup.classList.remove('hidden');
@@ -123,19 +128,50 @@ function updateInstallmentPreview() {
   }
 }
 
-function populateLinkedAssetSelect(selectedId = '') {
-  const sel = document.getElementById('expLinkedAsset');
-  const prev = selectedId || sel.value;
-  const accMap = getAccountAccumulationMap();
+function getLedgerAssetTotalMap(ledgerId) {
+  if (!ledgerId || ledgerId === state.currentUser) {
+    return getAccountAccumulationMap();
+  }
+  const profile = state.allProfiles?.[ledgerId];
+  const assets = Array.isArray(profile?.assets) ? profile.assets : [];
+  const expenses = Array.isArray(profile?.expenses) ? profile.expenses : [];
+  const map = {};
+  assets.forEach((a) => {
+    map[a.id] = { totalAmount: Number(a.initialAmount || 0) };
+  });
+  expenses
+    .filter((e) => e.category1 === '저축' && (!state.selectedMonth || (e.datetime || '').slice(0, 7) <= state.selectedMonth))
+    .forEach((e) => {
+      if (e.linkedAssetId && map[e.linkedAssetId]) {
+        map[e.linkedAssetId].totalAmount += Number(e.amount || 0);
+      }
+    });
+  return map;
+}
 
-  if (state.assets.length === 0) {
-    sel.innerHTML = `<option value="">등록된 계좌 없음 (＋ 새 계좌 클릭)</option>`;
+function populateLinkedAssetSelect(selectedId = '', ledgerId = '') {
+  const sel = document.getElementById('expLinkedAsset');
+  if (!sel) return;
+  const formEl = document.getElementById('expenseForm');
+  const resolvedLedgerId =
+    ledgerId ||
+    (formEl?.dataset?.inboxItemId
+      ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
+      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser);
+  const ledgerAssets =
+    typeof getAssetsForLedger === 'function' ? getAssetsForLedger(resolvedLedgerId) : state.assets || [];
+  const prev = selectedId !== undefined && selectedId !== '' ? selectedId : sel.value;
+  const accMap = getLedgerAssetTotalMap(resolvedLedgerId);
+
+  if (ledgerAssets.length === 0) {
+    sel.innerHTML = `<option value="">등록된 계좌 없음 (+ 새 계좌 클릭)</option>`;
+    sel.value = '';
     syncAllCustomSelects();
     return;
   }
 
   sel.innerHTML =
-    state.assets
+    ledgerAssets
       .map((a) => {
         const info = accMap[a.id];
         const totalTxt = info ? formatKRW(info.totalAmount) : '0원';
@@ -144,10 +180,16 @@ function populateLinkedAssetSelect(selectedId = '') {
       .join('') +
     `<option value="">계좌 미지정</option>`;
 
-  if (prev && state.assets.some((a) => a.id === prev)) {
-    sel.value = prev;
-  } else if (state.assets[0]) {
-    sel.value = state.assets[0].id;
+  if (selectedId === '') {
+    if (prev && ledgerAssets.some((a) => a.id === prev)) {
+      sel.value = prev;
+    } else if (ledgerAssets[0]) {
+      sel.value = ledgerAssets[0].id;
+    }
+  } else if (ledgerAssets.some((a) => a.id === selectedId)) {
+    sel.value = selectedId;
+  } else if (ledgerAssets[0]) {
+    sel.value = ledgerAssets[0].id;
   }
   syncAllCustomSelects();
 }
@@ -419,7 +461,7 @@ function renderTopKpis(ym, prevYm) {
         </div>
         ${
           nextInstExps.length > 0
-            ? `<button type="button" class="inst-overview-jump-btn" onclick="selectMonthFromPopover('${nextYm}')">다음 달 예정 할부 보기 →</button>`
+            ? `<button type="button" class="inst-overview-jump-btn inline-svg-link" onclick="selectMonthFromPopover('${nextYm}')"><span>다음 달 예정 할부 보기</span>${ACTION_SVGS.chevronRight}</button>`
             : ''
         }
       `;
@@ -654,7 +696,7 @@ function renderExpenseList(ym) {
           <strong>필터 적용 중</strong>
           ${activeBadges.join('')}
         </div>
-        <button type="button" class="filter-reset-btn" onclick="resetExpenseFilters()">필터 초기화 ✕</button>
+        <button type="button" class="filter-reset-btn inline-svg-link" onclick="resetExpenseFilters()"><span>필터 초기화</span>${ACTION_SVGS.close}</button>
       `;
     } else {
       noticeBar.classList.add('hidden');
@@ -1025,7 +1067,18 @@ window.startEditExpense = function (id, ownerKey = state.currentUser) {
   if (formEl) {
     formEl.dataset.ownerKey = exp._ownerKey || ownerKey || state.currentUser;
     formEl.dataset.editingInstallment = instMonths > 1 ? 'true' : 'false';
+    formEl.dataset.inboxItemId = '';
   }
+  state.editingInboxItemId = '';
+  const originBanner = document.getElementById('expBanksaladOriginBanner');
+  if (originBanner) {
+    originBanner.innerHTML = '';
+    originBanner.classList.add('hidden');
+  }
+  document.getElementById('expTargetLedgerGroup')?.classList.add('hidden');
+  document.getElementById('expenseInboxDraftBtn')?.classList.add('hidden');
+  const submitBtnEl = document.getElementById('expenseSubmitBtn');
+  if (submitBtnEl) submitBtnEl.disabled = false;
 
   const instCheck = document.getElementById('expInstallmentCheck');
   const instSel = document.getElementById('expInstallmentMonths');
@@ -1102,7 +1155,16 @@ function resetExpenseForm() {
   if (formEl) {
     formEl.dataset.ownerKey = state.currentUser;
     formEl.dataset.editingInstallment = 'false';
+    formEl.dataset.inboxItemId = '';
   }
+  state.editingInboxItemId = '';
+  const originBanner = document.getElementById('expBanksaladOriginBanner');
+  if (originBanner) {
+    originBanner.innerHTML = '';
+    originBanner.classList.add('hidden');
+  }
+  document.getElementById('expTargetLedgerGroup')?.classList.add('hidden');
+  document.getElementById('expenseInboxDraftBtn')?.classList.add('hidden');
   document.getElementById('expenseId').value = '';
   document.getElementById('expTitle').value = '';
   document.getElementById('expAmount').value = '';
@@ -1130,7 +1192,11 @@ function resetExpenseForm() {
   updateInstallmentPreview();
 
   document.getElementById('expenseFormTitle').textContent = '지출 기록';
-  document.getElementById('expenseSubmitBtn').textContent = '저장';
+  const submitBtnEl = document.getElementById('expenseSubmitBtn');
+  if (submitBtnEl) {
+    submitBtnEl.textContent = '저장';
+    submitBtnEl.disabled = false;
+  }
   syncAllCustomSelects();
 }
 
@@ -1195,7 +1261,7 @@ window.deleteExpense = async function (id, ownerKey = state.currentUser) {
         : `'${exp.title}' 내역이 삭제되었습니다.`;
     showToast(toastMsg, {
       duration: 4500,
-      actionText: '되돌리기 ↩',
+      actionText: '되돌리기',
       onAction: async () => {
         try {
           const restoreRes = await apiCall('/api/expenses', {
@@ -1276,7 +1342,7 @@ window.duplicateCurrentExpenseToToday = async function () {
         createdId
           ? {
               duration: 4500,
-              actionText: '되돌리기 ↩',
+              actionText: '되돌리기',
               onAction: async () => {
                 try {
                   const undoRes = await apiCall(`/api/expenses/${createdId}`, {

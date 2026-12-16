@@ -24,6 +24,16 @@ async function initApp() {
     if (activeSession.step === 'user-select') {
       saveAuthSession('user-select', state.currentUser);
       openUserSelectionScreen();
+    } else if (activeSession.step === 'inbox') {
+      saveAuthSession('inbox', state.currentUser);
+      const gate = document.getElementById('landingGate');
+      const shell = document.getElementById('appShell');
+      if (gate) gate.classList.add('hidden');
+      if (shell) shell.classList.remove('hidden');
+      if (typeof openInboxView === 'function') {
+        openInboxView();
+      }
+      syncHeaderUserBadge();
     } else {
       saveAuthSession('app', state.currentUser);
       const gate = document.getElementById('landingGate');

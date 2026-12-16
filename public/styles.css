@@ -36,6 +36,90 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.48) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--user-accent, #64748b);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Global FinLog Custom Checkbox */
+input[type="checkbox"]:not(.switch-input) {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1.7px solid #cbd5e1;
+  background-color: #ffffff;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 12px 12px;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="checkbox"]:not(.switch-input):hover:not(:disabled) {
+  border-color: var(--user-accent);
+  box-shadow: 0 0 0 3px var(--user-accent-soft);
+}
+
+input[type="checkbox"]:not(.switch-input):focus-visible {
+  outline: none;
+  border-color: var(--user-accent);
+  box-shadow: 0 0 0 3px var(--user-accent-glow);
+}
+
+input[type="checkbox"]:not(.switch-input):checked {
+  border-color: var(--user-accent);
+  background-color: var(--user-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+}
+
+input[type="checkbox"]:not(.switch-input):indeterminate {
+  border-color: var(--user-accent);
+  background-color: var(--user-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round'%3E%3Cline x1='5' y1='12' x2='19' y2='12'/%3E%3C/svg%3E");
+}
+
+input[type="checkbox"]:not(.switch-input):disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.inline-svg-link,
+.inline-goal-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 body {
@@ -1301,6 +1385,17 @@ input[inputmode="numeric"] {
 
 .finlog-select-option:hover {
   background: var(--bg-subtle);
+}
+
+.finlog-select-option.disabled,
+.finlog-select-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.finlog-select-option.disabled:hover,
+.finlog-select-option:disabled:hover {
+  background: transparent;
 }
 
 .finlog-select-option.selected {
@@ -3373,6 +3468,95 @@ select:focus {
   padding-top: 0;
 }
 
+.user-select-external-section {
+  margin-top: 14px;
+  text-align: left;
+}
+
+.user-select-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+  padding: 0 4px 6px;
+}
+
+.user-select-external-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.user-select-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border-color);
+  background: #ffffff;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.user-select-card-banksalad {
+  border-color: rgba(16, 185, 129, 0.32);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.06) 0%, #ffffff 100%);
+}
+
+.user-select-card-banksalad:hover {
+  transform: translateY(-2px);
+  border-color: #059669;
+  background: rgba(16, 185, 129, 0.11);
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.18);
+}
+
+.user-profile-avatar.banksalad-avatar {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.user-profile-tag.banksalad-badge,
+.user-popover-type-badge.banksalad-badge {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.banksalad-pending-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.banksalad-pending-pill.has-pending {
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.34);
+}
+
+.banksalad-pending-pill.is-done {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.banksalad-pending-pill.is-neutral {
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669;
+}
+
+.user-select-card-banksalad:hover .user-profile-arrow {
+  transform: translateX(4px);
+  color: #047857;
+}
+
 .landing-add-ledger-btn {
   margin-top: 12px;
   width: 100%;
@@ -3462,11 +3646,22 @@ select:focus {
 }
 
 .user-profile-arrow {
-  font-size: 16px;
-  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: #94a3b8;
   flex-shrink: 0;
   transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.header-user-pill.is-banksalad {
+  border-color: rgba(16, 185, 129, 0.42);
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.header-user-pill.is-banksalad:hover {
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.2);
 }
 
 .user-profile-card:hover .user-profile-arrow {
@@ -5353,6 +5548,23 @@ select:focus {
   padding-top: 1px;
 }
 
+.user-popover-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 5px 4px;
+}
+
+.user-popover-dot.banksalad-dot {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+.user-popover-item-banksalad.active {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.36);
+}
+
 .user-popover-item {
   width: 100%;
   display: flex;
@@ -6660,7 +6872,6 @@ select:focus {
   width: 18px !important;
   height: 18px !important;
   margin: 0 !important;
-  accent-color: #4f46e5;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -7214,7 +7425,34 @@ body[data-color-mode="dark"] .card-header h2 {
   color: #f8fafc !important;
 }
 
-body[data-color-mode="dark"] input,
+body[data-color-mode="dark"] * {
+  scrollbar-color: rgba(100, 116, 139, 0.55) transparent;
+}
+
+body[data-color-mode="dark"] *::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.55);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+body[data-color-mode="dark"] *::-webkit-scrollbar-thumb:hover {
+  background: var(--user-accent, #818cf8);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+
+body[data-color-mode="dark"] input[type="checkbox"]:not(.switch-input) {
+  background-color: #0f172a;
+  border-color: #334155;
+}
+
+body[data-color-mode="dark"] input[type="checkbox"]:not(.switch-input):checked,
+body[data-color-mode="dark"] input[type="checkbox"]:not(.switch-input):indeterminate {
+  border-color: var(--user-accent) !important;
+  background-color: var(--user-accent) !important;
+}
+
+body[data-color-mode="dark"] input:not([type="checkbox"]):not([type="color"]),
 body[data-color-mode="dark"] select,
 body[data-color-mode="dark"] textarea,
 body[data-color-mode="dark"] .finlog-select-trigger,
@@ -7251,6 +7489,16 @@ body[data-color-mode="dark"] .month-cell-btn:hover:not(:disabled),
 body[data-color-mode="dark"] .cal-day-btn:hover:not(:disabled),
 body[data-color-mode="dark"] .user-popover-item:hover {
   background: #1e293b;
+}
+
+body[data-color-mode="dark"] .finlog-select-option.selected {
+  background: var(--user-accent-soft, rgba(99, 102, 241, 0.22));
+  color: var(--user-accent-text, #c7d2fe);
+}
+
+body[data-color-mode="dark"] .saving-link-banner .finlog-select-option.selected {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
 }
 
 body[data-color-mode="dark"] .cat-chip,
@@ -7328,6 +7576,46 @@ body[data-color-mode="dark"] .user-select-card {
 
 body[data-color-mode="dark"] .user-select-info strong {
   color: #f8fafc;
+}
+
+body[data-color-mode="dark"] .user-select-card-banksalad {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, #131c31 100%);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+body[data-color-mode="dark"] .user-select-card-banksalad:hover {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: #34d399;
+}
+
+body[data-color-mode="dark"] .user-profile-avatar.banksalad-avatar,
+body[data-color-mode="dark"] .user-popover-dot.banksalad-dot {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+body[data-color-mode="dark"] .user-profile-tag.banksalad-badge,
+body[data-color-mode="dark"] .user-popover-type-badge.banksalad-badge,
+body[data-color-mode="dark"] .banksalad-pending-pill.has-pending {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.36);
+}
+
+body[data-color-mode="dark"] .banksalad-pending-pill.is-done {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .header-user-pill.is-banksalad {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+body[data-color-mode="dark"] .user-popover-divider {
+  background: #23304a;
 }
 
 /* ============================================================
@@ -7925,7 +8213,7 @@ body[data-color-mode="dark"] .subcat-mini-bar-track {
 .brand-area {
   gap: 10px;
   min-width: 0;
-  flex: 1;
+  flex: 0 1 auto;
 }
 
 .brand-logo {
@@ -7962,6 +8250,7 @@ body[data-color-mode="dark"] .subcat-mini-bar-track {
   padding: 4px;
   border-radius: 13px;
   gap: 4px;
+  flex-shrink: 0;
   background: #f1f5f9;
   border: 1px solid rgba(203, 213, 225, 0.78);
   box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
@@ -10289,7 +10578,7 @@ body[data-color-mode="dark"] .finlog-select-trigger:disabled {
 }
 
 /* ============================================================
-   BANKSALAD INBOX (내역 수집함 / 검수 카드 / Gmail 연동)
+   BANKSALAD LEDGER (뱅크샐러드 가계부 / 스프레드시트 / Gmail 연동)
    ============================================================ */
 
 body.is-inbox-view .month-selector-bar,
@@ -10540,9 +10829,9 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-custom-pwd-label input[type="checkbox"] {
-  width: 15px;
-  height: 15px;
-  accent-color: var(--user-accent);
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
 }
 
 .inbox-pwd-input-wrap input {
@@ -10559,6 +10848,13 @@ body.is-inbox-view #fabAddExpenseBtn {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#tab-inbox {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .inbox-status-bar {
@@ -10625,9 +10921,22 @@ body.is-inbox-view #fabAddExpenseBtn {
 
 .inbox-filter-bar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(120px, 160px)) minmax(180px, 1fr);
+  grid-template-columns: repeat(3, minmax(130px, 175px)) minmax(180px, 1fr);
   gap: 8px;
   align-items: center;
+}
+
+.inbox-filter-bar .finlog-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.inbox-filter-bar .finlog-select-trigger {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font-size: 13px;
 }
 
 .inbox-filter-bar select,
@@ -10684,10 +10993,11 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-select-all-label input[type="checkbox"],
-.inbox-item-check {
+.inbox-item-check,
+.inbox-table-select-all {
   width: 16px;
   height: 16px;
-  accent-color: var(--user-accent);
+  min-width: 16px;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -10705,61 +11015,328 @@ body.is-inbox-view #fabAddExpenseBtn {
   flex-wrap: wrap;
 }
 
-.inbox-bulk-ledger-select {
+.inbox-bulk-actions .finlog-select {
+  width: auto;
+  min-width: 170px;
+}
+
+.inbox-bulk-actions .finlog-select-trigger {
+  min-height: 32px;
   height: 32px;
   padding: 0 10px;
   border-radius: 9px;
-  border: 1px solid var(--border-color);
   font-size: 12.5px;
-  font-weight: 600;
-  background: #ffffff;
 }
 
-/* 2-Tier Inline Review Cards */
+/* Banksalad Excel Spreadsheet Table */
 .inbox-items-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
+  min-width: 0;
+  max-width: 100%;
 }
 
-.inbox-item-card {
+.inbox-excel-wrap {
+  width: 100%;
+  max-width: 100%;
+  max-height: 64vh;
+  overflow-x: auto;
+  overflow-y: auto;
   border: 1px solid var(--border-color);
   border-radius: 14px;
   background: #ffffff;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
 }
 
-.inbox-item-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+.inbox-excel-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12.5px;
+  color: var(--text-main);
 }
 
-.inbox-item-card.is-selected {
-  border-color: var(--user-accent);
+.inbox-excel-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: #f8fafc;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 1.5px solid var(--border-color);
+  border-right: 1px solid #eef2f6;
+  white-space: nowrap;
+}
+
+.inbox-excel-table thead th:last-child {
+  border-right: none;
+}
+
+.inbox-excel-table thead th.sticky-right {
+  position: sticky;
+  right: 0;
+  z-index: 6;
+  border-left: 1.5px solid var(--border-color);
+  box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.08);
+}
+
+.inbox-excel-table tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #eef2f6;
+  border-right: 1px solid #f1f5f9;
+  vertical-align: middle;
+  background: #ffffff;
+  transition: background-color 0.12s ease;
+}
+
+.inbox-excel-table tbody td:last-child {
+  border-right: none;
+}
+
+.inbox-excel-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.inbox-excel-table tbody td.sticky-right {
+  position: sticky;
+  right: 0;
+  z-index: 3;
+  border-left: 1.5px solid var(--border-color);
+  box-shadow: -6px 0 12px -6px rgba(15, 23, 42, 0.08);
+}
+
+.inbox-excel-row:hover td,
+.inbox-excel-row:hover td.sticky-right {
+  background: #f8faff;
+}
+
+.inbox-excel-row.is-selected td {
   background: var(--user-accent-soft);
 }
 
-.inbox-item-card.has-warning:not(.is-selected) {
-  border-left: 3.5px solid var(--amber);
+.inbox-excel-row.is-selected td.sticky-right {
+  background: linear-gradient(0deg, var(--user-accent-soft), var(--user-accent-soft)), #ffffff;
 }
 
-.inbox-card-tier1 {
+.inbox-excel-row.has-warning:not(.is-selected) td:first-child {
+  box-shadow: inset 3.5px 0 0 var(--amber);
+}
+
+.inbox-excel-table .col-check {
+  width: 38px;
+  text-align: center;
+}
+
+.inbox-excel-table .col-num {
+  width: 40px;
+  text-align: center;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.inbox-excel-table .col-dt {
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.inbox-excel-table .col-type {
+  white-space: nowrap;
+}
+
+.inbox-excel-table .col-title {
+  min-width: 210px;
+  max-width: 290px;
+}
+
+.inbox-excel-title-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.inbox-excel-title-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.12s ease;
+}
+
+.inbox-excel-title-btn:hover {
+  color: var(--user-accent-text, var(--user-accent));
+  text-decoration: underline;
+}
+
+.inbox-excel-chips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.inbox-excel-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inbox-excel-table .col-amount {
+  white-space: nowrap;
+  min-width: 96px;
+}
+
+.inbox-excel-table .col-raw-cat,
+.inbox-excel-table .col-pay {
+  max-width: 150px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-secondary);
+}
+
+.inbox-excel-table .col-ledger {
+  white-space: nowrap;
+}
+
+.inbox-ledger-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.inbox-ledger-pill-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+}
+
+.inbox-ledger-pill-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.inbox-excel-table .col-rec {
+  min-width: 165px;
+  white-space: nowrap;
+}
+
+.inbox-excel-rec-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inbox-excel-cat-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inbox-excel-cat-text {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.inbox-rec-sparkle {
+  display: inline-flex;
+  align-items: center;
+  color: var(--user-accent);
+}
+
+.inbox-excel-asset {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--emerald);
+  padding-left: 2px;
+}
+
+.inbox-excel-table .col-memo {
+  min-width: 150px;
+  max-width: 220px;
+}
+
+.inbox-excel-memo-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.inbox-excel-memo-text {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 140px;
+}
+
+.inbox-excel-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.inbox-excel-actions .inbox-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.inbox-cell-muted {
+  color: var(--text-muted);
+}
+
+.inbox-excel-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  font-size: 13px;
+  color: var(--text-secondary);
 }
 
-.inbox-tier1-main {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex: 1 1 auto;
+.inbox-excel-footer strong {
+  color: var(--text-main);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .inbox-type-badge {
@@ -10786,68 +11363,6 @@ body.is-inbox-view #fabAddExpenseBtn {
 .inbox-type-badge.type-income {
   background: #fffbeb;
   color: #b45309;
-}
-
-.inbox-item-dt {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.inbox-title-wrap {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.inbox-title-input {
-  width: 100%;
-  min-width: 0;
-  border: 1px solid transparent;
-  background: transparent;
-  border-radius: 8px;
-  padding: 4px 8px;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--text-main);
-  font-family: inherit;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-
-.inbox-title-input:hover {
-  border-color: var(--border-color);
-  background: rgba(248, 250, 252, 0.7);
-}
-
-.inbox-title-input:focus {
-  outline: none;
-  border-color: var(--user-accent);
-  background: #ffffff;
-}
-
-.inbox-title-readonly {
-  display: block;
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--text-main);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.inbox-tier1-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.inbox-warn-badges {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-wrap: wrap;
 }
 
 .inbox-warn-badge {
@@ -10889,8 +11404,20 @@ body.is-inbox-view #fabAddExpenseBtn {
   white-space: nowrap;
 }
 
+.inbox-recommend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, var(--user-accent));
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .inbox-item-amount {
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 800;
   color: var(--text-main);
   white-space: nowrap;
@@ -10901,93 +11428,6 @@ body.is-inbox-view #fabAddExpenseBtn {
   color: var(--rose);
 }
 
-.inbox-card-origin-row {
-  font-size: 12px;
-  color: var(--text-secondary);
-  padding-left: 24px;
-  overflow-wrap: anywhere;
-}
-
-.inbox-card-tier2 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 6px;
-  border-top: 1px dashed #eef2f6;
-  flex-wrap: wrap;
-}
-
-.inbox-inline-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1 1 500px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-
-.inbox-inline-select {
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-subtle);
-  color: var(--text-main);
-  font-size: 12.5px;
-  font-weight: 600;
-  font-family: inherit;
-  max-width: 150px;
-  min-width: 0;
-}
-
-.inbox-memo-input {
-  height: 30px;
-  padding: 0 9px;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-subtle);
-  color: var(--text-main);
-  font-size: 12.5px;
-  font-family: inherit;
-  flex: 1 1 130px;
-  min-width: 100px;
-}
-
-.inbox-recommend-hint {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--user-accent-text, var(--user-accent));
-  white-space: nowrap;
-}
-
-.inbox-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  margin-left: auto;
-}
-
-.inbox-card-status-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 7px;
-  border-top: 1px dashed #eef2f6;
-  flex-wrap: wrap;
-}
-
-.inbox-status-footer-meta {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
-  color: var(--text-secondary);
-}
-
 .inbox-status-pill {
   display: inline-flex;
   align-items: center;
@@ -10995,6 +11435,11 @@ body.is-inbox-view #fabAddExpenseBtn {
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
+}
+
+.inbox-status-pill.pending {
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, var(--user-accent));
 }
 
 .inbox-status-pill.confirmed {
@@ -11026,9 +11471,20 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-empty-icon {
-  font-size: 32px;
-  line-height: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, var(--user-accent));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 4px;
+}
+
+.inbox-empty-icon svg {
+  width: 24px;
+  height: 24px;
 }
 
 .inbox-empty-state strong {
@@ -11041,14 +11497,16 @@ body.is-inbox-view #fabAddExpenseBtn {
   color: var(--text-secondary);
 }
 
-/* Detail Modal (#inboxDetailModal) */
-.inbox-detail-origin-banner {
+/* Integrated Expense Modal Banksalad Origin Banner */
+.exp-banksalad-origin-banner {
   padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  margin-bottom: 14px;
-  font-size: 12.5px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
   color: var(--text-secondary);
 }
 
@@ -11060,25 +11518,43 @@ body.is-inbox-view #fabAddExpenseBtn {
   flex-wrap: wrap;
 }
 
+.inbox-origin-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.inbox-origin-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #047857;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.inbox-origin-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.inbox-origin-confirmed-note {
+  color: var(--amber);
+  font-weight: 700;
+}
+
 .inbox-origin-badges {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   flex-wrap: wrap;
-}
-
-.inbox-detail-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.inbox-detail-submit-group {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 /* Gmail Sync Modal (#gmailSyncModal) */
@@ -11237,6 +11713,22 @@ body.is-inbox-view #fabAddExpenseBtn {
   overflow-x: auto;
   max-height: 240px;
   white-space: pre;
+  scrollbar-color: rgba(148, 163, 184, 0.35) #0f172a;
+}
+
+.gmail-code-pre::-webkit-scrollbar-track {
+  background: #0f172a;
+  border-radius: 999px;
+}
+
+.gmail-code-pre::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border: 1.5px solid #0f172a;
+  background-clip: padding-box;
+}
+
+.gmail-code-pre::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.62);
 }
 
 .gmail-logs-section {
@@ -11378,47 +11870,67 @@ body[data-color-mode="dark"] .inbox-bulk-bar.has-selection {
   border-color: var(--user-accent-border);
 }
 
-body[data-color-mode="dark"] .inbox-item-card {
-  background: #17223b;
+body[data-color-mode="dark"] .inbox-excel-wrap {
+  background: #131c31;
   border-color: #263554;
 }
 
-body[data-color-mode="dark"] .inbox-item-card.is-selected {
-  background: var(--user-accent-soft);
-  border-color: var(--user-accent);
+body[data-color-mode="dark"] .inbox-excel-table {
+  color: #f1f5f9;
 }
 
-body[data-color-mode="dark"] .inbox-title-input {
-  background: transparent !important;
-  border-color: transparent !important;
-  color: #f8fafc !important;
+body[data-color-mode="dark"] .inbox-excel-table thead th {
+  background: #0f172a;
+  color: #94a3b8;
+  border-bottom-color: #263554;
+  border-right-color: #1e293b;
 }
 
-body[data-color-mode="dark"] .inbox-title-input:hover {
-  background: rgba(15, 23, 42, 0.5) !important;
-  border-color: #2d3f63 !important;
+body[data-color-mode="dark"] .inbox-excel-table thead th.sticky-right,
+body[data-color-mode="dark"] .inbox-excel-table tbody td.sticky-right {
+  border-left-color: #263554;
+  box-shadow: -6px 0 12px -6px rgba(0, 0, 0, 0.45);
 }
 
-body[data-color-mode="dark"] .inbox-title-input:focus {
-  background: #0f172a !important;
-  border-color: var(--user-accent) !important;
+body[data-color-mode="dark"] .inbox-excel-table tbody td {
+  background: #131c31;
+  border-bottom-color: #1e293b;
+  border-right-color: #1a243b;
 }
 
-body[data-color-mode="dark"] .inbox-title-readonly,
+body[data-color-mode="dark"] .inbox-excel-row:hover td,
+body[data-color-mode="dark"] .inbox-excel-row:hover td.sticky-right {
+  background: #182542;
+}
+
+body[data-color-mode="dark"] .inbox-excel-row.is-selected td,
+body[data-color-mode="dark"] .inbox-excel-row.is-selected td.sticky-right {
+  background: #1d2a4b;
+}
+
+body[data-color-mode="dark"] .inbox-excel-title-btn,
+body[data-color-mode="dark"] .inbox-excel-cat-text,
 body[data-color-mode="dark"] .inbox-item-amount {
   color: #f8fafc;
 }
 
-body[data-color-mode="dark"] .inbox-card-tier2,
-body[data-color-mode="dark"] .inbox-card-status-footer {
-  border-top-color: #263554;
+body[data-color-mode="dark"] .inbox-excel-footer {
+  background: #0f172a;
+  border-color: #23304a;
 }
 
-body[data-color-mode="dark"] .inbox-inline-select,
-body[data-color-mode="dark"] .inbox-memo-input {
-  background: #0f172a !important;
-  border-color: #293856 !important;
-  color: #e2e8f0 !important;
+body[data-color-mode="dark"] .inbox-excel-footer strong {
+  color: #f8fafc;
+}
+
+body[data-color-mode="dark"] .exp-banksalad-origin-banner {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+body[data-color-mode="dark"] .inbox-origin-tag {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
 }
 
 body[data-color-mode="dark"] .inbox-type-badge.type-expense {
@@ -11460,7 +11972,6 @@ body[data-color-mode="dark"] .inbox-status-pill.excluded {
 }
 
 body[data-color-mode="dark"] .inbox-empty-state,
-body[data-color-mode="dark"] .inbox-detail-origin-banner,
 body[data-color-mode="dark"] .gmail-sync-status-banner,
 body[data-color-mode="dark"] .gmail-step-card,
 body[data-color-mode="dark"] .gmail-log-row {
@@ -11555,60 +12066,17 @@ body[data-color-mode="dark"] .quick-new-asset-box {
     padding-bottom: 120px;
   }
 
-  .inbox-item-card {
-    padding: 11px 12px;
-    min-width: 0;
-    overflow-wrap: anywhere;
+  .inbox-excel-wrap {
+    max-height: 58vh;
   }
 
-  .inbox-card-tier1 {
-    flex-wrap: wrap;
-    gap: 6px;
+  .inbox-bulk-actions .finlog-select {
+    min-width: 140px;
   }
 
-  .inbox-tier1-main {
-    min-width: 0;
-    flex: 1 1 100%;
-  }
-
-  .inbox-tier1-right {
-    width: 100%;
-    justify-content: space-between;
-    padding-left: 24px;
-  }
-
-  .inbox-inline-controls {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-    width: 100%;
-    flex: 1 1 100%;
-  }
-
-  .inbox-inline-select {
-    max-width: none;
-    width: 100%;
-  }
-
-  .inbox-memo-input,
-  .inbox-recommend-hint {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
-
-  .inbox-card-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  .inbox-detail-footer {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .inbox-detail-submit-group {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .inbox-bulk-bar.has-selection .finlog-select-menu {
+    top: auto;
+    bottom: calc(100% + 6px);
   }
 }
 

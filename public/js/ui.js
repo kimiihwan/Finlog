@@ -82,10 +82,10 @@ function applyColorTheme(mode, shouldRender = true) {
 
   const statusTextEl = document.getElementById('settingsThemeStatusText');
   if (statusTextEl) {
-    statusTextEl.textContent =
+    statusTextEl.innerHTML =
       nextMode === 'dark'
-        ? '현재: 다크 모드 🌙 · 클릭하여 라이트 모드로 전환'
-        : '현재: 라이트 모드 ☀️ · 클릭하여 다크 모드로 전환';
+        ? `<span class="inline-svg-link">${ACTION_SVGS.moon}<span>현재: 다크 모드 · 클릭하여 라이트 모드로 전환</span></span>`
+        : `<span class="inline-svg-link">${ACTION_SVGS.sun}<span>현재: 라이트 모드 · 클릭하여 다크 모드로 전환</span></span>`;
   }
 
   const headerBtn = document.getElementById('headerThemeToggleBtn');
@@ -103,7 +103,7 @@ function toggleColorTheme() {
   const isDark = document.body.dataset.colorMode === 'dark';
   const nextMode = isDark ? 'light' : 'dark';
   applyColorTheme(nextMode, true);
-  showToast(nextMode === 'dark' ? '🌙 다크 모드로 전환되었습니다.' : '☀️ 라이트 모드로 전환되었습니다.');
+  showToast(nextMode === 'dark' ? '다크 모드로 전환되었습니다.' : '라이트 모드로 전환되었습니다.');
 }
 
 function clearPassiveToasts() {
@@ -240,10 +240,15 @@ async function withButtonLoading(btnEl, asyncFn, loadingLabel = '저장 중...')
 const CUSTOM_SELECT_IDS = [
   'filterCategory2',
   'assetType',
+  'expTargetLedger',
   'expCategory1',
   'expCategory2',
   'expLinkedAsset',
-  'expInstallmentMonths'
+  'expInstallmentMonths',
+  'inboxFilterMonth',
+  'inboxFilterType',
+  'inboxFilterLedger',
+  'inboxBulkLedgerSelect'
 ];
 
 const CARET_SVG = `<svg class="finlog-select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
@@ -325,6 +330,61 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     };
   }
 
+  if (selectId === 'expTargetLedger' || selectId === 'inboxFilterLedger' || selectId === 'inboxBulkLedgerSelect') {
+    if (!optValue || optValue === 'ALL') {
+      const iconSvg = selectId === 'inboxBulkLedgerSelect' ? ACTION_SVGS.banksalad : ACTION_SVGS.allGrid;
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:#f1f5f9; color:#64748b; width:20px; height:20px;">${iconSvg}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    const ledger = typeof getLedgerById === 'function' ? getLedgerById(optValue) : null;
+    const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
+    const pal = typeof computeLedgerPalette === 'function'
+      ? computeLedgerPalette(ledger?.color || '#4f46e5', isDark)
+      : { soft: '#eef2ff', text: '#4f46e5', border: 'rgba(79, 70, 229, 0.3)' };
+    const iconSvg = typeof getLedgerIconSvg === 'function' ? getLedgerIconSvg(ledger?.iconKey) : ACTION_SVGS.bank;
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${pal.soft}; color:${pal.text}; border:1px solid ${pal.border}; width:20px; height:20px;">${iconSvg}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'inboxFilterMonth') {
+    const isAll = !optValue || optValue === 'ALL';
+    const bg = isAll ? '#f1f5f9' : 'var(--user-accent-soft, #eef2ff)';
+    const col = isAll ? '#64748b' : 'var(--user-accent-text, #4f46e5)';
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col}; width:20px; height:20px;">${FINLOG_ICON_MAP.calendarStar}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'inboxFilterType') {
+    if (optValue === '지출') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:#eef2ff; color:#4338ca; width:20px; height:20px;">${FINLOG_ICON_MAP.card}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue === '이체') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:#ecfdf5; color:#047857; width:20px; height:20px;">${ACTION_SVGS.bank}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue === '수입') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:#fffbeb; color:#b45309; width:20px; height:20px;">${FINLOG_ICON_MAP.coin}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:#f1f5f9; color:#64748b; width:20px; height:20px;">${ACTION_SVGS.allGrid}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
   // filterCategory2
   const c1Filter = document.getElementById('filterCategory1')?.value || 'ALL';
   const theme = c1Filter !== 'ALL' ? getCategoryTheme(c1Filter) : { softBg: '#eef2ff', color: '#4f46e5', svg: FINLOG_ICON_MAP.tag };
@@ -369,12 +429,13 @@ function renderCustomSelectVisual(selectId) {
   menuEl.innerHTML = options
     .map((opt) => {
       const isSelected = opt.value === sel.value;
+      const isOptDisabled = Boolean(opt.disabled);
       const vis = getCustomSelectOptionVisual(selectId, opt.value, opt.textContent);
       return `
         <button
           type="button"
-          class="finlog-select-option ${isSelected ? 'selected' : ''}"
-          onclick="pickFinlogSelectOption('${escapeJsArg(selectId)}', '${escapeJsArg(opt.value)}')"
+          class="finlog-select-option ${isSelected ? 'selected' : ''} ${isOptDisabled ? 'disabled' : ''}"
+          ${isOptDisabled ? 'disabled' : `onclick="pickFinlogSelectOption('${escapeJsArg(selectId)}', '${escapeJsArg(opt.value)}')"`}
         >
           <span class="finlog-opt-left">
             ${vis.iconHtml}

@@ -207,7 +207,7 @@ function renderAssetsTab() {
               <div class="account-goal-box">
                 <div class="account-goal-meta">
                   <span>목표 ${formatKRW(item.targetAmount)}</span>
-                  <strong>달성 ${item.goalPct}% ${item.amount >= item.targetAmount ? '🎉' : `(잔여 ${formatKRW(Math.max(0, item.targetAmount - item.amount))})`}</strong>
+                  <strong>달성 ${item.goalPct}% ${item.amount >= item.targetAmount ? `<span class="inline-goal-done">${ACTION_SVGS.trophy} 목표 달성</span>` : `(잔여 ${formatKRW(Math.max(0, item.targetAmount - item.amount))})`}</strong>
                 </div>
                 <div class="account-goal-bar">
                   <div class="account-goal-fill" style="width:${Math.min(100, Math.max(2, Math.round(item.goalPct)))}%;"></div>

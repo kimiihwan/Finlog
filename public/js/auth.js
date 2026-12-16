@@ -179,7 +179,7 @@ function renderUserSelectionCounts() {
           </div>
           <span class="user-profile-meta">${escapeHtml(metaText)}</span>
         </div>
-        <span class="user-profile-arrow">→</span>
+        <span class="user-profile-arrow">${ACTION_SVGS.chevronRight}</span>
       </button>
     `;
   };
@@ -194,13 +194,92 @@ function renderUserSelectionCounts() {
     html += customLedgers.map(buildCardHtml).join('');
   }
   grid.innerHTML = html;
+
+  let extSection = document.getElementById('externalLedgerSelectSection');
+  if (!extSection && grid.parentElement) {
+    extSection = document.createElement('div');
+    extSection.id = 'externalLedgerSelectSection';
+    extSection.className = 'user-select-external-section';
+    grid.insertAdjacentElement('afterend', extSection);
+  }
+  if (extSection) {
+    const isCountLoaded =
+      Boolean(state.inboxData) || (Array.isArray(state.ledgers) && state.ledgers.length > 0);
+    const pendingCount = Number(state.inboxData?.counts?.pending ?? state.inboxPendingCount ?? 0);
+    const countBadgeText = !isCountLoaded
+      ? '연동됨'
+      : pendingCount > 0
+      ? `미확정 ${pendingCount}건`
+      : '모두 확정됨';
+    const countBadgeClass = !isCountLoaded
+      ? 'is-neutral'
+      : pendingCount > 0
+      ? 'has-pending'
+      : 'is-done';
+
+    extSection.innerHTML = `
+      <div class="user-select-section-label">연동 가계부</div>
+      <div class="user-select-external-grid">
+        <button
+          type="button"
+          class="user-select-card user-select-card-banksalad"
+          onclick="openBanksaladFromLanding()"
+        >
+          <div class="user-profile-avatar banksalad-avatar">
+            ${ACTION_SVGS.banksalad}
+          </div>
+          <div class="user-profile-info">
+            <div class="user-profile-name-row">
+              <strong class="user-profile-name">뱅크샐러드 가계부</strong>
+              <span class="user-profile-tag banksalad-badge">연동</span>
+              <span class="banksalad-pending-pill ${countBadgeClass}">${escapeHtml(countBadgeText)}</span>
+            </div>
+            <span class="user-profile-meta">엑셀·Gmail 자동 연동 내역 검수 및 가계부 반영</span>
+          </div>
+          <span class="user-profile-arrow">${ACTION_SVGS.chevronRight}</span>
+        </button>
+      </div>
+    `;
+  }
 }
+
+window.openBanksaladFromLanding = function () {
+  const ledgers = getLedgersList();
+  const hasValidUser = ledgers.some((l) => l.id === state.currentUser);
+  if (!hasValidUser) {
+    state.currentUser = ledgers[0]?.id || 'heehwan';
+  }
+  if (typeof recomputeActiveProfileData === 'function') {
+    recomputeActiveProfileData();
+  }
+
+  const gate = document.getElementById('landingGate');
+  const card = document.getElementById('landingCard');
+  const shell = document.getElementById('appShell');
+  const isFromGate = Boolean(gate && !gate.classList.contains('hidden'));
+
+  if (shell) shell.classList.remove('hidden');
+  if (typeof openInboxView === 'function') {
+    openInboxView();
+  }
+  syncHeaderUserBadge();
+
+  if (isFromGate) {
+    gate.classList.add('unlocking');
+    setTimeout(() => {
+      gate.classList.add('hidden');
+      if (card) card.classList.remove('is-ledger-select');
+      showToast('뱅크샐러드 가계부로 입장했습니다.');
+    }, 320);
+  }
+};
 
 function syncHeaderUserBadge() {
   const u = state.currentUser || 'heehwan';
   const ledger = getLedgerById(u);
   const label = ledger?.name || getLedgerLabel(u);
   const ledgers = getLedgersList();
+  const isInbox = document.body.classList.contains('is-inbox-view');
 
   document.body.dataset.userTheme = u;
   applyActiveLedgerTheme();
@@ -209,14 +288,17 @@ function syncHeaderUserBadge() {
   const iconEl = document.getElementById('headerUserIcon');
   const nameEl = document.getElementById('headerUserNameLabel');
   if (pill) {
-    pill.title = `${label} · 클릭하여 가계부 빠른 전환`;
+    pill.classList.toggle('is-banksalad', isInbox);
+    pill.title = isInbox
+      ? '뱅크샐러드 가계부 · 클릭하여 가계부 빠른 전환'
+      : `${label} · 클릭하여 가계부 빠른 전환`;
   }
   if (iconEl) {
-    iconEl.innerHTML = getLedgerIconSvg(ledger?.iconKey);
+    iconEl.innerHTML = isInbox ? ACTION_SVGS.banksalad : getLedgerIconSvg(ledger?.iconKey);
   }
   if (nameEl) {
-    nameEl.textContent = label;
-    nameEl.title = label;
+    nameEl.textContent = isInbox ? '뱅크샐러드' : label;
+    nameEl.title = isInbox ? '뱅크샐러드 가계부' : label;
   }
 
   const settingsMeta = document.getElementById('settingsLedgerCountMeta');
@@ -236,11 +318,12 @@ function renderHeaderUserPopover() {
   const counts = state.profileCounts || {};
   const ledgers = getLedgersList();
   const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
+  const isInbox = document.body.classList.contains('is-inbox-view');
   const defaultLedgers = ledgers.filter((l) => l.isDefault);
   const customLedgers = ledgers.filter((l) => !l.isDefault);
 
   const buildItemHtml = (ledger) => {
-    const isCurrent = state.currentUser === ledger.id;
+    const isCurrent = !isInbox && state.currentUser === ledger.id;
     const pal = computeLedgerPalette(ledger.color, isDark);
     const typeMeta = LEDGER_TYPE_META[ledger.type] || LEDGER_TYPE_META.purpose;
     const info = counts[ledger.id];
@@ -288,6 +371,39 @@ function renderHeaderUserPopover() {
     html += `<div class="user-popover-group-label">목적별</div>`;
     html += customLedgers.map(buildItemHtml).join('');
   }
+
+  const isCountLoaded =
+    Boolean(state.inboxData) || (Array.isArray(state.ledgers) && state.ledgers.length > 0);
+  const pendingCount = Number(state.inboxData?.counts?.pending ?? state.inboxPendingCount ?? 0);
+  const banksaladMeta = !isCountLoaded
+    ? '연동됨'
+    : pendingCount > 0
+    ? `미확정 ${pendingCount}건 대기`
+    : '모두 확정됨';
+
+  html += `
+    <div class="user-popover-divider"></div>
+    <div class="user-popover-group-label">연동</div>
+    <button
+      type="button"
+      class="user-popover-item user-popover-item-banksalad ${isInbox ? 'active' : ''}"
+      onclick="quickSwitchToBanksalad()"
+    >
+      <span class="user-popover-left">
+        <span class="user-popover-dot banksalad-dot">
+          ${ACTION_SVGS.banksalad}
+        </span>
+        <span class="user-popover-texts">
+          <span class="user-popover-title-row">
+            <strong>뱅크샐러드 가계부</strong>
+            <span class="user-popover-type-badge banksalad-badge">연동</span>
+          </span>
+          <small>${escapeHtml(banksaladMeta)}</small>
+        </span>
+      </span>
+      ${isInbox ? CHECK_OPT_SVG : ''}
+    </button>
+  `;
   listEl.innerHTML = html;
 }
 
@@ -316,9 +432,39 @@ function closeHeaderUserPopover() {
   }
 }
 
+window.quickSwitchToBanksalad = function () {
+  closeHeaderUserPopover();
+  if (!document.body.classList.contains('is-inbox-view') && typeof openInboxView === 'function') {
+    openInboxView();
+  }
+};
+
 window.quickSwitchFinlogUser = async function (userKey) {
   closeHeaderUserPopover();
-  if (userKey === state.currentUser) return;
+  const isInbox = document.body.classList.contains('is-inbox-view');
+  if (userKey === state.currentUser) {
+    if (isInbox) {
+      if (typeof switchTab === 'function') {
+        switchTab('tab-expenses');
+      } else {
+        document.body.classList.remove('is-inbox-view');
+      }
+      saveAuthSession('app', userKey);
+      syncHeaderUserBadge();
+      renderHeaderUserPopover();
+    }
+    return;
+  }
+  if (isInbox) {
+    document.body.classList.remove('is-inbox-view');
+    document.getElementById('openInboxBtn')?.classList.remove('active');
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === 'tab-expenses');
+    });
+    document.querySelectorAll('.tab-panel').forEach((p) => {
+      p.classList.toggle('active', p.id === 'tab-expenses');
+    });
+  }
   await window.selectFinlogUser(userKey);
 };
 
@@ -378,6 +524,16 @@ function openUserSelectionScreen() {
 
 window.selectFinlogUser = async function (userKey) {
   const validKey = typeof userKey === 'string' && userKey.trim() ? userKey.trim() : 'heehwan';
+  if (document.body.classList.contains('is-inbox-view')) {
+    document.body.classList.remove('is-inbox-view');
+    document.getElementById('openInboxBtn')?.classList.remove('active');
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === 'tab-expenses');
+    });
+    document.querySelectorAll('.tab-panel').forEach((p) => {
+      p.classList.toggle('active', p.id === 'tab-expenses');
+    });
+  }
   state.currentUser = validKey;
   state.selectedAccountFilter = 'ALL';
   saveAuthSession('app', validKey);

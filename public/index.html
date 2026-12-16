@@ -66,6 +66,7 @@
         <p class="user-select-sub">개인·공통 일상 가계부부터 결혼 준비·여행 등 목적별 가계부까지 따로 관리할 수 있어요.</p>
 
         <div id="ledgerSelectGrid" class="user-select-grid"></div>
+        <div id="externalLedgerSelectSection" class="user-select-external-section"></div>
 
         <button type="button" id="landingCreateLedgerBtn" class="landing-add-ledger-btn">+ 새 가계부 만들기</button>
       </div>
@@ -93,7 +94,7 @@
           <div id="headerUserPopover" class="finlog-user-popover hidden" role="menu" aria-label="가계부 빠른 전환">
             <div class="user-popover-head">
               <span>가계부 전환</span>
-              <button type="button" id="openFullProfileScreenBtn" class="text-link-btn">전체 화면 ↗</button>
+              <button type="button" id="openFullProfileScreenBtn" class="text-link-btn inline-svg-link"><span>전체 화면</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></button>
             </div>
             <div id="headerUserPopoverList" class="user-popover-list"></div>
             <div class="user-popover-footer">
@@ -156,12 +157,12 @@
 
       <!-- Top Right Theme & Settings Triggers -->
       <div class="header-actions">
-        <button type="button" id="openInboxBtn" class="action-pill-btn inbox-header-btn" title="뱅크샐러드 내역 수집함 열기">
+        <button type="button" id="openInboxBtn" class="action-pill-btn inbox-header-btn" title="뱅크샐러드 가계부 열기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
-            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+            <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" fill-opacity="0.14"/>
+            <path d="M3 9.5h18M9 9.5V20M15 9.5V20M3 14.75h18"/>
           </svg>
-          <span class="inbox-btn-label">수집함</span>
+          <span class="inbox-btn-label">뱅크샐러드</span>
           <span id="headerInboxCountBadge" class="inbox-header-badge hidden">0</span>
         </button>
         <button type="button" id="headerThemeToggleBtn" class="action-pill-btn theme-toggle-btn" title="라이트 / 다크 모드 전환" aria-label="테마 전환">
@@ -219,13 +220,18 @@
 
     <!-- TAB 1: 지출 내역 -->
     <main id="tab-expenses" class="tab-panel active">
-      <!-- 뱅크샐러드 내역 수집함 대기 알림 스트립 -->
+      <!-- 뱅크샐러드 가계부 대기 알림 스트립 -->
       <div id="inboxPendingAlertBanner" class="inbox-pending-strip hidden" role="status">
         <div class="inbox-pending-strip-left">
-          <span class="inbox-pending-strip-icon" aria-hidden="true">📥</span>
-          <span id="inboxPendingAlertText" class="inbox-pending-strip-text">뱅크샐러드 내역 <strong>0건</strong>이 검수를 기다리고 있어요</span>
+          <span class="inbox-pending-strip-icon" aria-hidden="true">
+            <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" fill-opacity="0.14"/>
+              <path d="M3 9.5h18M9 9.5V20M15 9.5V20M3 14.75h18"/>
+            </svg>
+          </span>
+          <span id="inboxPendingAlertText" class="inbox-pending-strip-text">뱅크샐러드 가계부 내역 <strong>0건</strong>이 검수를 기다리고 있어요</span>
         </div>
-        <button type="button" id="openInboxFromBannerBtn" class="btn btn-primary btn-xs">수집함 열기 →</button>
+        <button type="button" id="openInboxFromBannerBtn" class="btn btn-primary btn-xs inline-svg-link"><span>뱅크샐러드 가계부 열기</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
       </div>
 
       <!-- MAIN HERO: 콤팩트 통합 지출 대시보드 (전월 비교 ⇄ 목표 대비 전환 + 카테고리 비중) -->
@@ -392,11 +398,13 @@
         </div>
 
         <div class="report-gen-actions">
-          <button type="button" id="goPrevClosedMonthReportBtn" class="btn btn-outline btn-sm">
-            ← 지난달 결산 보기
+          <button type="button" id="goPrevClosedMonthReportBtn" class="btn btn-outline btn-sm inline-svg-link">
+            <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            <span>지난달 결산 보기</span>
           </button>
-          <button type="button" id="previewCurrMonthReportBtn" class="btn btn-primary btn-sm">
-            실시간 중간 결산 미리보기 →
+          <button type="button" id="previewCurrMonthReportBtn" class="btn btn-primary btn-sm inline-svg-link">
+            <span>실시간 중간 결산 미리보기</span>
+            <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </button>
         </div>
       </div>
@@ -645,20 +653,20 @@
       </div>
     </main>
 
-    <!-- TAB 4 (Full-page View): 내역 수집함 -->
+    <!-- TAB 4 (Full-page View): 뱅크샐러드 가계부 -->
     <main id="tab-inbox" class="tab-panel">
       <div class="card inbox-hero-card">
         <div class="inbox-hero-top">
           <div class="inbox-hero-title-group">
             <div class="inbox-hero-icon-badge" aria-hidden="true">
               <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
-                <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+                <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" fill-opacity="0.14"/>
+                <path d="M3 9.5h18M9 9.5V20M15 9.5V20M3 14.75h18"/>
               </svg>
             </div>
             <div>
               <div class="inbox-hero-heading-row">
-                <h2 class="card-title">내역 수집함</h2>
+                <h2 class="card-title">뱅크샐러드 가계부</h2>
                 <span class="count-pill" id="inboxPendingSummaryPill">대기 0건</span>
               </div>
               <p id="inboxLastSyncMeta" class="inbox-last-sync-meta">최근 동기화 기록 없음</p>
@@ -685,7 +693,13 @@
         <div id="inboxUploadPanel" class="inbox-upload-panel hidden">
           <div id="inboxDropzone" class="inbox-dropzone" role="button" tabindex="0" aria-label="뱅크샐러드 엑셀 또는 ZIP 파일 선택 및 드래그 앤 드롭">
             <input type="file" id="inboxFileInput" class="hidden" accept=".xlsx,.xls,.zip" />
-            <div class="inbox-dropzone-icon" aria-hidden="true">📄</div>
+            <div class="inbox-dropzone-icon" aria-hidden="true">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" fill="currentColor" fill-opacity="0.14"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <path d="M8 13h8M8 17h8M12 11v8"/>
+              </svg>
+            </div>
             <div class="inbox-dropzone-texts">
               <strong id="inboxDropzoneTitle">뱅크샐러드 내보내기 파일(.xlsx / .zip)을 여기에 끌어다 놓거나 클릭해 선택하세요</strong>
               <span id="inboxDropzoneSub">암호화된 엑셀·ZIP 파일도 자동으로 복호화하고 중복·수입·이체를 분류합니다.</span>
@@ -693,7 +707,13 @@
           </div>
 
           <div class="inbox-upload-options-row">
-            <span class="inbox-pwd-info-chip">🔐 기본 비밀번호 0000 자동 해제</span>
+            <span class="inbox-pwd-info-chip">
+              <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="11" width="16" height="10" rx="2.5" fill="currentColor" fill-opacity="0.15"/>
+                <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+              </svg>
+              <span>기본 비밀번호 0000 자동 해제</span>
+            </span>
             <label class="inbox-custom-pwd-label" for="inboxCustomPasswordCheck">
               <input type="checkbox" id="inboxCustomPasswordCheck" />
               <span>다른 비밀번호 사용</span>
@@ -709,7 +729,7 @@
       <div class="card inbox-list-card mt-20">
         <!-- 1단: 상태 탭 + 완료·제외 정리 -->
         <div class="inbox-status-bar">
-          <div id="inboxStatusTabs" class="inbox-status-tabs" role="tablist" aria-label="수집 내역 상태">
+          <div id="inboxStatusTabs" class="inbox-status-tabs" role="tablist" aria-label="뱅크샐러드 가계부 상태">
             <button type="button" class="inbox-status-tab active" data-status="pending" role="tab" aria-selected="true">
               <span>검수 대기</span>
               <span class="inbox-tab-count" id="inboxCountPending">0</span>
@@ -809,7 +829,7 @@
           <label>아이콘·색상</label>
           <button type="button" id="newGroupStyleBtn" class="new-cat-style-btn" title="아이콘 및 색상 선택">
             <span id="newGroupPreviewAvatar" class="cat-svg-avatar sm"></span>
-            <span class="style-btn-label">선택 ▾</span>
+            <span class="style-btn-label inline-svg-link"><span>선택</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
           </button>
         </div>
         <div class="form-group">
@@ -820,7 +840,7 @@
           <label for="newGroupFirstSubInput">첫 상세분류 <span class="req">*</span></label>
           <input type="text" id="newGroupFirstSubInput" placeholder="예: 사료/간식" required />
         </div>
-        <button type="submit" class="btn btn-primary">＋ 추가</button>
+        <button type="submit" class="btn btn-primary inline-svg-link"><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>추가</span></button>
       </form>
 
       <div id="categoryManagerGrid" class="category-manager-grid"></div>
@@ -906,8 +926,17 @@
       <form id="expenseForm" class="stack-form">
         <input type="hidden" id="expenseId" value="" />
 
+        <!-- 뱅크샐러드 가계부 편집 시 원본 내역 요약 배너 -->
+        <div id="expBanksaladOriginBanner" class="exp-banksalad-origin-banner hidden"></div>
+
         <!-- 할부 수정 시 회차 및 일괄 반영 안내 배너 -->
         <div id="expEditInstallmentNotice" class="inst-edit-notice-banner hidden"></div>
+
+        <!-- 뱅크샐러드 가계부 편집 시 반영 가계부 선택 -->
+        <div id="expTargetLedgerGroup" class="form-group hidden">
+          <label for="expTargetLedger">반영 가계부 <span class="req">*</span></label>
+          <select id="expTargetLedger"></select>
+        </div>
 
         <div class="form-group exp-title-autocomplete-wrap" id="expTitleAutocompleteWrap">
           <label for="expTitle">지출 명 <span class="req">*</span></label>
@@ -924,7 +953,7 @@
           <div class="form-group">
             <div class="label-with-action">
               <label for="expCategory2">상세분류 <span class="req">*</span></label>
-              <button type="button" id="goManageCategoryBtn" class="text-link-btn">편집 ↗</button>
+              <button type="button" id="goManageCategoryBtn" class="text-link-btn inline-svg-link"><span>편집</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></button>
             </div>
             <select id="expCategory2" required></select>
           </div>
@@ -935,7 +964,7 @@
           <div class="form-group" style="margin: 0;">
             <div class="label-with-action">
               <label for="expLinkedAsset" style="color:#059669;">저축 계좌 선택 <span class="req">*</span></label>
-              <button type="button" id="toggleQuickNewAssetBtn" class="text-link-btn" style="color: #059669;">＋ 새 계좌</button>
+              <button type="button" id="toggleQuickNewAssetBtn" class="text-link-btn inline-svg-link" style="color: #059669;"><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>새 계좌</span></button>
             </div>
             <select id="expLinkedAsset"></select>
           </div>
@@ -1023,7 +1052,7 @@
                 <span class="dt-divider">·</span>
                 <span id="dtDisplayTimeText" class="dt-time-text">14:30</span>
               </div>
-              <span class="dt-change-label">변경 ▾</span>
+              <span class="dt-change-label inline-svg-link"><span>변경</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
             </button>
 
             <div id="dtPickerPopover" class="finlog-dt-popover hidden">
@@ -1087,6 +1116,7 @@
           </div>
           <div class="exp-submit-right-actions">
             <button type="button" id="expenseCancelModalBtn" class="btn btn-outline">취소</button>
+            <button type="button" id="expenseInboxDraftBtn" class="btn btn-outline hidden">임시 저장</button>
             <button type="submit" id="expenseSubmitBtn" class="btn btn-primary">저장</button>
           </div>
         </div>
@@ -1365,106 +1395,6 @@
     </div>
   </div>
 
-  <!-- POPUP MODAL: 수집함 단건 상세 수정 -->
-  <div id="inboxDetailModal" class="modal-backdrop hidden" style="z-index: 1050;">
-    <div class="modal-box modal-box-lg">
-      <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
-          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 20h9"/>
-            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-          </svg>
-          <h3 style="font-size: 18px; font-weight: 700;">수집 내역 상세 수정</h3>
-        </div>
-        <button type="button" id="closeInboxDetailModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
-          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <div id="inboxDetailOriginBanner" class="inbox-detail-origin-banner hidden"></div>
-
-      <form id="inboxDetailForm" class="stack-form">
-        <input type="hidden" id="inboxDetailId" value="" />
-
-        <div class="form-group">
-          <label for="inboxDetailLedger">반영 가계부 <span class="req">*</span></label>
-          <select id="inboxDetailLedger" required></select>
-        </div>
-
-        <div class="form-group">
-          <label for="inboxDetailTitle">지출 명 <span class="req">*</span></label>
-          <input type="text" id="inboxDetailTitle" placeholder="예: 스타벅스, 점심 식사" required />
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="inboxDetailCategory1">분류 <span class="req">*</span></label>
-            <select id="inboxDetailCategory1" required></select>
-          </div>
-          <div class="form-group">
-            <label for="inboxDetailCategory2">상세분류 <span class="req">*</span></label>
-            <select id="inboxDetailCategory2" required></select>
-          </div>
-        </div>
-
-        <div id="inboxDetailSavingBox" class="saving-link-banner hidden">
-          <div class="form-group" style="margin: 0;">
-            <label for="inboxDetailLinkedAsset" style="color:#059669;">저축 계좌 선택</label>
-            <select id="inboxDetailLinkedAsset"></select>
-          </div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="inboxDetailAmount">금액 (원) <span class="req">*</span></label>
-            <input type="text" inputmode="numeric" id="inboxDetailAmount" placeholder="0" autocomplete="off" required />
-          </div>
-          <div class="form-group">
-            <label for="inboxDetailDatetime">일시 <span class="req">*</span></label>
-            <input type="datetime-local" id="inboxDetailDatetime" required />
-          </div>
-        </div>
-
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="inboxDetailPlace">사용 장소 <span class="opt-label">(선택)</span></label>
-            <input type="text" id="inboxDetailPlace" placeholder="예: 스타벅스 강남점" />
-          </div>
-          <div class="form-group">
-            <label for="inboxDetailInstallmentMonths">할부 개월</label>
-            <select id="inboxDetailInstallmentMonths">
-              <option value="1">일시불</option>
-              <option value="2">2개월 할부</option>
-              <option value="3">3개월 할부</option>
-              <option value="4">4개월 할부</option>
-              <option value="5">5개월 할부</option>
-              <option value="6">6개월 할부</option>
-              <option value="9">9개월 할부</option>
-              <option value="10">10개월 할부</option>
-              <option value="12">12개월 할부</option>
-              <option value="18">18개월 할부</option>
-              <option value="24">24개월 할부</option>
-              <option value="36">36개월 할부</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="inboxDetailMemo">메모 <span class="opt-label">(선택)</span></label>
-          <input type="text" id="inboxDetailMemo" placeholder="결제수단 또는 메모" />
-        </div>
-
-        <div class="form-actions inbox-detail-footer">
-          <button type="button" id="cancelInboxDetailModalBtn" class="btn btn-outline">취소</button>
-          <div class="inbox-detail-submit-group">
-            <button type="button" id="inboxDetailSaveDraftBtn" class="btn btn-outline">임시 저장</button>
-            <button type="submit" id="inboxDetailConfirmSubmitBtn" class="btn btn-primary">저장 후 확정</button>
-          </div>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- POPUP MODAL: Gmail 자동 연동 설정 (Apps Script) -->
   <div id="gmailSyncModal" class="modal-backdrop hidden" style="z-index: 1060;">
     <div class="modal-box modal-box-xl gmail-sync-modal-box">
@@ -1505,7 +1435,7 @@
             <strong>Apps Script 프로젝트 열기</strong>
           </div>
           <p class="gmail-step-desc"><code>finlog.banksalad@gmail.com</code> 계정으로 로그인한 상태에서 Google Apps Script 새 프로젝트를 만드세요.</p>
-          <a href="https://script.google.com" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm gmail-step-link">script.google.com 열기 ↗</a>
+          <a href="https://script.google.com" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm gmail-step-link inline-svg-link"><span>script.google.com 열기</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>
         </div>
 
         <div class="gmail-step-card gmail-step-code-card">
@@ -1523,7 +1453,7 @@
             <span class="gmail-step-num">STEP 3</span>
             <strong>5분마다 자동 실행 트리거 설정</strong>
           </div>
-          <p class="gmail-step-desc">좌측 시계 아이콘(트리거) → <strong>트리거 추가</strong> → 함수: <code>syncBanksaladAttachments</code>, 시간 기반 <strong>5분마다</strong>로 저장하면 자동 수집됩니다.</p>
+          <p class="gmail-step-desc">좌측 시계 아이콘(트리거) &gt; <strong>트리거 추가</strong> &gt; 함수: <code>syncBanksaladAttachments</code>, 시간 기반 <strong>5분마다</strong>로 저장하면 자동 수집됩니다.</p>
           <button type="button" id="refreshSyncLogsBtn" class="btn btn-outline btn-sm">동기화 상태 새로고침</button>
         </div>
       </div>

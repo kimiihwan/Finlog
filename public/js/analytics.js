@@ -397,7 +397,7 @@ function renderStackedBridgeComparison(currExps, baseline, ym) {
           </div>
           <div class="bridge-flow-amounts">
             <span class="prev-amt">${formatKRW(item.prevAmt)}</span>
-            <span class="flow-arrow">→</span>
+            <span class="flow-arrow">${ACTION_SVGS.chevronRight}</span>
             <span class="curr-amt">${formatKRW(item.currAmt)}</span>
           </div>
           <div style="text-align:right;">
@@ -834,7 +834,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
                         : ''
                     }
                     <span class="breakdown-share-tag">비중 ${item.pct}%</span>
-                    ${focusedItem ? `<span class="breakdown-reset-pill">전체 보기 ↩</span>` : ''}
+                    ${focusedItem ? `<span class="breakdown-reset-pill inline-svg-link"><span>전체 보기</span>${ACTION_SVGS.refund}</span>` : ''}
                   </div>
                 </div>
               </div>
@@ -1296,7 +1296,7 @@ function renderFocusedCategorySubDonut(cat1, exps) {
     if (headActionEl) {
       headActionEl.innerHTML =
         activeFilterC2 !== 'ALL'
-          ? `<button type="button" class="focused-subcat-clear-btn" onclick="toggleSubcategoryFilter('ALL')">상세 필터 해제 ✕</button>`
+          ? `<button type="button" class="focused-subcat-clear-btn inline-svg-link" onclick="toggleSubcategoryFilter('ALL')"><span>상세 필터 해제</span>${ACTION_SVGS.close}</button>`
           : `<span class="focused-subcat-hint">항목 클릭 시 내역 필터</span>`;
     }
 
@@ -1380,7 +1380,7 @@ function renderFocusedCategorySubDonut(cat1, exps) {
       <div class="focused-subcat-head-action">
         ${
           activeFilterC2 !== 'ALL'
-            ? `<button type="button" class="focused-subcat-clear-btn" onclick="toggleSubcategoryFilter('ALL')">상세 필터 해제 ✕</button>`
+            ? `<button type="button" class="focused-subcat-clear-btn inline-svg-link" onclick="toggleSubcategoryFilter('ALL')"><span>상세 필터 해제</span>${ACTION_SVGS.close}</button>`
             : `<span class="focused-subcat-hint">항목 클릭 시 내역 필터</span>`
         }
       </div>
@@ -1637,7 +1637,7 @@ function renderMonthComparisonChartAndTable(currExps, baseline) {
             ${renderCatAvatarHtml(r.cat1)}
             <div class="mom-cat-meta">
               <strong>${escapeHtml(r.cat1)}</strong>
-              <small>당월 비중 ${r.currShare}% <span class="comp-drilldown-hint">내역 ↗</span></small>
+              <small>당월 비중 ${r.currShare}% <span class="comp-drilldown-hint inline-svg-link"><span>내역</span>${ACTION_SVGS.externalLink}</span></small>
             </div>
           </div>
 
