@@ -33,12 +33,6 @@ function getInboxRecommendLabel(source) {
   }
 }
 
-function getInboxTypeSlug(rawType) {
-  if (rawType === '이체') return 'transfer';
-  if (rawType === '수입') return 'income';
-  return 'expense';
-}
-
 function formatInboxTimestamp(isoStr) {
   if (!isoStr) return '-';
   const d = new Date(isoStr);
@@ -51,12 +45,25 @@ function formatInboxTimestamp(isoStr) {
   return `${y}.${m}.${day} ${hh}:${mm}`;
 }
 
+function formatInboxShortTimestamp(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  if (Number.isNaN(d.getTime())) return String(isoStr);
+  const y = String(d.getFullYear()).slice(2);
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${y}.${m}.${day} ${hh}:${mm}`;
+}
+
 function formatInboxExcelDatetime(dtStr) {
   if (!dtStr) return '-';
-  const [datePart, timePart] = String(dtStr).split('T');
+  const [datePart, timePart] = String(dtStr).trim().split(/[T ]/);
   const cleanDate = (datePart || '').replace(/-/g, '.');
+  const shortDate = /^\d{4}\.\d{2}\.\d{2}$/.test(cleanDate) ? cleanDate.slice(2) : cleanDate;
   const cleanTime = timePart ? timePart.slice(0, 5) : '';
-  return cleanTime ? `${cleanDate} ${cleanTime}` : cleanDate || '-';
+  return cleanTime ? `${shortDate} ${cleanTime}` : shortDate || '-';
 }
 
 function maskInboxToken(token) {
@@ -71,17 +78,6 @@ function syncInboxBadges() {
     state.inboxData?.counts?.pending ?? state.inboxPendingCount ?? 0
   );
   state.inboxPendingCount = pendingCount;
-
-  const badgeEl = document.getElementById('headerInboxCountBadge');
-  if (badgeEl) {
-    if (pendingCount > 0) {
-      badgeEl.textContent = pendingCount > 99 ? '99+' : String(pendingCount);
-      badgeEl.classList.remove('hidden');
-    } else {
-      badgeEl.textContent = '0';
-      badgeEl.classList.add('hidden');
-    }
-  }
 
   const bannerEl = document.getElementById('inboxPendingAlertBanner');
   const bannerTextEl = document.getElementById('inboxPendingAlertText');
@@ -103,22 +99,10 @@ function syncInboxBadges() {
   }
 
   const syncLogs = state.inboxData?.syncLogs || [];
-  const lastLog = syncLogs[0] || null;
   const lastWebhookOk = syncLogs.find((l) => l.source === 'webhook' && l.status === 'success');
   const dotEl = document.getElementById('gmailSyncStatusDot');
   if (dotEl) {
     dotEl.classList.toggle('connected', Boolean(lastWebhookOk));
-  }
-
-  const lastMetaEl = document.getElementById('inboxLastSyncMeta');
-  if (lastMetaEl) {
-    if (lastLog) {
-      const srcLabel = lastLog.source === 'webhook' ? 'Gmail 웹훅' : '엑셀 업로드';
-      const statusLabel = lastLog.status === 'error' ? '실패' : `${Number(lastLog.addedCount || 0)}건 수집`;
-      lastMetaEl.textContent = `최근 동기화: ${formatInboxTimestamp(lastLog.at)} · ${srcLabel} (${statusLabel})`;
-    } else {
-      lastMetaEl.textContent = '최근 동기화 기록 없음';
-    }
   }
 
   if (typeof renderUserSelectionCounts === 'function') {
@@ -171,9 +155,6 @@ function openInboxView() {
   const inboxPanel = document.getElementById('tab-inbox');
   if (inboxPanel) inboxPanel.classList.add('active');
   document.body.classList.add('is-inbox-view');
-
-  const openBtn = document.getElementById('openInboxBtn');
-  if (openBtn) openBtn.classList.add('active');
 
   if (typeof saveAuthSession === 'function') {
     saveAuthSession('inbox', state.currentUser);
@@ -353,16 +334,15 @@ function syncInboxBulkBar(filteredItems) {
   }
 }
 
-function renderInboxExcelRowHtml(item, rowNumber) {
+function renderInboxExcelRowHtml(item) {
   const status = item.status || 'pending';
   const isPending = status === 'pending';
   const isConfirmed = status === 'confirmed';
   const isSelected = (state.inboxSelectedIds || []).includes(item.id);
   const isDupSuspect = Boolean(item.possibleDuplicateInDb || item.isDuplicateSuspect);
-  const typeLabel = item.rawType || '지출';
-  const typeSlug = getInboxTypeSlug(typeLabel);
   const dtStr = item.datetime || (item.rawDate ? `${item.rawDate}T${item.rawTime || '00:00'}` : '');
   const dtFormatted = formatInboxExcelDatetime(dtStr);
+  const dtFullTitle = dtStr ? dtStr.replace('T', ' ').slice(0, 16) : '-';
   const itemAmount = Number(item.amount || Math.abs(item.rawAmount || 0));
 
   const cat1Keys = Object.keys(state.categories || {});
@@ -385,33 +365,27 @@ function renderInboxExcelRowHtml(item, rowNumber) {
       ? ledgerAssets.find((a) => a.id === item.linkedAssetId)?.name || ''
       : '';
 
-  const warnChips = [];
+  const inlineBadges = [];
   if (isDupSuspect && isPending) {
-    warnChips.push(`<span class="inbox-warn-badge dup">${ACTION_SVGS.warning}<span>중복 의심</span></span>`);
+    inlineBadges.push(`<span class="inbox-warn-badge dup">${ACTION_SVGS.warning}<span>중복 의심</span></span>`);
   }
   if (item.isRefund) {
-    warnChips.push(`<span class="inbox-warn-badge refund">${ACTION_SVGS.refund}<span>환불·취소</span></span>`);
+    inlineBadges.push(`<span class="inbox-warn-badge refund">${ACTION_SVGS.refund}<span>환불·취소</span></span>`);
   }
   if (item.isForeignCurrency) {
     const curCode = item.currency && item.currency !== 'KRW' ? ` (${escapeHtml(item.currency)})` : '';
-    warnChips.push(`<span class="inbox-warn-badge fx">${ACTION_SVGS.currency}<span>외화${curCode}</span></span>`);
+    inlineBadges.push(`<span class="inbox-warn-badge fx">${ACTION_SVGS.currency}<span>외화${curCode}</span></span>`);
   }
   const instMonths = Number(item.installmentMonths || 1);
   if (instMonths > 1) {
-    warnChips.push(`<span class="inbox-inst-pill">할부 ${instMonths}개월</span>`);
+    inlineBadges.push(`<span class="inbox-inst-pill">할부 ${instMonths}개월</span>`);
+  }
+  if (status === 'excluded') {
+    inlineBadges.push(`<span class="inbox-status-pill excluded">${escapeHtml(item.autoExcludeReason || '제외')}</span>`);
   }
 
-  const recommendLabel = getInboxRecommendLabel(item.recommendSource);
   const safeId = escapeHtml(item.id);
   const displayTitle = item.title || item.rawTitle || '-';
-  const rawCatText = `${item.rawCategory1 || '-'} > ${item.rawCategory2 || '-'}`;
-
-  let statusPillHtml = `<span class="inbox-status-pill pending">검수 대기</span>`;
-  if (isConfirmed) {
-    statusPillHtml = `<span class="inbox-status-pill confirmed">확정됨</span>`;
-  } else if (status === 'excluded') {
-    statusPillHtml = `<span class="inbox-status-pill excluded">${escapeHtml(item.autoExcludeReason || '수동 제외')}</span>`;
-  }
 
   let actionsHtml = '';
   if (isPending) {
@@ -426,10 +400,10 @@ function renderInboxExcelRowHtml(item, rowNumber) {
     `;
   } else if (isConfirmed) {
     actionsHtml = `
-      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="detail" data-id="${safeId}" title="상세 보기">
+      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="detail" data-id="${safeId}" title="편집">
         ${ACTION_SVGS.edit}<span>편집</span>
       </button>
-      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="unconfirm" data-id="${safeId}">확정 취소</button>
+      <button type="button" class="btn btn-outline btn-xs inbox-action-btn" data-action="unconfirm" data-id="${safeId}">취소</button>
     `;
   } else {
     actionsHtml = `
@@ -452,57 +426,36 @@ function renderInboxExcelRowHtml(item, rowNumber) {
             : `<span class="inbox-cell-muted">-</span>`
         }
       </td>
-      <td class="col-num">${rowNumber}</td>
-      <td class="col-dt" title="${escapeHtml(dtStr.replace('T', ' '))}">${escapeHtml(dtFormatted)}</td>
-      <td class="col-type"><span class="inbox-type-badge type-${typeSlug}">${escapeHtml(typeLabel)}</span></td>
-      <td class="col-title">
-        <div class="inbox-excel-title-cell">
-          <button type="button" class="inbox-excel-title-btn" data-action="detail" data-id="${safeId}" title="${escapeHtml(displayTitle)} · 클릭하여 편집">
-            ${escapeHtml(displayTitle)}
-          </button>
-          ${warnChips.length ? `<div class="inbox-excel-chips">${warnChips.join('')}</div>` : ''}
-          ${
-            item.place
-              ? `<div class="inbox-excel-place">${ACTION_SVGS.pin}<span>${escapeHtml(item.place)}</span></div>`
-              : ''
-          }
-        </div>
-      </td>
-      <td class="col-amount text-right">
-        <strong class="inbox-item-amount ${item.isRefund ? 'is-refund' : ''}">${formatKRW(itemAmount)}</strong>
-      </td>
-      <td class="col-raw-cat" title="${escapeHtml(rawCatText)}">${escapeHtml(rawCatText)}</td>
-      <td class="col-pay" title="${escapeHtml(item.paymentMethod || '')}">${escapeHtml(item.paymentMethod || '-')}</td>
       <td class="col-ledger">
         <span class="inbox-ledger-pill" style="background:${pal.soft}; color:${pal.text}; border-color:${pal.border};">
           <span class="inbox-ledger-pill-icon">${getLedgerIconSvg(ledger?.iconKey)}</span>
           <span>${escapeHtml(ledger?.name || getLedgerLabel(targetLedgerId))}</span>
         </span>
       </td>
+      <td class="col-dt" title="${escapeHtml(dtFullTitle)}">${escapeHtml(dtFormatted)}</td>
+      <td class="col-title">
+        <div class="inbox-excel-title-cell">
+          <button type="button" class="inbox-excel-title-btn" data-action="detail" data-id="${safeId}" title="${escapeHtml(displayTitle)}">
+            ${escapeHtml(displayTitle)}
+          </button>
+          ${inlineBadges.length ? `<div class="inbox-excel-chips">${inlineBadges.join('')}</div>` : ''}
+        </div>
+      </td>
       <td class="col-rec">
         <div class="inbox-excel-rec-cell">
           <div class="inbox-excel-cat-line">
             ${renderCatAvatarHtml(curCat1, 'xs')}
             <span class="inbox-excel-cat-text">${escapeHtml(curCat1)} &gt; ${escapeHtml(curCat2)}</span>
-            ${
-              recommendLabel
-                ? `<span class="inbox-rec-sparkle" title="${escapeHtml(recommendLabel)}">${ACTION_SVGS.sparkle}</span>`
-                : ''
-            }
           </div>
           ${
-            curCat1 === '저축'
-              ? `<div class="inbox-excel-asset">${ACTION_SVGS.bank}<span>${escapeHtml(linkedAssetName || '계좌 미지정')}</span></div>`
+            curCat1 === '저축' && linkedAssetName
+              ? `<span class="inbox-excel-asset">${ACTION_SVGS.bank}<span>${escapeHtml(linkedAssetName)}</span></span>`
               : ''
           }
         </div>
       </td>
-      <td class="col-memo">
-        <div class="inbox-excel-memo-cell">
-          ${statusPillHtml}
-          ${item.memo ? `<span class="inbox-excel-memo-text" title="${escapeHtml(item.memo)}">${escapeHtml(item.memo)}</span>` : ''}
-          ${isConfirmed && item.confirmedAt ? `<span class="inbox-status-time">${escapeHtml(formatInboxTimestamp(item.confirmedAt))}</span>` : ''}
-        </div>
+      <td class="col-amount text-right">
+        <strong class="inbox-item-amount ${item.isRefund ? 'is-refund' : ''}">${formatKRW(itemAmount)}</strong>
       </td>
       <td class="col-actions sticky-right">
         <div class="inbox-excel-actions">
@@ -544,8 +497,7 @@ function renderInboxView() {
     listEl.innerHTML = `
       <div class="inbox-empty-state">
         <div class="inbox-empty-icon">${ACTION_SVGS.banksalad}</div>
-        <strong>뱅크샐러드 가계부 데이터를 불러오는 중입니다...</strong>
-        <span>잠시만 기다려주세요.</span>
+        <strong>불러오는 중...</strong>
       </div>
     `;
     return;
@@ -554,20 +506,14 @@ function renderInboxView() {
   if (filtered.length === 0) {
     syncInboxBulkBar(filtered);
     const emptyMsgMap = {
-      pending: '검수 대기 중인 내역이 없습니다',
-      confirmed: '확정된 뱅크샐러드 내역이 없습니다',
-      excluded: '제외된 뱅크샐러드 내역이 없습니다'
-    };
-    const emptySubMap = {
-      pending: '상단의 [엑셀 올리기] 또는 [Gmail 자동 연동]으로 뱅크샐러드 내역을 불러오세요.',
-      confirmed: '검수 대기 탭에서 내역을 확정하면 여기에 이력이 표시됩니다.',
-      excluded: '수입·일반 이체·중복 또는 수동 제외한 항목이 여기에 표시됩니다.'
+      pending: '대기 내역 없음',
+      confirmed: '확정 내역 없음',
+      excluded: '제외 내역 없음'
     };
     listEl.innerHTML = `
       <div class="inbox-empty-state">
         <div class="inbox-empty-icon">${state.inboxStatusTab === 'pending' ? ACTION_SVGS.sparkle : ACTION_SVGS.folderEmpty}</div>
-        <strong>${escapeHtml(emptyMsgMap[state.inboxStatusTab] || '내역이 없습니다')}</strong>
-        <span>${escapeHtml(emptySubMap[state.inboxStatusTab] || '')}</span>
+        <strong>${escapeHtml(emptyMsgMap[state.inboxStatusTab] || '내역 없음')}</strong>
       </div>
     `;
     return;
@@ -587,21 +533,16 @@ function renderInboxView() {
             <th class="col-check">
               ${!isConfirmedTab ? `<input type="checkbox" class="inbox-table-select-all" aria-label="전체 선택" />` : ''}
             </th>
-            <th class="col-num">#</th>
-            <th class="col-dt">일시</th>
-            <th class="col-type">구분</th>
-            <th class="col-title">내역</th>
-            <th class="col-amount text-right">금액</th>
-            <th class="col-raw-cat">원본 분류</th>
-            <th class="col-pay">결제수단</th>
             <th class="col-ledger">반영 가계부</th>
-            <th class="col-rec">추천 카테고리 / 연결자산</th>
-            <th class="col-memo">메모 / 상태</th>
+            <th class="col-dt">일시</th>
+            <th class="col-title">지출 명</th>
+            <th class="col-rec">추천 카테고리</th>
+            <th class="col-amount text-right">금액</th>
             <th class="col-actions sticky-right">작업</th>
           </tr>
         </thead>
         <tbody>
-          ${filtered.map((item, idx) => renderInboxExcelRowHtml(item, idx + 1)).join('')}
+          ${filtered.map((item) => renderInboxExcelRowHtml(item)).join('')}
         </tbody>
       </table>
     </div>
@@ -896,27 +837,26 @@ function renderExpBanksaladOriginBanner(item) {
     badges.push(`<span class="inbox-recommend-pill">${ACTION_SVGS.sparkle}<span>${escapeHtml(recLabel)}</span></span>`);
   }
 
-  const rawDt = item.rawDate ? `${item.rawDate} ${item.rawTime || ''}`.trim() : formatInboxExcelDatetime(item.datetime);
+  const rawDtSrc = item.rawDate
+    ? `${item.rawDate}${item.rawTime ? `T${item.rawTime}` : ''}`
+    : item.datetime;
+  const rawDt = formatInboxExcelDatetime(rawDtSrc);
   const rawCat = `${item.rawCategory1 || '-'} > ${item.rawCategory2 || '-'}`;
   const payMethod = item.paymentMethod || '결제수단 미상';
-  const rawTitle = item.rawTitle || item.title || '-';
 
   banner.innerHTML = `
     <div class="inbox-origin-line">
       <div class="inbox-origin-meta">
-        <span class="inbox-origin-tag">${ACTION_SVGS.banksalad}<span>원본 내역</span></span>
-        <span>${escapeHtml(rawDt)} · ${escapeHtml(item.rawType || '지출')} · ${escapeHtml(rawCat)} · ${escapeHtml(payMethod)}</span>
+        <span class="inbox-origin-tag">[원본]</span>
+        <span>${escapeHtml(rawDt)} · ${escapeHtml(rawCat)} · ${escapeHtml(payMethod)}</span>
       </div>
       ${badges.length ? `<div class="inbox-origin-badges">${badges.join('')}</div>` : ''}
     </div>
-    <div class="inbox-origin-sub">
-      <span>원본 적요: <strong>${escapeHtml(rawTitle)}</strong> (${formatKRW(Math.abs(Number(item.rawAmount ?? item.amount ?? 0)))})</span>
-      ${
-        item.status === 'confirmed'
-          ? `<span class="inbox-origin-confirmed-note">이미 확정 완료된 내역입니다. 수정하려면 먼저 '확정 취소' 후 편집하세요.</span>`
-          : ''
-      }
-    </div>
+    ${
+      item.status === 'confirmed'
+        ? `<div class="inbox-origin-confirmed-note">확정됨 · 수정하려면 확정 취소 필요</div>`
+        : ''
+    }
   `;
   banner.classList.remove('hidden');
 }
@@ -1344,7 +1284,7 @@ function renderGmailSyncModal() {
   const settings = state.inboxData?.settings || {};
   const syncLogs = state.inboxData?.syncLogs || [];
   const token = settings.importToken || '';
-  const { isLocal, webhookUrl } = getWebhookEndpointInfo();
+  const { webhookUrl } = getWebhookEndpointInfo();
 
   const lastWebhookOk = syncLogs.find((l) => l.source === 'webhook' && l.status === 'success');
   const lastWebhookAny = syncLogs.find((l) => l.source === 'webhook');
@@ -1366,9 +1306,11 @@ function renderGmailSyncModal() {
   const lastAtEl = document.getElementById('gmailSyncLastAt');
   if (lastAtEl) {
     if (lastWebhookAny) {
-      lastAtEl.textContent = `최근 웹훅: ${formatInboxTimestamp(lastWebhookAny.at)} · ${lastWebhookAny.fileName || '첨부파일'}`;
+      lastAtEl.textContent = formatInboxShortTimestamp(lastWebhookAny.at);
+      lastAtEl.classList.remove('hidden');
     } else {
-      lastAtEl.textContent = '아직 Gmail 웹훅 수신 이력이 없습니다. 아래 가이드를 따라 설정해주세요.';
+      lastAtEl.textContent = '';
+      lastAtEl.classList.add('hidden');
     }
   }
 
@@ -1383,9 +1325,7 @@ function renderGmailSyncModal() {
 
   const originHintEl = document.getElementById('gmailWebhookOriginHint');
   if (originHintEl) {
-    originHintEl.innerHTML = isLocal
-      ? `현재 로컬(<code>localhost</code>) 환경이므로 운영 서버 웹훅 주소(<code>${escapeHtml(INBOX_PROD_WEBHOOK_URL)}</code>)가 자동 반영되었습니다. <code>Code.gs</code>에 붙여넣고 <code>syncBanksaladAttachments</code>를 1회 실행해 권한을 허용하세요.`
-      : `아래 스크립트를 복사해 <code>Code.gs</code>에 붙여넣고 <code>syncBanksaladAttachments</code>를 1회 실행해 Gmail 권한을 허용하세요. (수신 주소: <code>${escapeHtml(webhookUrl)}</code>)`;
+    originHintEl.innerHTML = `수신 주소: <code>${escapeHtml(webhookUrl)}</code>`;
   }
 
   const codePre = document.getElementById('appsScriptCodePre');
@@ -1397,7 +1337,7 @@ function renderGmailSyncModal() {
   if (logListEl) {
     const recentLogs = syncLogs.slice(0, 10);
     if (recentLogs.length === 0) {
-      logListEl.innerHTML = `<div class="gmail-log-empty">아직 수집·동기화 이력이 없습니다.</div>`;
+      logListEl.innerHTML = `<div class="gmail-log-empty">이력 없음</div>`;
     } else {
       logListEl.innerHTML = recentLogs
         .map((log) => {

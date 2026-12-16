@@ -1,7 +1,5 @@
 function switchTab(tabId) {
   document.body.classList.remove('is-inbox-view');
-  const openInboxBtn = document.getElementById('openInboxBtn');
-  if (openInboxBtn) openInboxBtn.classList.remove('active');
 
   document.querySelectorAll('.tab-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.tab === tabId);
@@ -1011,10 +1009,6 @@ function bindCategoryAndSettingsEvents() {
 }
 
 function bindInboxEvents() {
-  const openInboxBtn = document.getElementById('openInboxBtn');
-  if (openInboxBtn) {
-    openInboxBtn.addEventListener('click', openInboxView);
-  }
   const openBannerBtn = document.getElementById('openInboxFromBannerBtn');
   if (openBannerBtn) {
     openBannerBtn.addEventListener('click', openInboxView);

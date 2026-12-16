@@ -117,7 +117,12 @@ function spawnQuizFloatingEmojis(emojiList) {
 }
 
 function applyActiveLedgerTheme() {
-  const hex = typeof getCurrentUserAccentHex === 'function' ? getCurrentUserAccentHex() : '#4f46e5';
+  const isInbox = Boolean(document.body?.classList.contains('is-inbox-view'));
+  const hex = isInbox
+    ? '#059669'
+    : typeof getCurrentUserAccentHex === 'function'
+    ? getCurrentUserAccentHex()
+    : '#4f46e5';
   const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
   const pal = computeLedgerPalette(hex, isDark);
   const s = document.body?.style;
@@ -137,12 +142,10 @@ function buildLedgerMetaSummary(ledger, info) {
   const assets = Number(info?.assets || 0);
   const expenses = Number(info?.expenses || 0);
   const statParts = [];
-  if (assets > 0) statParts.push(`계좌 ${assets}개`);
-  if (expenses > 0) statParts.push(`지출 ${expenses}건`);
-  const statStr = statParts.length > 0 ? statParts.join(' · ') : '새 가계부';
-  if (desc) return `${desc} · ${statStr}`;
-  const typeMeta = LEDGER_TYPE_META[ledger.type] || LEDGER_TYPE_META.purpose;
-  return `${typeMeta.label} 가계부 · ${statStr}`;
+  if (assets > 0) statParts.push(`계좌 ${assets}`);
+  if (expenses > 0) statParts.push(`지출 ${expenses}`);
+  const statStr = statParts.length > 0 ? statParts.join(' · ') : '내역 없음';
+  return desc ? `${desc} · ${statStr}` : statStr;
 }
 
 function renderUserSelectionCounts() {
@@ -234,7 +237,7 @@ function renderUserSelectionCounts() {
               <span class="user-profile-tag banksalad-badge">연동</span>
               <span class="banksalad-pending-pill ${countBadgeClass}">${escapeHtml(countBadgeText)}</span>
             </div>
-            <span class="user-profile-meta">엑셀·Gmail 자동 연동 내역 검수 및 가계부 반영</span>
+            <span class="user-profile-meta">엑셀 · Gmail 연동</span>
           </div>
           <span class="user-profile-arrow">${ACTION_SVGS.chevronRight}</span>
         </button>
@@ -303,7 +306,7 @@ function syncHeaderUserBadge() {
 
   const settingsMeta = document.getElementById('settingsLedgerCountMeta');
   if (settingsMeta) {
-    settingsMeta.textContent = `추가 · 편집 · 전환 · ${ledgers.length}개`;
+    settingsMeta.textContent = `${ledgers.length}개`;
   }
 
   renderHeaderUserPopover();
@@ -330,13 +333,11 @@ function renderHeaderUserPopover() {
     const desc = (ledger.description || '').trim();
     const assets = Number(info?.assets || 0);
     const expenses = Number(info?.expenses || 0);
-    let metaTxt = desc || `${typeMeta.label} 가계부`;
-    if (assets > 0 || expenses > 0) {
-      const parts = [];
-      if (assets > 0) parts.push(`계좌 ${assets}개`);
-      if (expenses > 0) parts.push(`지출 ${expenses}건`);
-      metaTxt = desc ? `${desc} · ${parts.join(' · ')}` : parts.join(' · ');
-    }
+    const parts = [];
+    if (assets > 0) parts.push(`계좌 ${assets}`);
+    if (expenses > 0) parts.push(`지출 ${expenses}`);
+    const statStr = parts.length > 0 ? parts.join(' · ') : '내역 없음';
+    const metaTxt = desc ? `${desc} · ${statStr}` : statStr;
 
     return `
       <button
@@ -457,7 +458,6 @@ window.quickSwitchFinlogUser = async function (userKey) {
   }
   if (isInbox) {
     document.body.classList.remove('is-inbox-view');
-    document.getElementById('openInboxBtn')?.classList.remove('active');
     document.querySelectorAll('.tab-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === 'tab-expenses');
     });
@@ -526,7 +526,6 @@ window.selectFinlogUser = async function (userKey) {
   const validKey = typeof userKey === 'string' && userKey.trim() ? userKey.trim() : 'heehwan';
   if (document.body.classList.contains('is-inbox-view')) {
     document.body.classList.remove('is-inbox-view');
-    document.getElementById('openInboxBtn')?.classList.remove('active');
     document.querySelectorAll('.tab-btn').forEach((b) => {
       b.classList.toggle('active', b.dataset.tab === 'tab-expenses');
     });

@@ -1297,7 +1297,7 @@ function renderFocusedCategorySubDonut(cat1, exps) {
       headActionEl.innerHTML =
         activeFilterC2 !== 'ALL'
           ? `<button type="button" class="focused-subcat-clear-btn inline-svg-link" onclick="toggleSubcategoryFilter('ALL')"><span>상세 필터 해제</span>${ACTION_SVGS.close}</button>`
-          : `<span class="focused-subcat-hint">항목 클릭 시 내역 필터</span>`;
+          : '';
     }
 
     const centerWrapEl = panelEl.querySelector('.focused-subcat-center');
@@ -1381,7 +1381,7 @@ function renderFocusedCategorySubDonut(cat1, exps) {
         ${
           activeFilterC2 !== 'ALL'
             ? `<button type="button" class="focused-subcat-clear-btn inline-svg-link" onclick="toggleSubcategoryFilter('ALL')"><span>상세 필터 해제</span>${ACTION_SVGS.close}</button>`
-            : `<span class="focused-subcat-hint">항목 클릭 시 내역 필터</span>`
+            : ''
         }
       </div>
     </div>

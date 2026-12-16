@@ -102,8 +102,7 @@ function renderLedgerManageModal() {
   if (customLedgers.length === 0) {
     html += `
       <div class="ledger-empty-card">
-        <div class="ledger-empty-title">아직 목적별 가계부가 없어요</div>
-        <p class="ledger-empty-sub">결혼 준비, 기념일 여행, 집들이·이사 등 목표별로 예산과 지출을 분리해 관리해보세요.</p>
+        <div class="ledger-empty-title">목적별 가계부 없음</div>
         <div class="ledger-template-chips">
           ${LEDGER_QUICK_TEMPLATES.map(
             (tpl, idx) => `

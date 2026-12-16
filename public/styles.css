@@ -2748,7 +2748,7 @@ select:focus {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 12px 13px;
+  padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
   background: #ffffff;
@@ -3437,13 +3437,6 @@ select:focus {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.user-select-sub {
-  font-size: 13px;
-  color: var(--text-secondary);
-  margin: -6px 0 18px;
-  line-height: 1.45;
 }
 
 .user-select-grid {
@@ -8174,7 +8167,7 @@ body[data-color-mode="dark"] .subcat-mini-bar-track {
 /* 1) Balanced App Shell, Floating Glassmorphic Header & Navigation */
 .app-shell {
   max-width: 1280px;
-  padding: 12px 20px 48px;
+  padding: 10px 18px 40px;
 }
 
 .app-shell::before {
@@ -8196,8 +8189,8 @@ body[data-color-mode="dark"] .subcat-mini-bar-track {
   position: sticky;
   top: 12px;
   z-index: 100;
-  padding: 10px 16px;
-  margin-bottom: 14px;
+  padding: 9px 14px;
+  margin-bottom: 12px;
   border-radius: 18px;
   gap: 12px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 250, 255, 0.95) 100%);
@@ -8311,7 +8304,7 @@ body[data-color-mode="dark"] .subcat-mini-bar-track {
 }
 
 .main-tabs.main-gnb-bar {
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   padding: 4px;
   border-radius: 14px;
   gap: 6px;
@@ -8341,16 +8334,16 @@ body[data-color-mode="dark"] .subcat-mini-bar-track {
 }
 
 .card {
-  padding: 18px 20px;
+  padding: 15px 18px;
   border-radius: 18px;
 }
 
 .mt-20 {
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .mt-14 {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .card-title {
@@ -8421,20 +8414,6 @@ body[data-color-mode="dark"] .subcat-mini-bar-track {
   gap: 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid rgba(199, 210, 254, 0.55);
-}
-
-.donut-stage-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--user-accent, #4f46e5);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  line-height: 1.2;
-  white-space: nowrap;
 }
 
 .donut-stage-title {
@@ -8620,16 +8599,6 @@ body[data-color-mode="dark"] .subcat-mini-bar-track {
   font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.focused-subcat-hint {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--text-muted);
-  background: #f1f5f9;
-  padding: 3px 9px;
-  border-radius: 999px;
-  white-space: nowrap;
 }
 
 .focused-subcat-clear-btn {
@@ -9448,11 +9417,6 @@ body[data-color-mode="dark"] .donut-stage-head {
   border-bottom-color: rgba(71, 85, 105, 0.55);
 }
 
-body[data-color-mode="dark"] .donut-stage-badge {
-  background: var(--user-accent, #6366f1);
-  color: #ffffff;
-}
-
 body[data-color-mode="dark"] .donut-stage-title {
   color: #f1f5f9;
 }
@@ -9473,7 +9437,6 @@ body[data-color-mode="dark"] .focused-subcat-head {
   border-bottom-color: #23304a;
 }
 
-body[data-color-mode="dark"] .focused-subcat-hint,
 body[data-color-mode="dark"] .focused-subcat-center-count,
 body[data-color-mode="dark"] .focused-subcat-bar-track {
   background: #0f172a !important;
@@ -9889,17 +9852,11 @@ body[data-color-mode="dark"] .account-card-rich:hover {
 .ledger-manage-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
-  margin-bottom: 14px;
-  padding-bottom: 12px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--border-color);
-}
-
-.ledger-manage-toolbar-sub {
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  margin: 0;
 }
 
 .ledger-manage-list {
@@ -10051,15 +10008,7 @@ body[data-color-mode="dark"] .account-card-rich:hover {
   font-size: 14px;
   font-weight: 800;
   color: var(--text-main);
-  margin-bottom: 4px;
-}
-
-.ledger-empty-sub {
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin: 0 auto 14px;
-  max-width: 360px;
-  line-height: 1.45;
+  margin-bottom: 10px;
 }
 
 .ledger-template-chips {
@@ -10582,45 +10531,18 @@ body[data-color-mode="dark"] .finlog-select-trigger:disabled {
    ============================================================ */
 
 body.is-inbox-view .month-selector-bar,
+body.is-inbox-view .main-tabs,
 body.is-inbox-view #fabAddExpenseBtn {
   display: none !important;
 }
 
-.inbox-header-btn {
-  position: relative;
-}
-
-.inbox-header-btn.active {
-  background: var(--user-accent);
-  border-color: var(--user-accent);
-  color: #ffffff;
-  box-shadow: 0 4px 12px var(--user-accent-glow, rgba(79, 70, 229, 0.25));
-}
-
-.inbox-header-btn.active:hover {
-  background: var(--user-accent-hover);
-  border-color: var(--user-accent-hover);
-  color: #ffffff;
-}
-
-.inbox-header-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--rose);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.inbox-header-btn.active .inbox-header-badge {
-  background: #ffffff;
-  color: var(--user-accent);
+body.is-inbox-view .top-header {
+  background: linear-gradient(135deg, rgba(236, 253, 245, 0.96) 0%, rgba(255, 255, 255, 0.96) 100%);
+  border-color: rgba(16, 185, 129, 0.42);
+  box-shadow:
+    0 10px 28px -10px rgba(5, 150, 105, 0.14),
+    0 2px 6px rgba(5, 150, 105, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 /* Pending Alert Banner on #tab-expenses */
@@ -10665,7 +10587,8 @@ body.is-inbox-view #fabAddExpenseBtn {
 .inbox-hero-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  padding: 14px 18px;
+  gap: 12px;
 }
 
 .inbox-hero-top {
@@ -10709,12 +10632,6 @@ body.is-inbox-view #fabAddExpenseBtn {
   border-color: var(--user-accent-border);
 }
 
-.inbox-last-sync-meta {
-  font-size: 12.5px;
-  color: var(--text-secondary);
-  margin-top: 2px;
-}
-
 .inbox-hero-actions {
   display: flex;
   align-items: center;
@@ -10753,15 +10670,15 @@ body.is-inbox-view #fabAddExpenseBtn {
 
 .inbox-dropzone {
   border: 2px dashed #cbd5e1;
-  border-radius: 16px;
+  border-radius: 14px;
   background: var(--bg-subtle);
-  padding: 24px 18px;
+  padding: 16px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 8px;
+  gap: 6px;
   cursor: pointer;
   transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
 }
@@ -10778,25 +10695,20 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-dropzone-icon {
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1;
 }
 
 .inbox-dropzone-texts {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .inbox-dropzone-texts strong {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--text-main);
-}
-
-.inbox-dropzone-texts span {
-  font-size: 12.5px;
-  color: var(--text-secondary);
 }
 
 .inbox-upload-options-row {
@@ -10847,7 +10759,7 @@ body.is-inbox-view #fabAddExpenseBtn {
 .inbox-list-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   max-width: 100%;
 }
@@ -11049,8 +10961,8 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-excel-table {
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
+  min-width: 660px;
   border-collapse: separate;
   border-spacing: 0;
   font-size: 12.5px;
@@ -11066,7 +10978,7 @@ body.is-inbox-view #fabAddExpenseBtn {
   font-size: 11.5px;
   font-weight: 800;
   text-align: left;
-  padding: 9px 10px;
+  padding: 8px 10px;
   border-bottom: 1.5px solid var(--border-color);
   border-right: 1px solid #eef2f6;
   white-space: nowrap;
@@ -11085,7 +10997,7 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-excel-table tbody td {
-  padding: 8px 10px;
+  padding: 7px 10px;
   border-bottom: 1px solid #eef2f6;
   border-right: 1px solid #f1f5f9;
   vertical-align: middle;
@@ -11127,16 +11039,8 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-excel-table .col-check {
-  width: 38px;
+  width: 36px;
   text-align: center;
-}
-
-.inbox-excel-table .col-num {
-  width: 40px;
-  text-align: center;
-  color: var(--text-muted);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 
 .inbox-excel-table .col-dt {
@@ -11146,19 +11050,15 @@ body.is-inbox-view #fabAddExpenseBtn {
   font-variant-numeric: tabular-nums;
 }
 
-.inbox-excel-table .col-type {
-  white-space: nowrap;
-}
-
 .inbox-excel-table .col-title {
-  min-width: 210px;
-  max-width: 290px;
+  min-width: 150px;
+  max-width: 300px;
 }
 
 .inbox-excel-title-cell {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -11166,6 +11066,7 @@ body.is-inbox-view #fabAddExpenseBtn {
   background: transparent;
   border: none;
   padding: 0;
+  min-width: 0;
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -11184,35 +11085,15 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-excel-chips {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.inbox-excel-place {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .inbox-excel-table .col-amount {
   white-space: nowrap;
-  min-width: 96px;
-}
-
-.inbox-excel-table .col-raw-cat,
-.inbox-excel-table .col-pay {
-  max-width: 150px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text-secondary);
+  min-width: 92px;
 }
 
 .inbox-excel-table .col-ledger {
@@ -11244,14 +11125,15 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-excel-table .col-rec {
-  min-width: 165px;
+  min-width: 145px;
   white-space: nowrap;
 }
 
 .inbox-excel-rec-cell {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .inbox-excel-cat-line {
@@ -11265,41 +11147,16 @@ body.is-inbox-view #fabAddExpenseBtn {
   color: var(--text-main);
 }
 
-.inbox-rec-sparkle {
-  display: inline-flex;
-  align-items: center;
-  color: var(--user-accent);
-}
-
 .inbox-excel-asset {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--emerald-soft);
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--emerald);
-  padding-left: 2px;
-}
-
-.inbox-excel-table .col-memo {
-  min-width: 150px;
-  max-width: 220px;
-}
-
-.inbox-excel-memo-cell {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.inbox-excel-memo-text {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 140px;
 }
 
 .inbox-excel-actions {
@@ -11337,32 +11194,6 @@ body.is-inbox-view #fabAddExpenseBtn {
   color: var(--text-main);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-}
-
-.inbox-type-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-.inbox-type-badge.type-expense {
-  background: #eef2ff;
-  color: #4338ca;
-}
-
-.inbox-type-badge.type-transfer {
-  background: #ecfdf5;
-  color: #047857;
-}
-
-.inbox-type-badge.type-income {
-  background: #fffbeb;
-  color: #b45309;
 }
 
 .inbox-warn-badge {
@@ -11452,13 +11283,8 @@ body.is-inbox-view #fabAddExpenseBtn {
   color: #475569;
 }
 
-.inbox-status-time {
-  color: var(--text-muted);
-  font-size: 11.5px;
-}
-
 .inbox-empty-state {
-  padding: 44px 20px;
+  padding: 32px 16px;
   border-radius: 14px;
   border: 1px dashed var(--border-color);
   background: var(--bg-subtle);
@@ -11488,24 +11314,19 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 .inbox-empty-state strong {
-  font-size: 14.5px;
+  font-size: 14px;
   color: var(--text-main);
-}
-
-.inbox-empty-state span {
-  font-size: 12.5px;
-  color: var(--text-secondary);
 }
 
 /* Integrated Expense Modal Banksalad Origin Banner */
 .exp-banksalad-origin-banner {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: 12px;
   background: rgba(16, 185, 129, 0.08);
   border: 1px solid rgba(16, 185, 129, 0.28);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -11537,17 +11358,10 @@ body.is-inbox-view #fabAddExpenseBtn {
   font-weight: 800;
 }
 
-.inbox-origin-sub {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
 .inbox-origin-confirmed-note {
   color: var(--amber);
   font-weight: 700;
+  font-size: 11.5px;
 }
 
 .inbox-origin-badges {
@@ -11561,7 +11375,7 @@ body.is-inbox-view #fabAddExpenseBtn {
 .gmail-sync-modal-box {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .gmail-sync-status-banner {
@@ -11570,7 +11384,7 @@ body.is-inbox-view #fabAddExpenseBtn {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 14px 16px;
+  padding: 11px 14px;
   border-radius: 14px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
@@ -11649,17 +11463,17 @@ body.is-inbox-view #fabAddExpenseBtn {
 .gmail-steps-grid {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .gmail-step-card {
-  padding: 14px 16px;
+  padding: 11px 14px;
   border-radius: 14px;
   border: 1px solid var(--border-color);
   background: #ffffff;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .gmail-step-head {
@@ -11828,15 +11642,18 @@ body.is-inbox-view #fabAddExpenseBtn {
 }
 
 /* Dark Mode Overrides for Banksalad Inbox */
+body[data-color-mode="dark"].is-inbox-view .top-header {
+  background: linear-gradient(135deg, rgba(6, 78, 59, 0.42) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
+  border-color: rgba(52, 211, 153, 0.38) !important;
+  box-shadow:
+    0 12px 30px -8px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(16, 185, 129, 0.14),
+    inset 0 1px 0 rgba(52, 211, 153, 0.08) !important;
+}
+
 body[data-color-mode="dark"] .inbox-pending-strip {
   background: linear-gradient(90deg, var(--user-accent-soft) 0%, #131c31 100%);
   border-color: var(--user-accent-border);
-}
-
-body[data-color-mode="dark"] .inbox-header-btn.active {
-  background: var(--user-accent) !important;
-  border-color: var(--user-accent) !important;
-  color: #ffffff !important;
 }
 
 body[data-color-mode="dark"] .inbox-dropzone {
@@ -11933,21 +11750,6 @@ body[data-color-mode="dark"] .inbox-origin-tag {
   color: #6ee7b7;
 }
 
-body[data-color-mode="dark"] .inbox-type-badge.type-expense {
-  background: rgba(99, 102, 241, 0.2);
-  color: #c7d2fe;
-}
-
-body[data-color-mode="dark"] .inbox-type-badge.type-transfer {
-  background: rgba(16, 185, 129, 0.18);
-  color: #6ee7b7;
-}
-
-body[data-color-mode="dark"] .inbox-type-badge.type-income {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fcd34d;
-}
-
 body[data-color-mode="dark"] .inbox-warn-badge.dup {
   background: rgba(245, 158, 11, 0.16);
   border-color: rgba(245, 158, 11, 0.35);
@@ -12001,28 +11803,6 @@ body[data-color-mode="dark"] .quick-new-asset-box {
 
 /* Mobile Responsive (375px / <=640px / <=480px) */
 @media (max-width: 640px) {
-  .inbox-btn-label {
-    display: none;
-  }
-
-  #openInboxBtn {
-    width: 36px;
-    height: 36px;
-    padding: 0;
-    position: relative;
-    justify-content: center;
-  }
-
-  #headerInboxCountBadge {
-    position: absolute;
-    top: -5px;
-    right: -5px;
-    min-width: 17px;
-    height: 17px;
-    padding: 0 4px;
-    font-size: 10px;
-  }
-
   .header-user-name {
     max-width: 68px;
   }
@@ -12119,7 +11899,6 @@ body[data-color-mode="dark"] .quick-new-asset-box {
     flex-shrink: 0;
   }
 
-  #openInboxBtn,
   #headerThemeToggleBtn,
   #openDataModalBtn {
     width: 32px;

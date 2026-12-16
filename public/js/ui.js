@@ -84,8 +84,8 @@ function applyColorTheme(mode, shouldRender = true) {
   if (statusTextEl) {
     statusTextEl.innerHTML =
       nextMode === 'dark'
-        ? `<span class="inline-svg-link">${ACTION_SVGS.moon}<span>현재: 다크 모드 · 클릭하여 라이트 모드로 전환</span></span>`
-        : `<span class="inline-svg-link">${ACTION_SVGS.sun}<span>현재: 라이트 모드 · 클릭하여 다크 모드로 전환</span></span>`;
+        ? `<span class="inline-svg-link">${ACTION_SVGS.moon}<span>다크</span></span>`
+        : `<span class="inline-svg-link">${ACTION_SVGS.sun}<span>라이트</span></span>`;
   }
 
   const headerBtn = document.getElementById('headerThemeToggleBtn');
