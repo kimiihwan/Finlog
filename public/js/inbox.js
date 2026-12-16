@@ -1,6 +1,6 @@
 // Banksalad Inbox (내역 수집함) Frontend Module
 
-const INBOX_LABEL_NAME = 'FinLog/동기화완료';
+const INBOX_LABEL_NAME = 'finlog-synced';
 const INBOX_PROD_WEBHOOK_URL = 'https://ourfinlog.web.app/api/inbox/webhook';
 const inboxPatchTimers = new Map();
 const inboxDirtyKeys = new Set();
@@ -1240,60 +1240,150 @@ const FINLOG_IMPORT_TOKEN = '${safeToken}';
 const FINLOG_DEFAULT_PASSWORD = '0000';
 const FINLOG_DONE_LABEL = '${INBOX_LABEL_NAME}';
 
+function isThreadSynced(thread) {
+  const labels = thread.getLabels();
+  for (let i = 0; i < labels.length; i++) {
+    const name = labels[i].getName();
+    if (name === FINLOG_DONE_LABEL || name === 'FinLog/동기화완료') {
+      return true;
+    }
+  }
+  return false;
+}
+
+function sendBlobToFinlog(fileName, bytes, msg) {
+  const payload = {
+    fileName: fileName,
+    fileBase64: Utilities.base64Encode(bytes),
+    password: FINLOG_DEFAULT_PASSWORD,
+    emailSubject: msg.getSubject() || '',
+    emailDate: msg.getDate() ? msg.getDate().toISOString() : ''
+  };
+
+  const res = UrlFetchApp.fetch(FINLOG_WEBHOOK_URL, {
+    method: 'post',
+    contentType: 'application/json',
+    headers: {
+      'X-Finlog-Import-Token': FINLOG_IMPORT_TOKEN
+    },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
+  });
+
+  const code = res.getResponseCode();
+  const body = res.getContentText();
+  Logger.log('[FinLog] Webhook 응답 (' + code + ') [' + fileName + ']: ' + body);
+  return code >= 200 && code < 300;
+}
+
+function extractDownloadLinksFromHtml(html) {
+  const links = [];
+  const re = /https:\\/\\/[^\\s"'<>]+/gi;
+  let m;
+  while ((m = re.exec(html || '')) !== null) {
+    const url = m[0].replace(/&amp;/g, '&');
+    if (/(banksalad|s3|cloudfront|download|excel|xlsx|zip|export|file)/i.test(url)) {
+      if (links.indexOf(url) === -1) links.push(url);
+    }
+  }
+  return links;
+}
+
 function syncBanksaladAttachments() {
   let label = GmailApp.getUserLabelByName(FINLOG_DONE_LABEL);
   if (!label) {
     label = GmailApp.createLabel(FINLOG_DONE_LABEL);
   }
 
-  const query = 'has:attachment (filename:xlsx OR filename:xls OR filename:zip) -label:' + FINLOG_DONE_LABEL;
-  const threads = GmailApp.search(query, 0, 20);
+  // 스팸함·전체보관함 포함 검색 + 받은편지함 최신 스레드 병합 (한글 라벨 검색 버그 회피)
+  const searched = GmailApp.search('in:anywhere -in:trash (has:attachment OR 뱅크샐러드 OR banksalad)', 0, 30);
+  const inboxThreads = GmailApp.getInboxThreads(0, 20);
+  const threadMap = {};
+  const threads = [];
+
+  [searched, inboxThreads].forEach(function (list) {
+    for (let i = 0; i < list.length; i++) {
+      const t = list[i];
+      const tid = t.getId();
+      if (!threadMap[tid]) {
+        threadMap[tid] = true;
+        threads.push(t);
+      }
+    }
+  });
+
+  Logger.log('[FinLog] 조회된 스레드 수: ' + threads.length);
+
+  let syncedCount = 0;
+  let alreadySyncedCount = 0;
 
   for (let i = 0; i < threads.length; i++) {
     const thread = threads[i];
+    if (isThreadSynced(thread)) {
+      alreadySyncedCount += 1;
+      continue;
+    }
+
     const messages = thread.getMessages();
     let threadSynced = false;
 
     for (let j = 0; j < messages.length; j++) {
       const msg = messages[j];
+      const subject = msg.getSubject() || '(제목 없음)';
+      const from = msg.getFrom() || '';
       const attachments = msg.getAttachments({ includeInlineImages: false, includeAttachments: true });
+      Logger.log('[FinLog] 메일 확인 -> 제목: "' + subject + '" | 발신: "' + from + '" | 스팸여부: ' + thread.isInSpam() + ' | 첨부수: ' + attachments.length);
 
       for (let k = 0; k < attachments.length; k++) {
         const att = attachments[k];
-        const fileName = att.getName() || '';
-        if (!/\\.(xlsx|xls|zip)$/i.test(fileName)) continue;
+        const fileName = att.getName() || 'attachment';
+        const contentType = att.getContentType() || '';
+        const bytes = att.getBytes();
+        Logger.log('[FinLog]   첨부 #' + k + ': "' + fileName + '" (' + contentType + ', ' + bytes.length + ' bytes)');
 
-        const payload = {
-          fileName: fileName,
-          fileBase64: Utilities.base64Encode(att.getBytes()),
-          password: FINLOG_DEFAULT_PASSWORD,
-          emailSubject: msg.getSubject() || '',
-          emailDate: msg.getDate() ? msg.getDate().toISOString() : ''
-        };
+        const isTarget =
+          /\\.(xlsx|xls|zip)$/i.test(fileName) ||
+          /spreadsheet|excel|zip|octet-stream/i.test(contentType);
+        if (!isTarget) continue;
 
-        const res = UrlFetchApp.fetch(FINLOG_WEBHOOK_URL, {
-          method: 'post',
-          contentType: 'application/json',
-          headers: {
-            'X-Finlog-Import-Token': FINLOG_IMPORT_TOKEN
-          },
-          payload: JSON.stringify(payload),
-          muteHttpExceptions: true
-        });
-
-        const code = res.getResponseCode();
-        if (code >= 200 && code < 300) {
+        if (sendBlobToFinlog(fileName, bytes, msg)) {
           threadSynced = true;
-        } else {
-          Logger.log('FinLog webhook error (' + code + '): ' + res.getContentText());
+        }
+      }
+
+      // 첨부파일이 없지만 뱅크샐러드 메일인 경우 다운로드 링크 확인
+      if (attachments.length === 0 && /(뱅크샐러드|banksalad)/i.test(subject + ' ' + from)) {
+        const links = extractDownloadLinksFromHtml(msg.getBody());
+        Logger.log('[FinLog]   첨부 없음 · 발견된 후보 링크: ' + JSON.stringify(links));
+        for (let l = 0; l < links.length; l++) {
+          try {
+            const dlRes = UrlFetchApp.fetch(links[l], { muteHttpExceptions: true, followRedirects: true });
+            const dlType = (dlRes.getHeaders()['Content-Type'] || dlRes.getHeaders()['content-type'] || '').toLowerCase();
+            if (dlRes.getResponseCode() === 200 && dlType.indexOf('text/html') === -1) {
+              const dlBlob = dlRes.getBlob();
+              const dlName = dlBlob.getName() || 'banksalad_download.zip';
+              if (sendBlobToFinlog(dlName, dlBlob.getBytes(), msg)) {
+                threadSynced = true;
+                break;
+              }
+            }
+          } catch (dlErr) {
+            Logger.log('[FinLog]   링크 다운로드 실패: ' + dlErr);
+          }
         }
       }
     }
 
     if (threadSynced) {
+      if (thread.isInSpam()) {
+        thread.moveToInbox();
+      }
       thread.addLabel(label);
+      syncedCount += 1;
     }
   }
+
+  Logger.log('[FinLog] 완료 — 전체 스레드: ' + threads.length + ', 신규 전송: ' + syncedCount + ', 이미 처리됨: ' + alreadySyncedCount);
 }`;
 }
 
