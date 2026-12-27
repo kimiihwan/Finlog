@@ -42,7 +42,12 @@ const ACTION_SVGS = {
   folderEmpty: `<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="currentColor" fill-opacity="0.14"/><path d="M9 13h6"/></svg>`,
   moon: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" fill-opacity="0.16"/></svg>`,
   sun: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.18"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`,
-  trophy: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="currentColor" fill-opacity="0.16"/></svg>`
+  trophy: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z" fill="currentColor" fill-opacity="0.16"/></svg>`,
+  cash: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5" fill="currentColor" fill-opacity="0.14"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>`,
+  transfer: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>`,
+  pay: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="currentColor" fill-opacity="0.14"/><path d="M12 18h.01"/><path d="M9.5 8.5l2.5 2.5 3-3.5"/></svg>`,
+  income: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4"/><path d="m6 10 6-6 6 6"/></svg>`,
+  cardSm: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.14"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>`
 };
 
 // Curated Duotone-Accented Household Ledger SVG Icons
@@ -526,4 +531,52 @@ function getCurrentUserAccentHex() {
 function isDarkModeActive() {
   return document.body?.dataset?.colorMode === 'dark';
 }
+
+// Payment Methods, Cards & Income Constants (SSOT synced with backend)
+const PAYMENT_METHOD_META = {
+  '': { key: '', label: '미지정', shortLabel: '미지정', svgKey: 'cardSm' },
+  card: { key: 'card', label: '카드', shortLabel: '카드', svgKey: 'cardSm' },
+  cash: { key: 'cash', label: '현금', shortLabel: '현금', svgKey: 'cash' },
+  transfer: { key: 'transfer', label: '계좌이체', shortLabel: '이체', svgKey: 'transfer' },
+  pay: { key: 'pay', label: '간편결제', shortLabel: '간편', svgKey: 'pay' },
+  other: { key: 'other', label: '기타', shortLabel: '기타', svgKey: 'cardSm' }
+};
+
+const CARD_TYPE_META = {
+  credit: { key: 'credit', label: '신용카드', shortLabel: '신용' },
+  check: { key: 'check', label: '체크카드', shortLabel: '체크' }
+};
+
+const CARD_ISSUER_PRESETS = [
+  { name: '신한', issuer: '신한카드', color: '#2563eb' },
+  { name: '삼성', issuer: '삼성카드', color: '#1d4ed8' },
+  { name: '현대', issuer: '현대카드', color: '#475569' },
+  { name: 'KB국민', issuer: 'KB국민카드', color: '#d97706' },
+  { name: '롯데', issuer: '롯데카드', color: '#e11d48' },
+  { name: '하나', issuer: '하나카드', color: '#0d9488' },
+  { name: '우리', issuer: '우리카드', color: '#0284c7' },
+  { name: 'NH농협', issuer: 'NH농협카드', color: '#059669' },
+  { name: '카카오뱅크', issuer: '카카오뱅크', color: '#ca8a04' },
+  { name: '토스뱅크', issuer: '토스뱅크', color: '#3b82f6' }
+];
+
+const CARD_COLOR_SWATCHES = [
+  '#2563eb', // Blue
+  '#4f46e5', // Indigo
+  '#0d9488', // Teal
+  '#059669', // Emerald
+  '#e11d48', // Rose
+  '#d97706', // Amber
+  '#7c3aed', // Violet
+  '#475569'  // Slate
+];
+
+const INCOME_CATEGORIES = [
+  '급여',
+  '부수입',
+  '금융수입',
+  '환급/지원',
+  '용돈/선물',
+  '기타수입'
+];
 

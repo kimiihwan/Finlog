@@ -1,6 +1,10 @@
 const express = require('express');
 const { ensureCategoryPair } = require('../lib/db');
-const { normalizeInstallmentMonths, createInstallmentExpenseItems } = require('../lib/expenses');
+const {
+  normalizeInstallmentMonths,
+  resolvePaymentFields,
+  createInstallmentExpenseItems
+} = require('../lib/expenses');
 const { HttpError, withDb } = require('../lib/http');
 
 const router = express.Router();
@@ -10,11 +14,34 @@ router.post(
   '/',
   withDb(
     ({ req, db, profile }) => {
-      const { title, category1, category2, amount, datetime, linkedAssetId, place, memo, installmentMonths } = req.body;
+      const {
+        title,
+        category1,
+        category2,
+        amount,
+        datetime,
+        linkedAssetId,
+        place,
+        memo,
+        installmentMonths,
+        paymentMethod,
+        cardId
+      } = req.body;
       if (!title || !category1 || !category2 || amount === undefined || !datetime) {
         throw new HttpError(400, '필수 항목(지출명, 분류, 상세분류, 금액, 지출시간)을 입력해주세요.');
       }
-      const months = normalizeInstallmentMonths(category1, installmentMonths);
+      const resolvedPayment = resolvePaymentFields({
+        db,
+        category1,
+        paymentMethod,
+        cardId,
+        isUpdate: false
+      });
+      const months = normalizeInstallmentMonths(
+        category1,
+        installmentMonths,
+        resolvedPayment.paymentMethod
+      );
       const newItems = createInstallmentExpenseItems({
         title,
         category1,
@@ -24,6 +51,9 @@ router.post(
         linkedAssetId,
         place,
         memo,
+        paymentMethod: resolvedPayment.paymentMethod,
+        cardId: resolvedPayment.cardId,
+        cardName: resolvedPayment.cardName,
         months
       });
       ensureCategoryPair(db, String(category1).trim(), String(category2).trim());
@@ -39,15 +69,38 @@ router.put(
   '/:id',
   withDb(({ req, db, profile }) => {
     const { id } = req.params;
-    const { title, category1, category2, amount, datetime, linkedAssetId, place, memo, installmentMonths } = req.body;
+    const {
+      title,
+      category1,
+      category2,
+      amount,
+      datetime,
+      linkedAssetId,
+      place,
+      memo,
+      installmentMonths,
+      paymentMethod,
+      cardId,
+      clearCardSnapshot
+    } = req.body;
     const idx = profile.expenses.findIndex((e) => e.id === id);
     if (idx === -1) {
       throw new HttpError(404, '지출 내역을 찾을 수 없습니다.');
     }
     const prevExp = profile.expenses[idx];
+    const resolvedPayment = resolvePaymentFields({
+      db,
+      category1,
+      paymentMethod,
+      cardId,
+      prevExpense: prevExp,
+      clearCardSnapshot: clearCardSnapshot === true,
+      isUpdate: true
+    });
     const months = normalizeInstallmentMonths(
       category1,
-      installmentMonths !== undefined ? installmentMonths : prevExp.installmentMonths || 1
+      installmentMonths !== undefined ? installmentMonths : prevExp.installmentMonths || 1,
+      resolvedPayment.paymentMethod
     );
 
     if (prevExp.installmentGroupId || months > 1) {
@@ -74,6 +127,9 @@ router.put(
         linkedAssetId,
         place: place !== undefined ? place : prevExp.place || '',
         memo,
+        paymentMethod: resolvedPayment.paymentMethod,
+        cardId: resolvedPayment.cardId,
+        cardName: resolvedPayment.cardName,
         months
       });
       profile.expenses.push(...updatedItems);
@@ -90,7 +146,10 @@ router.put(
       datetime: String(datetime),
       linkedAssetId: category1 === '저축' ? (linkedAssetId || '') : '',
       place: place !== undefined ? String(place).trim() : (prevExp.place || ''),
-      memo: memo ? String(memo).trim() : ''
+      memo: memo ? String(memo).trim() : '',
+      paymentMethod: resolvedPayment.paymentMethod,
+      cardId: resolvedPayment.cardId,
+      cardName: resolvedPayment.cardName
     };
     delete updated.alsoShared;
     delete updated.paidBy;

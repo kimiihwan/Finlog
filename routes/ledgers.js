@@ -85,7 +85,7 @@ router.post(
       if (!Array.isArray(db.ledgers)) db.ledgers = [];
       db.ledgers.push(newLedger);
       if (!db.profiles || typeof db.profiles !== 'object') db.profiles = {};
-      db.profiles[newLedger.id] = { assets: [], expenses: [], budgets: {} };
+      db.profiles[newLedger.id] = { assets: [], expenses: [], incomes: [], budgets: {} };
 
       return { ledger: newLedger };
     },
@@ -181,6 +181,11 @@ router.delete(
     db.ledgers = db.ledgers.filter((l) => l.id !== id);
     if (db.profiles && db.profiles[id]) {
       delete db.profiles[id];
+    }
+    if (Array.isArray(db.cards)) {
+      db.cards = db.cards.map((c) =>
+        c && c.ownerLedgerId === id ? { ...c, ownerLedgerId: '' } : c
+      );
     }
     reassignPendingLedgerOnDelete(id, 'heehwan');
 

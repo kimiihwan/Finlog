@@ -15,6 +15,12 @@ function getHomeMaxNavigableYearMonth() {
         maxYm = ym;
       }
     });
+    (profile?.incomes || []).forEach((inc) => {
+      const ym = String(inc.datetime || '').slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(ym) && ym > maxYm) {
+        maxYm = ym;
+      }
+    });
   });
   return maxYm;
 }
@@ -70,6 +76,10 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
   let totalAccountsCount = 0;
   let totalIncludedMonthExpCount = 0;
 
+  let currIncome = 0;
+  let prevIncome = 0;
+  let currIncomeCount = 0;
+
   let totalTargetAll = 0;
   let totalTargetSaving = 0;
 
@@ -82,15 +92,30 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
 
   const catTotalsMap = {};
   const recentPool = [];
+  const includedMonthExpenseEntries = [];
   const counts = state.profileCounts || {};
   const ledgerCards = [];
 
   ledgers.forEach((ledger) => {
-    const profile = state.allProfiles?.[ledger.id] || { assets: [], expenses: [], budgets: {} };
+    const profile = state.allProfiles?.[ledger.id] || { assets: [], expenses: [], incomes: [], budgets: {} };
     const assets = Array.isArray(profile.assets) ? profile.assets : [];
     const expenses = Array.isArray(profile.expenses) ? profile.expenses : [];
+    const incomes = Array.isArray(profile.incomes) ? profile.incomes : [];
     const budgets = profile.budgets && typeof profile.budgets === 'object' ? profile.budgets : {};
     const isIncluded = includedSet.has(ledger.id);
+
+    if (isIncluded) {
+      incomes.forEach((inc) => {
+        const incYm = String(inc.datetime || '').slice(0, 7);
+        const amt = Number(inc.amount || 0);
+        if (incYm === ym) {
+          currIncome += amt;
+          currIncomeCount += 1;
+        } else if (incYm === prevYm) {
+          prevIncome += amt;
+        }
+      });
+    }
 
     let lCurrTotal = 0;
     let lCurrSaving = 0;
@@ -121,6 +146,12 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
           lCurrSaving += amt;
         }
         if (isIncluded && !isSaving) {
+          includedMonthExpenseEntries.push({
+            ledgerId: ledger.id,
+            ledgerName: ledger.name,
+            ledgerColor: ledger.color,
+            expense: e
+          });
           const catKey = e.category1 || '기타';
           if (!catTotalsMap[catKey]) {
             catTotalsMap[catKey] = { cat1: catKey, amount: 0, count: 0 };
@@ -215,6 +246,13 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
 
   const currConsume = currTotal - currSaving;
   const prevConsume = prevTotal - prevSaving;
+  const netConsume = currIncome - currConsume;
+  const netTotal = currIncome - currTotal;
+  const incomeDiff = currIncome - prevIncome;
+  const cardTracking =
+    typeof computeMonthlyCardTracking === 'function'
+      ? computeMonthlyCardTracking(includedMonthExpenseEntries, ym, getCardsList())
+      : { paymentSummary: {}, totalCardTracked: 0, cardItems: [] };
   const consumeTarget = Math.max(0, totalTargetAll - totalTargetSaving);
 
   ledgerCards.forEach((item) => {
@@ -289,6 +327,13 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
     currSaving,
     prevSaving,
     savingDiff,
+    currIncome,
+    prevIncome,
+    currIncomeCount,
+    incomeDiff,
+    netConsume,
+    netTotal,
+    cardTracking,
     totalSavingAsset,
     totalAccountsCount,
     totalIncludedMonthExpCount,
@@ -560,9 +605,11 @@ function renderHomeDashboard() {
 
   // Error State
   const errorEl = document.getElementById('homeErrorState');
+  const cashflowEl = document.getElementById('homeCashflowStrip');
   const kpiGridEl = document.getElementById('homeKpiGrid');
   const shareEl = document.getElementById('homeLedgerShareSection');
   const instChipEl = document.getElementById('homeInstallmentChip');
+  const cardTrackEl = document.getElementById('homeCardTrackingSection');
   const topCatEl = document.getElementById('homeTopCategoriesList');
   const recentEl = document.getElementById('homeRecentExpensesList');
   const recentSubEl = document.getElementById('homeRecentExpensesSub');
@@ -584,19 +631,60 @@ function renderHomeDashboard() {
         <button type="button" class="btn btn-primary btn-sm" onclick="retryLoadHomeState()">다시 시도</button>
       `;
     }
+    if (cashflowEl) cashflowEl.classList.add('hidden');
     if (kpiGridEl) kpiGridEl.innerHTML = '';
     if (shareEl) shareEl.innerHTML = '';
     if (instChipEl) instChipEl.classList.add('hidden');
+    if (cardTrackEl) cardTrackEl.innerHTML = '';
   } else if (!isReady) {
     if (errorEl) errorEl.classList.add('hidden');
+    if (cashflowEl) cashflowEl.classList.add('hidden');
     const skel = buildHomeSkeletonHtml();
     if (kpiGridEl) kpiGridEl.innerHTML = skel.kpis;
     if (shareEl) shareEl.innerHTML = skel.share;
     if (instChipEl) instChipEl.classList.add('hidden');
     if (topCatEl) topCatEl.innerHTML = skel.categories;
     if (recentEl) recentEl.innerHTML = skel.recent;
+    if (cardTrackEl) cardTrackEl.innerHTML = '';
   } else {
     if (errorEl) errorEl.classList.add('hidden');
+
+    // Home Cashflow Strip (C1안: 이달 수입 + 순수지 + 가용액)
+    if (cashflowEl) {
+      cashflowEl.classList.remove('hidden');
+      if (m.currIncome <= 0) {
+        cashflowEl.innerHTML = `
+          <div class="home-cf-main">
+            <span class="home-cf-label-pill is-empty">이달 수입</span>
+            <span class="home-cf-empty-text">수입 미등록</span>
+            <span class="home-cf-sep">·</span>
+            <span class="home-cf-sub-neutral">수입을 등록하면 순수지와 가용액을 자동 계산해 드려요</span>
+          </div>
+          <button type="button" class="btn btn-sm home-cf-btn is-empty-cta" onclick="openIncomeModal({ context: 'home', month: '${escapeJsArg(ym)}', focusNew: true })">
+            + 수입 등록
+          </button>
+        `;
+      } else {
+        const netTone = m.netConsume >= 0 ? 'is-ok' : 'is-over';
+        const availTone = m.netTotal >= 0 ? 'is-ok' : m.netConsume >= 0 ? 'is-warn' : 'is-over';
+        cashflowEl.innerHTML = `
+          <div class="home-cf-main">
+            <span class="home-cf-label-pill is-income">이달 수입</span>
+            <strong class="home-cf-val is-income">${formatKRW(m.currIncome)}</strong>
+            <span class="home-cf-count">${m.currIncomeCount}건</span>
+            <span class="home-cf-sep">·</span>
+            <span class="home-cf-net-group">
+              <span class="home-cf-net-label">순수지 <small>(수입−소비)</small></span>
+              <strong class="home-cf-val ${netTone}">${formatSignedKRW(m.netConsume)}</strong>
+            </span>
+            <span class="home-cf-avail ${availTone}">가용액(저축 반영) ${formatSignedKRW(m.netTotal)}</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm home-cf-btn" onclick="openIncomeModal({ context: 'home', month: '${escapeJsArg(ym)}' })">
+            + 수입
+          </button>
+        `;
+      }
+    }
 
     // KPI 1: 순수 소비 (대표 강조: MoM + 목표 진행바 + 일평균 서브)
     let momPillHtml = `<span class="glance-status-pill same">전월 없음</span>`;
@@ -763,6 +851,152 @@ function renderHomeDashboard() {
       }
     }
 
+    // Card & Payment Method Tracking Section
+    if (cardTrackEl) {
+      const ct = m.cardTracking || { paymentSummary: {}, totalCardTracked: 0, cardItems: [] };
+      const ps = ct.paymentSummary || {};
+      const registeredCardsCount = getCardsList().length;
+
+      const summaryChips = [
+        ps.card,
+        ps.payUnlinked,
+        ps.cash,
+        ps.transfer,
+        ps.other && ps.other.amount > 0 ? ps.other : null,
+        ps.unspecified && ps.unspecified.amount > 0 ? ps.unspecified : null
+      ].filter(Boolean);
+
+      const chipsHtml = summaryChips
+        .map((chip) => {
+          const isZero = chip.amount <= 0;
+          return `
+            <div class="home-pm-chip is-${escapeHtml(chip.key)} ${isZero ? 'is-zero' : ''}">
+              <span class="home-pm-chip-label">${escapeHtml(chip.label)}${chip.subLabel ? ` <small>${escapeHtml(chip.subLabel)}</small>` : ''}</span>
+              <strong class="home-pm-chip-val">${formatKRW(chip.amount)}</strong>
+              <span class="home-pm-chip-cnt">${chip.count}건</span>
+            </div>
+          `;
+        })
+        .join('');
+
+      let cardsBodyHtml = '';
+      if (ct.cardItems.length === 0) {
+        cardsBodyHtml = `
+          <div class="home-empty-box home-card-empty-box">
+            <span class="home-empty-icon">${ACTION_SVGS.cardSm}</span>
+            <span>등록된 카드가 없습니다. 카드를 등록하면 월별 지출과 실적 달성을 한눈에 추적할 수 있어요.</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openCardManageModal({ openForm: true })">+ 첫 카드 등록하기</button>
+          </div>
+        `;
+      } else {
+        cardsBodyHtml = `
+          <div class="home-card-track-grid">
+            ${ct.cardItems
+              .map((item) => {
+                const isZero = item.amount <= 0;
+                const typeBadge = item.isDeleted
+                  ? `<span class="card-type-badge is-deleted">삭제됨</span>`
+                  : item.isUnassigned
+                  ? `<span class="card-type-badge is-deleted">미지정</span>`
+                  : `<span class="card-type-badge ${item.cardType === 'check' ? 'is-check' : 'is-credit'}">${item.cardType === 'check' ? '체크' : '신용'}</span>`;
+
+                let barHtml = '';
+                if (item.monthlyTarget > 0) {
+                  const pct = item.targetPct || 0;
+                  const fillW = Math.min(100, Math.max(0, Math.round(pct)));
+                  const remain = Math.max(0, item.monthlyTarget - item.amount);
+                  let toneCls = 'is-progress';
+                  let statusTxt = `남은 실적 ${formatKRW(remain)}`;
+                  if (pct >= 100) {
+                    toneCls = 'is-achieved';
+                    statusTxt = `실적 달성 (${pct}%)`;
+                  } else if (pct >= 80) {
+                    toneCls = 'is-near';
+                    statusTxt = `달성 임박 · 남은 ${formatKRW(remain)}`;
+                  }
+                  barHtml = `
+                    <div class="home-kpi-budget-wrap">
+                      <div class="home-kpi-budget-track">
+                        <div class="home-kpi-budget-fill ${toneCls}" style="width:${fillW}%;"></div>
+                      </div>
+                      <div class="home-kpi-budget-meta">
+                        <span>목표 ${formatKRW(item.monthlyTarget)} · <strong>${pct}%</strong></span>
+                        <span class="home-card-status-txt ${toneCls}">${escapeHtml(statusTxt)}</span>
+                      </div>
+                    </div>
+                  `;
+                } else {
+                  const shareW = Math.min(100, Math.max(item.amount > 0 ? 4 : 0, Math.round(item.sharePct || 0)));
+                  barHtml = `
+                    <div class="home-kpi-budget-wrap">
+                      <div class="home-kpi-budget-track">
+                        <div class="home-kpi-budget-fill" style="width:${shareW}%; background:${escapeHtml(item.color)};"></div>
+                      </div>
+                      <div class="home-kpi-budget-meta">
+                        <span>카드 비중 <strong>${item.sharePct}%</strong></span>
+                        <span class="home-kpi-target-none">목표 미설정</span>
+                      </div>
+                    </div>
+                  `;
+                }
+
+                const ledgerChipsHtml =
+                  item.ledgerBreakdown && item.ledgerBreakdown.length > 0
+                    ? `<div class="home-card-ledger-chips">${item.ledgerBreakdown
+                        .map((lb) => {
+                          const pal = computeLedgerPalette(lb.ledgerColor, isDark);
+                          return `<button type="button" class="home-card-ledger-chip" onclick="openLedgerFromHome('${escapeJsArg(lb.ledgerId)}', '${escapeJsArg(ym)}', 'tab-expenses')">
+                            <span class="color-dot" style="background:${pal.accent}; width:7px; height:7px;"></span>
+                            <span>${escapeHtml(lb.ledgerName)}</span>
+                            <strong>${formatKRW(lb.amount)}</strong>
+                          </button>`;
+                        })
+                        .join('')}</div>`
+                    : '';
+
+                return `
+                  <div class="home-card-track-item ${isZero ? 'is-zero' : ''}">
+                    <div class="home-card-track-top">
+                      <div class="home-card-track-id">
+                        <span class="card-mini-plate" style="background:${escapeHtml(item.color)};"></span>
+                        <div class="home-card-track-name-wrap">
+                          <div class="home-card-track-name-row">
+                            <strong class="home-card-track-name">${escapeHtml(item.name)}</strong>
+                            ${typeBadge}
+                          </div>
+                          ${item.issuer || item.last4 ? `<span class="home-card-track-sub">${escapeHtml([item.issuer, item.last4 ? `끝 ${item.last4}` : ''].filter(Boolean).join(' · '))}</span>` : ''}
+                        </div>
+                      </div>
+                      <div class="home-card-track-amt-wrap">
+                        <strong class="home-card-track-amt">${formatKRW(item.amount)}</strong>
+                        <span class="home-card-track-cnt">${item.count}건</span>
+                      </div>
+                    </div>
+                    ${barHtml}
+                    ${ledgerChipsHtml}
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        `;
+      }
+
+      cardTrackEl.innerHTML = `
+        <div class="home-card-tracking-head">
+          <div class="home-card-tracking-title-group">
+            <span class="home-card-tracking-icon">${ACTION_SVGS.cardSm}</span>
+            <h2 class="home-section-title">카드 · 결제수단 현황</h2>
+            <span class="count-pill">${registeredCardsCount}장 · 총 ${formatKRW(ct.totalCardTracked)}</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="openCardManageModal()">카드 관리</button>
+        </div>
+        <p class="home-card-tracking-note">당월 반영 금액 기준 · 저축 제외 · 할부는 회차별 반영</p>
+        <div class="home-pm-summary-row">${chipsHtml}</div>
+        ${cardsBodyHtml}
+      `;
+    }
+
     // TOP 5 Categories (Pure CSS Bars)
     if (topCatEl) {
       if (m.topCategories.length === 0) {
@@ -819,6 +1053,7 @@ function renderHomeDashboard() {
               instMonths > 1
                 ? `<span class="home-recent-inst-badge">할부 ${instCurr}/${instMonths}</span>`
                 : '';
+            const pmBadgeHtml = typeof formatExpensePaymentBadgeHtml === 'function' ? formatExpensePaymentBadgeHtml(e) : '';
 
             return `
               <button
@@ -835,6 +1070,7 @@ function renderHomeDashboard() {
                   </span>
                   <span class="home-recent-exp-meta">
                     <span class="home-recent-ledger-pill" style="background:${pal.soft}; color:${pal.text}; border-color:${pal.border};">${escapeHtml(row.ledgerName)}</span>
+                    ${pmBadgeHtml}
                     <span>${escapeHtml(formatShortDatetime(e.datetime))}</span>
                     <span>·</span>
                     <span>${escapeHtml(e.category1 || '기타')}</span>

@@ -14,7 +14,11 @@ const {
 } = require('../lib/inboxDb');
 const { parseBanksaladBuffer } = require('../lib/banksaladParser');
 const { createRecommender } = require('../lib/inboxRecommend');
-const { normalizeInstallmentMonths, createInstallmentExpenseItems } = require('../lib/expenses');
+const {
+  normalizeInstallmentMonths,
+  resolvePaymentFields,
+  createInstallmentExpenseItems
+} = require('../lib/expenses');
 const { HttpError, getUserKey, getViewerKey } = require('../lib/http');
 
 const router = express.Router();
@@ -132,6 +136,9 @@ async function ingestBanksaladFile({
         place: '',
         memo: row.rawMemo,
         linkedAssetId: rec.linkedAssetId,
+        expensePaymentMethod: rec.expensePaymentMethod || '',
+        cardId: rec.cardId || '',
+        cardName: rec.cardName || '',
         installmentMonths: 1,
         isRefund: row.isRefund,
         isForeignCurrency: row.isForeignCurrency,
@@ -271,10 +278,42 @@ function applyItemUpdates(item, payload, mainDb) {
     item.memo = String(payload.memo || '').trim();
   }
 
+  if (
+    payload.expensePaymentMethod !== undefined ||
+    payload.cardId !== undefined ||
+    payload.category1 !== undefined ||
+    payload.clearCardSnapshot === true
+  ) {
+    const resolvedPayment = resolvePaymentFields({
+      db: mainDb,
+      category1: item.category1,
+      paymentMethod: payload.expensePaymentMethod,
+      cardId: payload.cardId,
+      prevExpense: {
+        paymentMethod: item.expensePaymentMethod || '',
+        cardId: item.cardId || '',
+        cardName: item.cardName || ''
+      },
+      clearCardSnapshot: payload.clearCardSnapshot === true,
+      isUpdate: true
+    });
+    item.expensePaymentMethod = resolvedPayment.paymentMethod;
+    item.cardId = resolvedPayment.cardId;
+    item.cardName = resolvedPayment.cardName;
+  }
+
   if (payload.installmentMonths !== undefined) {
-    item.installmentMonths = normalizeInstallmentMonths(item.category1, payload.installmentMonths);
+    item.installmentMonths = normalizeInstallmentMonths(
+      item.category1,
+      payload.installmentMonths,
+      item.expensePaymentMethod || ''
+    );
   } else {
-    item.installmentMonths = normalizeInstallmentMonths(item.category1, item.installmentMonths);
+    item.installmentMonths = normalizeInstallmentMonths(
+      item.category1,
+      item.installmentMonths,
+      item.expensePaymentMethod || ''
+    );
   }
 
   if (item.category1 !== '저축') {
@@ -328,12 +367,38 @@ function validateConfirmableItem(item, mainDb) {
       throw new HttpError(400, '선택한 가계부에 연결할 저축 자산이 존재하지 않습니다.');
     }
   }
+  if (
+    item.category1 !== '저축' &&
+    (item.expensePaymentMethod === 'card' || item.expensePaymentMethod === 'pay') &&
+    item.cardId
+  ) {
+    const cards = Array.isArray(mainDb?.cards) ? mainDb.cards : [];
+    if (!cards.some((c) => c.id === item.cardId)) {
+      throw new HttpError(400, '선택한 카드를 찾을 수 없습니다.');
+    }
+  }
 }
 
 function commitItemToMainDb(item, mainDb, inboxDb, nowIso) {
   const targetLedgerId = item.targetLedgerId;
   const profile = mainDb.profiles[targetLedgerId];
-  const months = normalizeInstallmentMonths(item.category1, item.installmentMonths);
+  const resolvedPayment = resolvePaymentFields({
+    db: mainDb,
+    category1: item.category1,
+    paymentMethod: item.expensePaymentMethod || '',
+    cardId: item.cardId || '',
+    prevExpense: {
+      paymentMethod: item.expensePaymentMethod || '',
+      cardId: item.cardId || '',
+      cardName: item.cardName || ''
+    },
+    isUpdate: true
+  });
+  const months = normalizeInstallmentMonths(
+    item.category1,
+    item.installmentMonths,
+    resolvedPayment.paymentMethod
+  );
   const newExpenses = createInstallmentExpenseItems({
     title: item.title,
     category1: item.category1,
@@ -343,6 +408,9 @@ function commitItemToMainDb(item, mainDb, inboxDb, nowIso) {
     linkedAssetId: item.linkedAssetId,
     place: item.place,
     memo: item.memo,
+    paymentMethod: resolvedPayment.paymentMethod,
+    cardId: resolvedPayment.cardId,
+    cardName: resolvedPayment.cardName,
     months
   });
 
@@ -354,8 +422,21 @@ function commitItemToMainDb(item, mainDb, inboxDb, nowIso) {
       inboxDb.paymentMethodLedgerMap = {};
     }
     inboxDb.paymentMethodLedgerMap[item.paymentMethod] = targetLedgerId;
+
+    if (resolvedPayment.paymentMethod) {
+      if (!inboxDb.paymentMethodCardMap || typeof inboxDb.paymentMethodCardMap !== 'object') {
+        inboxDb.paymentMethodCardMap = {};
+      }
+      inboxDb.paymentMethodCardMap[item.paymentMethod] = {
+        paymentMethod: resolvedPayment.paymentMethod,
+        cardId: resolvedPayment.cardId
+      };
+    }
   }
 
+  item.expensePaymentMethod = resolvedPayment.paymentMethod;
+  item.cardId = resolvedPayment.cardId;
+  item.cardName = resolvedPayment.cardName;
   item.status = 'confirmed';
   item.autoExcludeReason = '';
   item.installmentMonths = months;

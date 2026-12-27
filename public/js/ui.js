@@ -105,6 +105,12 @@ function applyColorTheme(mode, shouldRender = true) {
     if (document.body.classList.contains('is-home-view') && typeof renderHomeDashboard === 'function') {
       renderHomeDashboard();
     }
+    if (typeof renderIncomeModalIfOpen === 'function') {
+      renderIncomeModalIfOpen();
+    }
+    if (typeof renderCardManageModalIfOpen === 'function') {
+      renderCardManageModalIfOpen();
+    }
   }
 }
 
@@ -248,17 +254,33 @@ async function withButtonLoading(btnEl, asyncFn, loadingLabel = '저장 중...')
 
 const CUSTOM_SELECT_IDS = [
   'filterCategory2',
+  'filterPaymentMethod',
   'assetType',
   'expTargetLedger',
   'expCategory1',
   'expCategory2',
   'expLinkedAsset',
+  'expCardId',
   'expInstallmentMonths',
+  'cardType',
+  'cardOwnerLedger',
+  'incomeCategory',
+  'incomeTargetLedger',
   'inboxFilterMonth',
   'inboxFilterType',
   'inboxFilterLedger',
   'inboxBulkLedgerSelect'
 ];
+
+const SINGLE_COL_SELECT_IDS = new Set([
+  'expLinkedAsset',
+  'expCardId',
+  'cardType',
+  'cardOwnerLedger',
+  'incomeCategory',
+  'incomeTargetLedger',
+  'filterPaymentMethod'
+]);
 
 const CARET_SVG = `<svg class="finlog-select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
 const CHECK_OPT_SVG = `<svg class="finlog-opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
@@ -322,6 +344,80 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     };
   }
 
+  if (selectId === 'expCardId') {
+    if (!optValue || optValue === '__DELETED_SNAPSHOT__') {
+      const bg = optValue === '__DELETED_SNAPSHOT__' ? '#f1f5f9' : '#f8fafc';
+      const col = '#64748b';
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col};">${ACTION_SVGS.cardSm}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    const card = typeof getCardById === 'function' ? getCardById(optValue) : null;
+    const color = card?.color || '#2563eb';
+    const soft = typeof hexToSoftBg === 'function' ? hexToSoftBg(color) : '#eff6ff';
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${soft}; color:${escapeHtml(color)};">${ACTION_SVGS.cardSm}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'cardType') {
+    const isCheck = optValue === 'check';
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${isCheck ? '#ecfdf5' : '#eef2ff'}; color:${isCheck ? '#059669' : '#4f46e5'};">${ACTION_SVGS.cardSm}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'incomeCategory') {
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(13,148,136,0.12); color:#0d9488;">${ACTION_SVGS.income}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'filterPaymentMethod') {
+    if (!optValue || optValue === 'ALL') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:#f1f5f9; color:#64748b; width:20px; height:20px;">${ACTION_SVGS.allGrid}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue.startsWith('CARD:')) {
+      const cid = optValue.slice(5);
+      const card = typeof getCardById === 'function' ? getCardById(cid) : null;
+      const color = card?.color || '#2563eb';
+      const soft = typeof hexToSoftBg === 'function' ? hexToSoftBg(color) : '#eff6ff';
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:${soft}; color:${escapeHtml(color)}; width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue === 'PM:cash') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(217,119,6,0.14); color:#b45309; width:20px; height:20px;">${ACTION_SVGS.cash}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue === 'PM:transfer') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(2,132,199,0.14); color:#0369a1; width:20px; height:20px;">${ACTION_SVGS.transfer}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue === 'PM:pay') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(124,58,237,0.14); color:#6d28d9; width:20px; height:20px;">${ACTION_SVGS.pay}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:#eef2ff; color:#4f46e5; width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
   if (selectId === 'assetType') {
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:#eef2ff; color:#4f46e5;">${FINLOG_ICON_MAP.piggy}</span>`,
@@ -339,7 +435,13 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     };
   }
 
-  if (selectId === 'expTargetLedger' || selectId === 'inboxFilterLedger' || selectId === 'inboxBulkLedgerSelect') {
+  if (
+    selectId === 'expTargetLedger' ||
+    selectId === 'cardOwnerLedger' ||
+    selectId === 'incomeTargetLedger' ||
+    selectId === 'inboxFilterLedger' ||
+    selectId === 'inboxBulkLedgerSelect'
+  ) {
     if (!optValue || optValue === 'ALL') {
       const iconSvg = selectId === 'inboxBulkLedgerSelect' ? ACTION_SVGS.banksalad : ACTION_SVGS.allGrid;
       return {
@@ -435,7 +537,7 @@ function renderCustomSelectVisual(selectId) {
     triggerBtn.querySelector('.finlog-trigger-left').innerHTML = `<span class="finlog-trigger-text">선택</span>`;
   }
 
-  menuEl.classList.toggle('is-wide-grid', selectId !== 'expLinkedAsset' && options.length >= 7);
+  menuEl.classList.toggle('is-wide-grid', !SINGLE_COL_SELECT_IDS.has(selectId) && options.length >= 7);
 
   menuEl.innerHTML = options
     .map((opt) => {

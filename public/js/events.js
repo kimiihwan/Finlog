@@ -24,11 +24,127 @@ function bindEvents() {
   bindAuthEvents();
   bindNavigationAndPickerEvents();
   bindExpenseEvents();
+  bindCardAndIncomeEvents();
   bindAnalyticsEvents();
   bindAssetEvents();
   bindInboxEvents();
   bindCategoryAndSettingsEvents();
   bindGlobalModalEvents();
+}
+
+function bindCardAndIncomeEvents() {
+  // Payment Method 4-button grid inside Expense Modal
+  const pmGrid = document.getElementById('expPaymentMethodGrid');
+  if (pmGrid) {
+    pmGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.payment-method-btn[data-pm]');
+      if (!btn) return;
+      const nextPm = btn.dataset.pm || 'card';
+      const keepCard = nextPm === 'card' || nextPm === 'pay';
+      if (typeof setExpPaymentMethod === 'function') {
+        setExpPaymentMethod(nextPm, {
+          preserveInstallment: keepCard,
+          resetCard: !keepCard
+        });
+      }
+    });
+  }
+
+  // Track intentional clear of deleted card snapshot when user changes #expCardId
+  const expCardSel = document.getElementById('expCardId');
+  if (expCardSel) {
+    expCardSel.addEventListener('change', () => {
+      const val = expCardSel.value || '';
+      if (val === '') {
+        state.expClearCardSnapshot = Boolean(state.expDeletedCardSnapshotName);
+        state.expDeletedCardSnapshotName = '';
+      } else if (val !== '__DELETED_SNAPSHOT__') {
+        state.expClearCardSnapshot = false;
+        state.expDeletedCardSnapshotName = '';
+      }
+    });
+  }
+
+  // Quick New Card Inline Box inside Expense Modal
+  document.getElementById('toggleQuickNewCardBtn')?.addEventListener('click', () => {
+    const box = document.getElementById('quickNewCardBox');
+    if (!box) return;
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) {
+      document.getElementById('quickCardName')?.focus();
+    }
+  });
+  document.getElementById('cancelQuickCardBtn')?.addEventListener('click', () => {
+    document.getElementById('quickNewCardBox')?.classList.add('hidden');
+  });
+  document.getElementById('saveQuickCardBtn')?.addEventListener('click', () => {
+    if (typeof saveQuickNewCard === 'function') saveQuickNewCard();
+  });
+  document.getElementById('openCardManageFromExpBtn')?.addEventListener('click', () => {
+    if (typeof openCardManageModal === 'function') openCardManageModal();
+  });
+  bindCommaAmountInput(document.getElementById('quickCardMonthlyTarget'));
+
+  // Card Manage Modal (#cardManageModal)
+  const cardModal = document.getElementById('cardManageModal');
+  document.getElementById('closeCardManageModalBtn')?.addEventListener('click', () => {
+    if (typeof closeCardManageModal === 'function') closeCardManageModal();
+  });
+  if (cardModal) {
+    bindModalBackdropClose(cardModal, () => {
+      if (typeof closeCardManageModal === 'function') closeCardManageModal();
+    });
+  }
+  document.getElementById('toggleCardFormBtn')?.addEventListener('click', () => {
+    if (typeof toggleCardForm === 'function') toggleCardForm();
+  });
+  document.getElementById('cardCancelEditBtn')?.addEventListener('click', () => {
+    if (typeof resetCardForm === 'function') resetCardForm(false);
+  });
+  document.getElementById('cardForm')?.addEventListener('submit', (e) => {
+    if (typeof handleCardFormSubmit === 'function') handleCardFormSubmit(e);
+  });
+  document.getElementById('cardIssuer')?.addEventListener('input', () => {
+    if (typeof renderCardIssuerPresets === 'function') renderCardIssuerPresets();
+  });
+  bindCommaAmountInput(document.getElementById('cardMonthlyTarget'));
+
+  // Open Card Manager from Settings Modal
+  document.getElementById('openCardManageFromSettingsBtn')?.addEventListener('click', () => {
+    document.getElementById('dataModal')?.classList.add('hidden');
+    if (typeof openCardManageModal === 'function') openCardManageModal();
+  });
+
+  // Income Modal (#incomeModal)
+  const incomeModal = document.getElementById('incomeModal');
+  document.getElementById('closeIncomeModalBtn')?.addEventListener('click', () => {
+    if (typeof closeIncomeModal === 'function') closeIncomeModal();
+  });
+  if (incomeModal) {
+    bindModalBackdropClose(incomeModal, () => {
+      if (typeof closeIncomeModal === 'function') closeIncomeModal();
+    });
+  }
+  document.getElementById('incomeCancelBtn')?.addEventListener('click', () => {
+    if (typeof resetIncomeForm === 'function') resetIncomeForm();
+  });
+  document.getElementById('incomeForm')?.addEventListener('submit', (e) => {
+    if (typeof handleIncomeFormSubmit === 'function') handleIncomeFormSubmit(e);
+  });
+  bindCommaAmountInput(document.getElementById('incomeAmount'));
+
+  document.querySelectorAll('[data-add-income]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById('incomeAmount');
+      if (!inp) return;
+      const cur = parseCommaNumber(inp.value);
+      inp.value = formatCommaNumber(cur + Number(btn.dataset.addIncome));
+    });
+  });
+  document.querySelector('[data-reset-income]')?.addEventListener('click', () => {
+    const inp = document.getElementById('incomeAmount');
+    if (inp) inp.value = '';
+  });
 }
 
 function bindAuthEvents() {
@@ -389,6 +505,11 @@ function bindExpenseEvents() {
         syncExpenseModalLedgerBadge();
       }
       populateLinkedAssetSelect('', nextLedgerId);
+      if (typeof populateExpCardSelect === 'function') {
+        const curCardVal = document.getElementById('expCardId')?.value || '';
+        const keepId = curCardVal === '__DELETED_SNAPSHOT__' ? '' : curCardVal;
+        populateExpCardSelect(keepId, nextLedgerId, keepId ? '' : state.expDeletedCardSnapshotName || '');
+      }
       if (document.getElementById('expCategory1')?.value === '저축') {
         autoMatchAccountBySubcategory(document.getElementById('expCategory2')?.value || '', nextLedgerId);
       }
@@ -568,6 +689,10 @@ function bindExpenseEvents() {
     const linkedAssetId = document.getElementById('expLinkedAsset').value;
     const targetUser = (id && formEl?.dataset?.ownerKey) || state.currentUser;
     const instMonths = getSelectedInstallmentMonths();
+    const pmCardPayload =
+      typeof getSelectedExpCardPayload === 'function'
+        ? getSelectedExpCardPayload()
+        : { paymentMethod: '', cardId: '', clearCardSnapshot: false };
 
     const payload = {
       title: document.getElementById('expTitle').value,
@@ -578,7 +703,10 @@ function bindExpenseEvents() {
       linkedAssetId: category1 === '저축' ? linkedAssetId : '',
       place: document.getElementById('expPlace').value,
       memo: document.getElementById('expMemo').value,
-      installmentMonths: instMonths
+      installmentMonths: instMonths,
+      paymentMethod: pmCardPayload.paymentMethod,
+      cardId: pmCardPayload.cardId,
+      ...(id && pmCardPayload.clearCardSnapshot ? { clearCardSnapshot: true } : {})
     };
 
     await withButtonLoading(document.getElementById('expenseSubmitBtn'), async () => {
@@ -628,6 +756,10 @@ function bindExpenseEvents() {
     renderExpenseList(state.selectedMonth);
   });
   document.getElementById('filterCategory2').addEventListener('change', () => {
+    renderExpenseList(state.selectedMonth);
+  });
+  document.getElementById('filterPaymentMethod')?.addEventListener('change', (e) => {
+    state.filterPaymentMethod = e.target.value || 'ALL';
     renderExpenseList(state.selectedMonth);
   });
   let searchRafId = 0;
@@ -866,6 +998,10 @@ function bindCategoryAndSettingsEvents() {
   });
 
   document.getElementById('openDataModalBtn').addEventListener('click', () => {
+    const cardMeta = document.getElementById('settingsCardCountMeta');
+    if (cardMeta && typeof getCardsList === 'function') {
+      cardMeta.textContent = `${getCardsList().length}장`;
+    }
     renderMonthlyDeleteList();
     dataModal.classList.remove('hidden');
   });
@@ -900,6 +1036,8 @@ function bindCategoryAndSettingsEvents() {
         '사용장소',
         '분류',
         '상세분류',
+        '결제수단',
+        '카드명',
         '저축입금계좌',
         '금액(원)',
         '할부여부',
@@ -911,6 +1049,8 @@ function bindCategoryAndSettingsEvents() {
     const sorted = [...state.expenses].sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
     sorted.forEach((e) => {
       const accName = e.category1 === '저축' && e.linkedAssetId ? assetNameMap.get(e.linkedAssetId) || '' : '';
+      const pmLabel = typeof getPaymentMethodLabel === 'function' ? getPaymentMethodLabel(e.paymentMethod || '') : '';
+      const cardLabel = typeof formatExpenseCardLabel === 'function' ? formatExpenseCardLabel(e) : e.cardName || '';
       const instMonths = Number(e.installmentMonths || 1);
       const instCurrent = Number(e.installmentCurrent || 1);
       const isInst = instMonths > 1;
@@ -921,6 +1061,8 @@ function bindCategoryAndSettingsEvents() {
         `"${String(e.place || '').replace(/"/g, '""')}"`,
         e.category1 || '',
         e.category2 || '',
+        `"${String(pmLabel).replace(/"/g, '""')}"`,
+        `"${String(cardLabel).replace(/"/g, '""')}"`,
         `"${String(accName).replace(/"/g, '""')}"`,
         e.amount || 0,
         isInst ? `할부(${instMonths}개월)` : '일시불',
@@ -950,6 +1092,8 @@ function bindCategoryAndSettingsEvents() {
       budgets: state.budgets,
       assets: state.assets,
       expenses: state.expenses,
+      incomes: state.incomes,
+      cards: state.cards,
       exportedAt: new Date().toISOString()
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
@@ -1359,7 +1503,14 @@ function bindGlobalModalEvents() {
       return;
     }
 
-    // 4-d. Gmail Sync modal (z-index: 1060)
+    // 4-d. Card Manage modal (z-index: 1080)
+    const cardManageModalEl = document.getElementById('cardManageModal');
+    if (cardManageModalEl && !cardManageModalEl.classList.contains('hidden')) {
+      if (typeof closeCardManageModal === 'function') closeCardManageModal();
+      return;
+    }
+
+    // 4-e. Gmail Sync modal (z-index: 1060)
     const gmailSyncModalEl = document.getElementById('gmailSyncModal');
     if (gmailSyncModalEl && !gmailSyncModalEl.classList.contains('hidden')) {
       closeGmailSyncModal();
@@ -1382,6 +1533,13 @@ function bindGlobalModalEvents() {
     const budgetModalEl = document.getElementById('budgetModal');
     if (budgetModalEl && !budgetModalEl.classList.contains('hidden')) {
       closeBudgetModal();
+      return;
+    }
+
+    // 6-c. Income Manage modal (z-index: 1020)
+    const incomeModalEl = document.getElementById('incomeModal');
+    if (incomeModalEl && !incomeModalEl.classList.contains('hidden')) {
+      if (typeof closeIncomeModal === 'function') closeIncomeModal();
       return;
     }
 

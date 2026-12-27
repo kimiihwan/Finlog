@@ -570,7 +570,9 @@ window.confirmInboxItem = async function (id, triggerBtn = null) {
     place: item.place || '',
     memo: item.memo || '',
     linkedAssetId: item.category1 === '저축' ? item.linkedAssetId || '' : '',
-    installmentMonths: Number(item.installmentMonths || 1)
+    installmentMonths: Number(item.installmentMonths || 1),
+    expensePaymentMethod: item.expensePaymentMethod || '',
+    cardId: item.cardId || ''
   };
 
   try {
@@ -914,6 +916,12 @@ window.openInboxExpenseEditModal = function (id) {
   if (instCheck) instCheck.checked = isInst;
   if (instSel) instSel.value = String(isInst ? instMonths : 2);
 
+  const inboxPm = typeof item.expensePaymentMethod === 'string' ? item.expensePaymentMethod : '';
+  const hasInboxCardMaster = Boolean(item.cardId && typeof getCardById === 'function' && getCardById(item.cardId));
+  state.expPaymentMethod = resolvedCat1 === '저축' ? 'transfer' : inboxPm;
+  state.expDeletedCardSnapshotName = !hasInboxCardMaster && item.cardName ? item.cardName : '';
+  state.expClearCardSnapshot = false;
+
   toggleSavingLinkBanner();
   if (resolvedCat1 !== '저축') {
     if (instCheck) instCheck.checked = isInst;
@@ -924,6 +932,16 @@ window.openInboxExpenseEditModal = function (id) {
   if (resolvedCat1 === '저축' && item.linkedAssetId) {
     const linkedSel = document.getElementById('expLinkedAsset');
     if (linkedSel) linkedSel.value = item.linkedAssetId;
+  }
+  if (typeof populateExpCardSelect === 'function') {
+    populateExpCardSelect(
+      hasInboxCardMaster ? item.cardId : '',
+      targetLedgerId,
+      state.expDeletedCardSnapshotName
+    );
+  }
+  if (typeof syncExpPaymentMethodUI === 'function') {
+    syncExpPaymentMethodUI({ preserveInstallment: true });
   }
 
   document.getElementById('expAmount').value = formatCommaNumber(item.amount || Math.abs(item.rawAmount || 0));
@@ -990,6 +1008,11 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
     return;
   }
 
+  const pmCardPayload =
+    typeof getSelectedExpCardPayload === 'function'
+      ? getSelectedExpCardPayload()
+      : { paymentMethod: '', cardId: '', clearCardSnapshot: false };
+
   const payload = {
     targetLedgerId,
     title,
@@ -1000,7 +1023,10 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
     datetime,
     place,
     installmentMonths,
-    memo
+    memo,
+    expensePaymentMethod: pmCardPayload.paymentMethod,
+    cardId: pmCardPayload.cardId,
+    ...(pmCardPayload.clearCardSnapshot ? { clearCardSnapshot: true } : {})
   };
 
   const triggerBtn = confirmAfter

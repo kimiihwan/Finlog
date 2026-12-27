@@ -39,6 +39,8 @@ app.use(
 
 app.use('/api/ledgers', require('./routes/ledgers'));
 app.use('/api/expenses', require('./routes/expenses'));
+app.use('/api/incomes', require('./routes/incomes'));
+app.use('/api/cards', require('./routes/cards'));
 app.use('/api/assets', require('./routes/assets'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/budgets', require('./routes/budgets'));

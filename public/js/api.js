@@ -1,16 +1,24 @@
 const state = {
   currentUser: 'heehwan', // default or custom ledger id
   ledgers: [],
+  cards: [],
   categories: {},
   categoryMeta: {},
   budgets: {},
   rawAssets: [],
   rawExpenses: [],
+  rawIncomes: [],
   allProfiles: {},
   assets: [],
   expenses: [],
   expensesByMonth: {},
+  incomes: [],
+  incomesByMonth: {},
   profileCounts: {},
+  filterPaymentMethod: 'ALL',
+  expPaymentMethod: 'card',
+  expDeletedCardSnapshotName: '',
+  expClearCardSnapshot: false,
   expTitleSuggestIndex: -1,
   expTitleSuggestions: [],
   expenseSortMode: 'date-group', // 'date-group' | 'latest' | 'amount-desc'
@@ -57,7 +65,17 @@ const state = {
   inboxSearchQuery: '',
   inboxSelectedIds: [],
   inboxTokenRevealed: false,
-  editingInboxItemId: ''
+  editingInboxItemId: '',
+  // Income modal state
+  incomeModalContext: 'ledger', // 'home' | 'ledger'
+  incomeModalMonth: '',
+  editingIncomeId: '',
+  editingIncomeOwnerKey: '',
+  editingIncomeOrigTime: '09:00',
+  // Card manage modal state
+  cardFormOpen: false,
+  editingCardId: '',
+  cardEditColor: '#2563eb'
 };
 
 let cat1PieChartInstance = null;
@@ -69,6 +87,11 @@ let assetGrowthChartInstance = null;
 function getMaxNavigableYearMonth() {
   let maxYm = getCurrentYearMonth();
   Object.keys(state.expensesByMonth || {}).forEach((ym) => {
+    if (ym > maxYm) {
+      maxYm = ym;
+    }
+  });
+  Object.keys(state.incomesByMonth || {}).forEach((ym) => {
     if (ym > maxYm) {
       maxYm = ym;
     }
@@ -131,10 +154,26 @@ function recomputeActiveProfileData() {
     return item;
   });
   state.expensesByMonth = byMonth;
+  const incByMonth = {};
+  state.incomes = (state.rawIncomes || []).map((inc) => {
+    const item = {
+      ...inc,
+      _ownerKey: state.currentUser,
+      _ownerLabel: ownerLabel
+    };
+    const ym = String(item.datetime || '').slice(0, 7);
+    if (ym) {
+      if (!incByMonth[ym]) incByMonth[ym] = [];
+      incByMonth[ym].push(item);
+    }
+    return item;
+  });
+  state.incomesByMonth = incByMonth;
 }
 
 function applyServerState(db) {
   state.ledgers = Array.isArray(db.ledgers) && db.ledgers.length ? db.ledgers : DEFAULT_LEDGERS_FALLBACK;
+  state.cards = Array.isArray(db.cards) ? db.cards : [];
   if (db.user) {
     state.currentUser = db.user;
   }
@@ -150,6 +189,7 @@ function applyServerState(db) {
   state.budgets = activeProfile?.budgets || db.budgets || {};
   state.rawAssets = activeProfile?.assets || db.assets || [];
   state.rawExpenses = activeProfile?.expenses || db.expenses || [];
+  state.rawIncomes = activeProfile?.incomes || db.incomes || [];
   state.allProfiles = db.allProfiles || {};
   if (db.profileCounts) {
     state.profileCounts = db.profileCounts;
@@ -165,12 +205,34 @@ function applyServerState(db) {
   if (typeof renderLedgerManageModalIfOpen === 'function') {
     renderLedgerManageModalIfOpen();
   }
+  if (typeof renderCardManageModalIfOpen === 'function') {
+    renderCardManageModalIfOpen();
+  }
+  if (typeof renderIncomeModalIfOpen === 'function') {
+    renderIncomeModalIfOpen();
+  }
   if (typeof syncExpenseModalLedgerBadge === 'function') {
     syncExpenseModalLedgerBadge();
   }
   renderNewGroupPreviewButton();
   populateCategorySelects();
   populateLinkedAssetSelect();
+  if (typeof populateExpCardSelect === 'function') {
+    const formEl = document.getElementById('expenseForm');
+    const expModal = document.getElementById('expenseModal');
+    if (expModal && !expModal.classList.contains('hidden')) {
+      populateExpCardSelect(
+        document.getElementById('expCardId')?.value || '',
+        formEl?.dataset?.ownerKey || state.currentUser,
+        state.expDeletedCardSnapshotName || ''
+      );
+    } else {
+      populateExpCardSelect();
+    }
+  }
+  if (typeof populateFilterPaymentMethodSelect === 'function') {
+    populateFilterPaymentMethodSelect();
+  }
   renderAll();
   if (typeof syncInboxBadges === 'function') {
     syncInboxBadges();

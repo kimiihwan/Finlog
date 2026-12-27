@@ -146,6 +146,7 @@
       </div>
 
       <div id="homeErrorState" class="home-error-state hidden" role="alert"></div>
+      <div id="homeCashflowStrip" class="home-cashflow-strip hidden"></div>
       <div id="homeKpiGrid" class="home-kpi-grid"></div>
       <div id="homeLedgerShareSection" class="total-share-bar-section home-share-section"></div>
       <div id="homeInstallmentChip" class="home-installment-chip hidden"></div>
@@ -163,6 +164,9 @@
       </div>
       <div id="homeBanksaladSlot" class="home-banksalad-slot"></div>
     </section>
+
+    <!-- Card & Payment Method Tracking Section -->
+    <section id="homeCardTrackingSection" class="card home-card-tracking-section" aria-label="카드 및 결제수단 현황"></section>
 
     <!-- Bottom 2-Column Insights -->
     <section class="home-insights-grid" aria-label="이번 달 지출 인사이트">
@@ -370,6 +374,9 @@
           </div>
         </div>
 
+        <!-- 이달 수입 · 순수지 1줄 스트립 -->
+        <div id="expenseIncomeStrip" class="expense-income-strip hidden"></div>
+
         <!-- 단일 템플릿 콤팩트 비교 바 (전월 비교 ⇄ 목표 대비 전환) -->
         <section class="compact-compare-strip" id="expCompactCompareBar">
           <div class="slide-view-switcher compare-mode-switcher" role="tablist" aria-label="비교 기준 선택">
@@ -448,6 +455,9 @@
             </select>
             <select id="filterCategory2" aria-label="상세분류 필터">
               <option value="ALL">전체 상세분류</option>
+            </select>
+            <select id="filterPaymentMethod" aria-label="결제수단 필터">
+              <option value="ALL">전체 결제수단</option>
             </select>
             <button type="button" id="openAddExpenseBoxBtn" class="btn btn-primary btn-sm add-expense-inline-btn">
               <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
@@ -1096,6 +1106,62 @@
           </div>
         </div>
 
+        <!-- 3-b. 결제수단 & 카드 선택 (저축 시 자동 숨김) -->
+        <div class="form-group exp-payment-method-group" id="expPaymentMethodGroup">
+          <div class="label-with-action">
+            <label>결제수단</label>
+            <span id="expPaymentLegacyHint" class="exp-pm-legacy-hint hidden"></span>
+          </div>
+          <div class="payment-method-grid" id="expPaymentMethodGrid" role="group" aria-label="결제수단 선택">
+            <button type="button" class="payment-method-btn active" data-pm="card">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.14"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>
+              <span>카드</span>
+            </button>
+            <button type="button" class="payment-method-btn" data-pm="cash">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5" fill="currentColor" fill-opacity="0.14"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
+              <span>현금</span>
+            </button>
+            <button type="button" class="payment-method-btn" data-pm="transfer">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+              <span>계좌이체</span>
+            </button>
+            <button type="button" class="payment-method-btn" data-pm="pay">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="currentColor" fill-opacity="0.14"/><path d="M12 18h.01"/><path d="M9.5 8.5l2.5 2.5 3-3.5"/></svg>
+              <span>간편결제</span>
+            </button>
+          </div>
+
+          <div id="expCardSelectBox" class="card-select-banner">
+            <div class="form-group" style="margin: 0;">
+              <div class="label-with-action">
+                <label for="expCardId" id="expCardSelectLabel">카드 선택</label>
+                <div class="exp-card-label-actions">
+                  <button type="button" id="toggleQuickNewCardBtn" class="text-link-btn inline-svg-link"><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>새 카드</span></button>
+                  <button type="button" id="openCardManageFromExpBtn" class="text-link-btn">관리</button>
+                </div>
+              </div>
+              <select id="expCardId"></select>
+            </div>
+
+            <div id="quickNewCardBox" class="quick-new-card-box hidden">
+              <div class="form-row-2">
+                <input type="text" id="quickCardName" maxlength="30" placeholder="카드명 (예: 신한 Deep Dream)" />
+                <select id="quickCardTypeVal" class="quick-card-type-native" aria-label="카드 종류">
+                  <option value="credit">신용카드</option>
+                  <option value="check">체크카드</option>
+                </select>
+              </div>
+              <div class="quick-card-target-row">
+                <input type="text" inputmode="numeric" id="quickCardMonthlyTarget" placeholder="월 실적 목표 (선택, 원)" autocomplete="off" />
+                <div class="quick-card-btns">
+                  <button type="button" id="cancelQuickCardBtn" class="btn btn-ghost btn-sm">취소</button>
+                  <button type="button" id="saveQuickCardBtn" class="btn btn-primary btn-sm">등록</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- 4. 사용 장소 (한 줄 처리) -->
         <div class="form-group">
           <label for="expPlace">사용 장소 <span class="opt-label">(선택)</span></label>
@@ -1330,6 +1396,20 @@
               </span>
             </button>
 
+            <button type="button" id="openCardManageFromSettingsBtn" class="settings-action-tile">
+              <span class="tile-icon sky">
+                <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2.5"/>
+                  <line x1="2" y1="10" x2="22" y2="10"/>
+                  <line x1="6" y1="15" x2="10" y2="15"/>
+                </svg>
+              </span>
+              <span class="tile-texts">
+                <strong>카드 관리</strong>
+                <small id="settingsCardCountMeta">0장</small>
+              </span>
+            </button>
+
             <button type="button" id="toggleThemeFromSettingsBtn" class="settings-action-tile">
               <span class="tile-icon violet">
                 <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -1375,8 +1455,13 @@
         </div>
 
         <div class="settings-section-card">
-          <div class="settings-sec-title">월별 데이터 삭제</div>
+          <div class="settings-sec-title">월별 데이터 삭제 (지출)</div>
           <div id="monthlyDeleteList" class="monthly-delete-list"></div>
+        </div>
+
+        <div class="settings-section-card">
+          <div class="settings-sec-title">월별 데이터 삭제 (수입)</div>
+          <div id="monthlyIncomeDeleteList" class="monthly-delete-list"></div>
         </div>
 
         <div class="settings-section-card">
@@ -1575,6 +1660,166 @@
     </div>
   </div>
 
+  <!-- POPUP MODAL: 수입 관리 (통합 등록/수정/목록, 이중 스크롤 0건) -->
+  <div id="incomeModal" class="modal-backdrop hidden" style="z-index: 1020;">
+    <div class="modal-box modal-box-lg income-modal-box">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <span class="income-modal-head-icon">
+            <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20V4"/><path d="m6 10 6-6 6 6"/>
+            </svg>
+          </span>
+          <h3 id="incomeModalTitle" style="font-size: 18px; font-weight: 700;">수입 관리</h3>
+          <span id="incomeModalLedgerBadge" class="expense-ledger-badge"></span>
+        </div>
+        <button type="button" id="closeIncomeModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="income-modal-summary">
+        <div class="income-summary-left">
+          <span class="income-summary-label">이달 총 수입</span>
+          <strong id="incomeModalTotalVal" class="income-summary-total">0원</strong>
+          <span id="incomeModalTotalMeta" class="income-summary-meta">0건</span>
+        </div>
+        <div id="incomeTargetLedgerGroup" class="income-target-ledger-group hidden">
+          <label for="incomeTargetLedger">등록 가계부</label>
+          <select id="incomeTargetLedger"></select>
+        </div>
+      </div>
+
+      <form id="incomeForm" class="income-inline-form" autocomplete="off">
+        <div id="incomeEditingNotice" class="income-editing-notice hidden"></div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="incomeTitle">수입명 <span class="req">*</span></label>
+            <input type="text" id="incomeTitle" maxlength="50" placeholder="예: 12월 급여, 배당금" required />
+          </div>
+          <div class="form-group">
+            <label for="incomeCategory">분류 <span class="req">*</span></label>
+            <select id="incomeCategory" required></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="incomeAmount">금액 (원) <span class="req">*</span></label>
+          <input type="text" inputmode="numeric" id="incomeAmount" placeholder="0" autocomplete="off" required />
+          <div class="quick-amount-bar">
+            <button type="button" class="chip-btn" data-add-income="100000">+10만</button>
+            <button type="button" class="chip-btn" data-add-income="500000">+50만</button>
+            <button type="button" class="chip-btn" data-add-income="1000000">+100만</button>
+            <button type="button" class="chip-btn" data-add-income="3000000">+300만</button>
+            <button type="button" class="chip-btn chip-reset" data-reset-income="true">초기화</button>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="incomeDate">입금일 <span class="req">*</span></label>
+            <input type="date" id="incomeDate" required />
+          </div>
+          <div class="form-group">
+            <label for="incomeMemo">메모 <span class="opt-label">(선택)</span></label>
+            <input type="text" id="incomeMemo" maxlength="200" placeholder="간단한 메모" />
+          </div>
+        </div>
+        <div class="form-actions" style="justify-content: flex-end; margin-top: 4px;">
+          <button type="button" id="incomeCancelBtn" class="btn btn-outline btn-sm">초기화</button>
+          <button type="submit" id="incomeSubmitBtn" class="btn btn-primary btn-sm income-submit-btn">수입 등록</button>
+        </div>
+      </form>
+
+      <div class="income-list-section">
+        <div class="income-list-head">수입 내역</div>
+        <div id="incomeList" class="income-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- POPUP MODAL: 카드 관리 (공용 카드 CRUD, 이중 스크롤 0건) -->
+  <div id="cardManageModal" class="modal-backdrop hidden" style="z-index: 1080;">
+    <div class="modal-box modal-box-lg card-manage-modal-box">
+      <div class="modal-header">
+        <div class="section-mini-head" style="margin-bottom:0;">
+          <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2.5"/>
+            <line x1="2" y1="10" x2="22" y2="10"/>
+            <line x1="6" y1="15" x2="10" y2="15"/>
+          </svg>
+          <h3 style="font-size: 18px; font-weight: 700;">카드 관리</h3>
+        </div>
+        <button type="button" id="closeCardManageModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="card-manage-toolbar">
+        <span id="cardManageCountMeta" class="count-pill">보유 0장</span>
+        <button type="button" id="toggleCardFormBtn" class="btn btn-primary btn-sm">+ 새 카드 등록</button>
+      </div>
+
+      <form id="cardForm" class="card-inline-form hidden" autocomplete="off">
+        <div class="card-form-head">
+          <h4 id="cardFormTitle">새 카드 등록</h4>
+          <button type="button" id="cardCancelEditBtn" class="btn btn-ghost btn-xs">닫기</button>
+        </div>
+        <input type="hidden" id="cardId" value="" />
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="cardName">카드명 <span class="req">*</span></label>
+            <input type="text" id="cardName" maxlength="30" placeholder="예: 신한 Deep Dream" required />
+          </div>
+          <div class="form-group">
+            <label for="cardType">카드 종류 <span class="req">*</span></label>
+            <select id="cardType" required>
+              <option value="credit">신용카드</option>
+              <option value="check">체크카드</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cardIssuer">카드사 / 은행 <span class="opt-label">(선택 · 아래 빠른 선택)</span></label>
+          <input type="text" id="cardIssuer" maxlength="20" placeholder="예: 신한카드, 카카오뱅크" />
+          <div id="cardIssuerPresets" class="card-issuer-presets"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="cardOwnerLedger">주사용 가계부 <span class="opt-label">(선택)</span></label>
+            <select id="cardOwnerLedger"></select>
+          </div>
+          <div class="form-group">
+            <label for="cardMonthlyTarget">월 실적 목표 (원) <span class="opt-label">(선택)</span></label>
+            <input type="text" inputmode="numeric" id="cardMonthlyTarget" placeholder="미설정 (예: 300,000)" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="cardLast4">카드 끝 4자리 <span class="opt-label">(선택)</span></label>
+            <input type="text" id="cardLast4" inputmode="numeric" maxlength="4" placeholder="예: 1234" />
+          </div>
+          <div class="form-group">
+            <label for="cardMemo">메모 <span class="opt-label">(선택)</span></label>
+            <input type="text" id="cardMemo" maxlength="100" placeholder="결제일, 혜택 등" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>카드 색상</label>
+          <div id="cardColorGrid" class="cat-color-swatch-grid card-color-swatch-grid"></div>
+        </div>
+
+        <div class="form-actions" style="justify-content: flex-end; margin-top: 4px;">
+          <button type="submit" id="cardSubmitBtn" class="btn btn-primary btn-sm">카드 저장</button>
+        </div>
+      </form>
+
+      <div id="cardManageList" class="card-manage-list"></div>
+    </div>
+  </div>
+
   <!-- Custom FinLog Confirmation Modal (replaces native browser confirm) -->
   <div id="finlogConfirmModal" class="modal-backdrop hidden" style="z-index: 1500;">
     <div class="modal-box confirm-modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage">
@@ -1603,6 +1848,8 @@
   <script defer src="/js/auth.js"></script>
   <script defer src="/js/ledgers.js"></script>
   <script defer src="/js/categories.js"></script>
+  <script defer src="/js/cards.js"></script>
+  <script defer src="/js/incomes.js"></script>
   <script defer src="/js/expenses.js"></script>
   <script defer src="/js/analytics.js"></script>
   <script defer src="/js/assets.js"></script>
