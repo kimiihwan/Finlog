@@ -1317,6 +1317,7 @@ function renderGmailSyncModal() {
   const tokenEl = document.getElementById('gmailTokenPreview');
   if (tokenEl) {
     tokenEl.textContent = state.inboxTokenRevealed ? token || '미발급' : maskInboxToken(token);
+    tokenEl.classList.toggle('is-revealed', Boolean(state.inboxTokenRevealed));
   }
   const toggleTokenBtn = document.getElementById('toggleGmailTokenBtn');
   if (toggleTokenBtn) {
@@ -1375,6 +1376,8 @@ async function openGmailSyncModal() {
     }
   }
   renderGmailSyncModal();
+  const codeDetails = document.getElementById('gmailCodeDetails');
+  if (codeDetails) codeDetails.open = false;
   modal.classList.remove('hidden');
 }
 

@@ -626,7 +626,7 @@
           <div class="account-filter-pills" id="accountFilterPills"></div>
           <div id="selectedAccountSummaryBanner" class="selected-account-banner"></div>
 
-          <div class="table-responsive" style="max-height: 380px;">
+          <div class="table-responsive">
             <table class="data-table compact-table">
               <thead>
                 <tr>
@@ -1072,12 +1072,17 @@
                 <div class="dt-time-section">
                   <div class="dt-time-columns">
                     <div class="dt-time-col">
-                      <span class="dt-col-label">시</span>
-                      <div id="dtHourList" class="dt-scroll-list"></div>
+                      <span class="dt-col-label">시 <small class="dt-col-sub">(오전 / 오후)</small></span>
+                      <div id="dtHourList" class="dt-hour-grid"></div>
                     </div>
                     <div class="dt-time-col">
-                      <span class="dt-col-label">분</span>
-                      <div id="dtMinuteList" class="dt-scroll-list"></div>
+                      <span class="dt-col-label">분 <small class="dt-col-sub">(5분 단위 + 미세 조정)</small></span>
+                      <div id="dtMinuteList" class="dt-minute-grid"></div>
+                      <div class="dt-minute-stepper" role="group" aria-label="1분 단위 조정">
+                        <button type="button" id="dtMinDecBtn" class="dt-stepper-btn" onclick="stepCalendarMinute(-1)" aria-label="1분 감소">−1분</button>
+                        <span id="dtMinCurrentLabel" class="dt-stepper-value">00분</span>
+                        <button type="button" id="dtMinIncBtn" class="dt-stepper-btn" onclick="stepCalendarMinute(1)" aria-label="1분 증가">+1분</button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1428,7 +1433,13 @@
             <button type="button" id="copyAppsScriptBtn" class="btn btn-primary btn-xs gmail-copy-btn">코드 복사</button>
           </div>
           <p id="gmailWebhookOriginHint" class="gmail-step-desc"></p>
-          <pre id="appsScriptCodePre" class="gmail-code-pre"></pre>
+          <details id="gmailCodeDetails" class="gmail-code-details">
+            <summary class="gmail-code-summary">
+              <span class="gmail-code-summary-open">코드 보기</span>
+              <span class="gmail-code-summary-close">코드 접기</span>
+            </summary>
+            <pre id="appsScriptCodePre" class="gmail-code-pre"></pre>
+          </details>
         </div>
 
         <div class="gmail-step-card">

@@ -925,7 +925,7 @@ function getFilteredExpTitleSuggestions(rawQuery) {
     return (b.datetime || '').localeCompare(a.datetime || '');
   });
 
-  return matched.slice(0, 7);
+  return matched.slice(0, 5);
 }
 
 function renderExpTitleSuggestions(rawQuery) {

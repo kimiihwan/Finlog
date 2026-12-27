@@ -406,6 +406,13 @@ function renderHeaderUserPopover() {
     </button>
   `;
   listEl.innerHTML = html;
+  const totalPopoverItems = ledgers.length + 1;
+  const isWideGrid = totalPopoverItems >= 7;
+  listEl.classList.toggle('is-wide-grid', isWideGrid);
+  const popEl = document.getElementById('headerUserPopover');
+  if (popEl) {
+    popEl.classList.toggle('is-wide-grid', isWideGrid);
+  }
 }
 
 function toggleHeaderUserPopover(forceOpen) {

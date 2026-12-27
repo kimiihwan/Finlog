@@ -426,6 +426,8 @@ function renderCustomSelectVisual(selectId) {
     triggerBtn.querySelector('.finlog-trigger-left').innerHTML = `<span class="finlog-trigger-text">선택</span>`;
   }
 
+  menuEl.classList.toggle('is-wide-grid', selectId !== 'expLinkedAsset' && options.length >= 7);
+
   menuEl.innerHTML = options
     .map((opt) => {
       const isSelected = opt.value === sel.value;
@@ -651,18 +653,24 @@ function renderCustomDtPopover() {
   for (let h = 0; h < 24; h++) {
     const hh = String(h).padStart(2, '0');
     const active = hh === state.dtSelectedHour;
-    hourHtml += `<button type="button" class="dt-time-item ${active ? 'active' : ''}" onclick="pickCalendarHour('${hh}')">${hh}시</button>`;
+    const isPm = h >= 12;
+    hourHtml += `<button type="button" class="dt-time-item ${isPm ? 'is-pm' : ''} ${active ? 'active' : ''}" onclick="pickCalendarHour('${hh}')">${hh}시</button>`;
   }
   hourList.innerHTML = hourHtml;
 
   const minList = document.getElementById('dtMinuteList');
   let minHtml = '';
-  for (let min = 0; min < 60; min++) {
+  for (let min = 0; min < 60; min += 5) {
     const mm = String(min).padStart(2, '0');
     const active = mm === state.dtSelectedMinute;
     minHtml += `<button type="button" class="dt-time-item ${active ? 'active' : ''}" onclick="pickCalendarMinute('${mm}')">${mm}분</button>`;
   }
   minList.innerHTML = minHtml;
+
+  const minCurrentLabel = document.getElementById('dtMinCurrentLabel');
+  if (minCurrentLabel) {
+    minCurrentLabel.textContent = `${state.dtSelectedMinute}분`;
+  }
 
   syncDatetimeDom();
 }
@@ -683,6 +691,14 @@ window.pickCalendarMinute = function (mm) {
   renderCustomDtPopover();
 };
 
+window.stepCalendarMinute = function (delta) {
+  const cur = Number.parseInt(state.dtSelectedMinute, 10);
+  const base = Number.isFinite(cur) ? cur : 0;
+  const next = (base + Number(delta || 0) + 60) % 60;
+  state.dtSelectedMinute = String(next).padStart(2, '0');
+  renderCustomDtPopover();
+};
+
 function toggleDtPopover() {
   const pop = document.getElementById('dtPickerPopover');
   const btn = document.getElementById('dtPickerTriggerBtn');
@@ -690,12 +706,6 @@ function toggleDtPopover() {
     renderCustomDtPopover();
     pop.classList.remove('hidden');
     btn.classList.add('open');
-    setTimeout(() => {
-      const activeH = document.querySelector('#dtHourList .dt-time-item.active');
-      const activeM = document.querySelector('#dtMinuteList .dt-time-item.active');
-      if (activeH) activeH.scrollIntoView({ block: 'center' });
-      if (activeM) activeM.scrollIntoView({ block: 'center' });
-    }, 20);
   } else {
     closeDtPopover();
   }
