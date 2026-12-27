@@ -43,7 +43,13 @@ function bindAuthEvents() {
   if (openFullProfileBtn) {
     openFullProfileBtn.addEventListener('click', () => {
       closeHeaderUserPopover();
-      openUserSelectionScreen();
+      openHomeScreen();
+    });
+  }
+  const brandHomeBtn = document.getElementById('brandHomeBtn');
+  if (brandHomeBtn) {
+    brandHomeBtn.addEventListener('click', () => {
+      openHomeScreen();
     });
   }
   document.getElementById('switchUserFromSettingsBtn').addEventListener('click', () => {
@@ -52,13 +58,24 @@ function bindAuthEvents() {
     openLedgerManageModal();
   });
 
-  // Multi-Ledger Create / Manage / Edit Bindings
-  const landingCreateBtn = document.getElementById('landingCreateLedgerBtn');
-  if (landingCreateBtn) {
-    landingCreateBtn.addEventListener('click', () => {
-      openCreateLedgerModal({ fromLanding: true });
+  // Home Dashboard Shell Bindings
+  document.getElementById('homeBrandBtn')?.addEventListener('click', scrollHomeToTop);
+  document.getElementById('homePrevMonthBtn')?.addEventListener('click', () => shiftHomeMonth(-1));
+  document.getElementById('homeNextMonthBtn')?.addEventListener('click', () => shiftHomeMonth(1));
+  document.getElementById('homeCurrMonthBtn')?.addEventListener('click', resetHomeMonthToCurrent);
+  document.getElementById('homeThemeToggleBtn')?.addEventListener('click', () => toggleColorTheme());
+  document.getElementById('homeManageLedgerBtn')?.addEventListener('click', openLedgerManageModal);
+  document.getElementById('homeLockBtn')?.addEventListener('click', lockToQuizGate);
+  document.getElementById('homeOpenInboxFromStripBtn')?.addEventListener('click', () => {
+    if (typeof window.openBanksaladFromLanding === 'function') {
+      window.openBanksaladFromLanding();
+    }
+  });
+  document.querySelectorAll('#homeScopeSwitcher [data-home-scope]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectHomeScope(btn.dataset.homeScope);
     });
-  }
+  });
   const popCreateBtn = document.getElementById('popoverCreateLedgerBtn');
   if (popCreateBtn) {
     popCreateBtn.addEventListener('click', () => {

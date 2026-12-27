@@ -105,11 +105,11 @@ function syncInboxBadges() {
     dotEl.classList.toggle('connected', Boolean(lastWebhookOk));
   }
 
-  if (typeof renderUserSelectionCounts === 'function') {
-    const userStep = document.getElementById('userSelectStepView');
-    if (userStep && !userStep.classList.contains('hidden')) {
-      renderUserSelectionCounts();
-    }
+  if (
+    document.body.classList.contains('is-home-view') &&
+    typeof renderHomeDashboard === 'function'
+  ) {
+    renderHomeDashboard();
   }
   if (typeof renderHeaderUserPopover === 'function') {
     const pop = document.getElementById('headerUserPopover');

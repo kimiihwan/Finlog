@@ -94,8 +94,17 @@ function applyColorTheme(mode, shouldRender = true) {
     headerBtn.setAttribute('aria-label', headerBtn.title);
   }
 
+  const homeThemeBtn = document.getElementById('homeThemeToggleBtn');
+  if (homeThemeBtn) {
+    homeThemeBtn.title = nextMode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환';
+    homeThemeBtn.setAttribute('aria-label', homeThemeBtn.title);
+  }
+
   if (shouldRender) {
     refreshChartsForColorTheme();
+    if (document.body.classList.contains('is-home-view') && typeof renderHomeDashboard === 'function') {
+      renderHomeDashboard();
+    }
   }
 }
 

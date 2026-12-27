@@ -117,8 +117,11 @@ function spawnQuizFloatingEmojis(emojiList) {
 }
 
 function applyActiveLedgerTheme() {
-  const isInbox = Boolean(document.body?.classList.contains('is-inbox-view'));
-  const hex = isInbox
+  const isHome = Boolean(document.body?.classList.contains('is-home-view'));
+  const isInbox = !isHome && Boolean(document.body?.classList.contains('is-inbox-view'));
+  const hex = isHome
+    ? '#4f46e5'
+    : isInbox
     ? '#059669'
     : typeof getCurrentUserAccentHex === 'function'
     ? getCurrentUserAccentHex()
@@ -137,112 +140,61 @@ function applyActiveLedgerTheme() {
   s.setProperty('--user-ambient-2', pal.ambient2);
 }
 
-function buildLedgerMetaSummary(ledger, info) {
-  const desc = (ledger.description || '').trim();
-  const assets = Number(info?.assets || 0);
-  const expenses = Number(info?.expenses || 0);
-  const statParts = [];
-  if (assets > 0) statParts.push(`계좌 ${assets}`);
-  if (expenses > 0) statParts.push(`지출 ${expenses}`);
-  const statStr = statParts.length > 0 ? statParts.join(' · ') : '내역 없음';
-  return desc ? `${desc} · ${statStr}` : statStr;
+function closeAllOverlaysForAuthTransition() {
+  if (typeof closeConfirmModal === 'function') {
+    closeConfirmModal(false);
+  }
+  document.querySelectorAll('.modal-backdrop').forEach((el) => {
+    el.classList.add('hidden');
+  });
+  if (typeof closeHeaderUserPopover === 'function') {
+    closeHeaderUserPopover();
+  }
+  if (typeof closeMonthPopover === 'function') {
+    closeMonthPopover();
+  }
+  if (typeof closeDtPopover === 'function') {
+    closeDtPopover();
+  }
+  if (typeof closeAllCustomSelects === 'function') {
+    closeAllCustomSelects();
+  }
+  if (typeof hideExpTitleSuggestions === 'function') {
+    hideExpTitleSuggestions();
+  }
+  if (typeof state !== 'undefined') {
+    state.editingInboxItemId = '';
+    state.editingSubCat = null;
+  }
+  document.body.classList.remove('is-inbox-view');
+}
+
+function setActiveShell(target) {
+  const gate = document.getElementById('landingGate');
+  const home = document.getElementById('homeShell');
+  const shell = document.getElementById('appShell');
+
+  if (gate) {
+    gate.classList.toggle('hidden', target !== 'gate');
+    if (target === 'gate') gate.classList.remove('unlocking');
+  }
+  if (home) {
+    home.classList.toggle('hidden', target !== 'home');
+    if (target === 'home') home.classList.remove('unlocking');
+  }
+  if (shell) {
+    shell.classList.toggle('hidden', target !== 'app');
+  }
+  document.body.classList.toggle('is-home-view', target === 'home');
+  if (target === 'home') {
+    document.body.dataset.userTheme = 'home';
+  }
+  applyActiveLedgerTheme();
 }
 
 function renderUserSelectionCounts() {
-  const grid = document.getElementById('ledgerSelectGrid');
-  if (!grid) return;
-
-  const counts = state.profileCounts || {};
-  const ledgers = getLedgersList();
-  const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
-  const defaultLedgers = ledgers.filter((l) => l.isDefault);
-  const customLedgers = ledgers.filter((l) => !l.isDefault);
-
-  const buildCardHtml = (ledger) => {
-    const pal = computeLedgerPalette(ledger.color, isDark);
-    const typeMeta = LEDGER_TYPE_META[ledger.type] || LEDGER_TYPE_META.purpose;
-    const info = counts[ledger.id];
-    const metaText = buildLedgerMetaSummary(ledger, info);
-    const isCurrent = state.currentUser === ledger.id;
-
-    return `
-      <button
-        type="button"
-        class="user-profile-card ${isCurrent ? 'is-active' : ''}"
-        style="--ledger-accent:${pal.accent}; --ledger-text:${pal.text}; --ledger-soft:${pal.soft}; --ledger-border:${pal.border}; --ledger-glow:${pal.glow};"
-        onclick="selectFinlogUser('${escapeJsArg(ledger.id)}')"
-      >
-        <div class="user-profile-avatar">
-          ${getLedgerIconSvg(ledger.iconKey)}
-        </div>
-        <div class="user-profile-info">
-          <div class="user-profile-name-row">
-            <strong class="user-profile-name">${escapeHtml(ledger.name)}</strong>
-            <span class="user-profile-tag">${escapeHtml(typeMeta.label)}</span>
-          </div>
-          <span class="user-profile-meta">${escapeHtml(metaText)}</span>
-        </div>
-        <span class="user-profile-arrow">${ACTION_SVGS.chevronRight}</span>
-      </button>
-    `;
-  };
-
-  let html = '';
-  if (defaultLedgers.length > 0) {
-    html += `<div class="ledger-group-label">기본 가계부</div>`;
-    html += defaultLedgers.map(buildCardHtml).join('');
-  }
-  if (customLedgers.length > 0) {
-    html += `<div class="ledger-group-label">목적별 가계부</div>`;
-    html += customLedgers.map(buildCardHtml).join('');
-  }
-  grid.innerHTML = html;
-
-  let extSection = document.getElementById('externalLedgerSelectSection');
-  if (!extSection && grid.parentElement) {
-    extSection = document.createElement('div');
-    extSection.id = 'externalLedgerSelectSection';
-    extSection.className = 'user-select-external-section';
-    grid.insertAdjacentElement('afterend', extSection);
-  }
-  if (extSection) {
-    const isCountLoaded =
-      Boolean(state.inboxData) || (Array.isArray(state.ledgers) && state.ledgers.length > 0);
-    const pendingCount = Number(state.inboxData?.counts?.pending ?? state.inboxPendingCount ?? 0);
-    const countBadgeText = !isCountLoaded
-      ? '연동됨'
-      : pendingCount > 0
-      ? `미확정 ${pendingCount}건`
-      : '모두 확정됨';
-    const countBadgeClass = !isCountLoaded
-      ? 'is-neutral'
-      : pendingCount > 0
-      ? 'has-pending'
-      : 'is-done';
-
-    extSection.innerHTML = `
-      <div class="user-select-section-label">연동 가계부</div>
-      <div class="user-select-external-grid">
-        <button
-          type="button"
-          class="user-select-card user-select-card-banksalad"
-          onclick="openBanksaladFromLanding()"
-        >
-          <div class="user-profile-avatar banksalad-avatar">
-            ${ACTION_SVGS.banksalad}
-          </div>
-          <div class="user-profile-info">
-            <div class="user-profile-name-row">
-              <strong class="user-profile-name">뱅크샐러드 가계부</strong>
-              <span class="user-profile-tag banksalad-badge">연동</span>
-              <span class="banksalad-pending-pill ${countBadgeClass}">${escapeHtml(countBadgeText)}</span>
-            </div>
-            <span class="user-profile-meta">엑셀 · Gmail 연동</span>
-          </div>
-          <span class="user-profile-arrow">${ACTION_SVGS.chevronRight}</span>
-        </button>
-      </div>
-    `;
+  if (typeof renderHomeDashboard === 'function') {
+    renderHomeDashboard();
   }
 }
 
@@ -257,23 +209,32 @@ window.openBanksaladFromLanding = function () {
   }
 
   const gate = document.getElementById('landingGate');
-  const card = document.getElementById('landingCard');
-  const shell = document.getElementById('appShell');
-  const isFromGate = Boolean(gate && !gate.classList.contains('hidden'));
+  const home = document.getElementById('homeShell');
+  const outgoing =
+    home && !home.classList.contains('hidden')
+      ? home
+      : gate && !gate.classList.contains('hidden')
+      ? gate
+      : null;
 
-  if (shell) shell.classList.remove('hidden');
-  if (typeof openInboxView === 'function') {
-    openInboxView();
-  }
-  syncHeaderUserBadge();
+  const finishEnterBanksalad = () => {
+    setActiveShell('app');
+    if (typeof openInboxView === 'function') {
+      openInboxView();
+    }
+    syncHeaderUserBadge();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    showToast('뱅크샐러드 가계부로 입장했습니다.');
+  };
 
-  if (isFromGate) {
-    gate.classList.add('unlocking');
+  if (outgoing) {
+    outgoing.classList.add('unlocking');
     setTimeout(() => {
-      gate.classList.add('hidden');
-      if (card) card.classList.remove('is-ledger-select');
-      showToast('뱅크샐러드 가계부로 입장했습니다.');
-    }, 320);
+      outgoing.classList.remove('unlocking');
+      finishEnterBanksalad();
+    }, 180);
+  } else {
+    finishEnterBanksalad();
   }
 };
 
@@ -478,94 +439,99 @@ window.quickSwitchFinlogUser = async function (userKey) {
 
 function lockToQuizGate() {
   clearAuthSession();
-  const dataModal = document.getElementById('dataModal');
-  if (dataModal) dataModal.classList.add('hidden');
+  closeAllOverlaysForAuthTransition();
 
-  const gate = document.getElementById('landingGate');
-  const shell = document.getElementById('appShell');
   const card = document.getElementById('landingCard');
   const reactBox = document.getElementById('quizReactionBox');
   const input = document.getElementById('quizAnswerInput');
   const quizStep = document.getElementById('quizStepView');
-  const userStep = document.getElementById('userSelectStepView');
 
-  card.classList.remove('wrong-alert', 'correct-success', 'is-ledger-select');
-  reactBox.classList.add('hidden');
+  if (card) card.classList.remove('wrong-alert', 'correct-success');
+  if (reactBox) reactBox.classList.add('hidden');
   if (quizStep) quizStep.classList.remove('hidden');
-  if (userStep) userStep.classList.add('hidden');
 
-  document.getElementById('potLeftEmoji').textContent = '🪴';
-  document.getElementById('potRightEmoji').textContent = '🌵';
-  document.getElementById('quizStatusBubble').textContent = '암호를 대라닝겐 👀';
-  input.value = '';
+  const potLeft = document.getElementById('potLeftEmoji');
+  const potRight = document.getElementById('potRightEmoji');
+  const bubble = document.getElementById('quizStatusBubble');
+  if (potLeft) potLeft.textContent = '🪴';
+  if (potRight) potRight.textContent = '🌵';
+  if (bubble) bubble.textContent = '암호를 대라닝겐 👀';
+  if (input) input.value = '';
 
-  shell.classList.add('hidden');
-  gate.classList.remove('hidden', 'unlocking');
-  setTimeout(() => input.focus(), 50);
+  setActiveShell('gate');
+  setTimeout(() => {
+    if (input) input.focus();
+  }, 50);
+}
+
+function openHomeScreen() {
+  closeAllOverlaysForAuthTransition();
+  state.homeMonth = getCurrentYearMonth();
+  saveAuthSession('home', state.currentUser);
+  setActiveShell('home');
+  if (typeof renderHomeDashboard === 'function') {
+    renderHomeDashboard();
+  }
+  window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
 function openUserSelectionScreen() {
-  saveAuthSession('user-select', state.currentUser);
-  const dataModal = document.getElementById('dataModal');
-  if (dataModal) dataModal.classList.add('hidden');
-
-  const gate = document.getElementById('landingGate');
-  const shell = document.getElementById('appShell');
-  const card = document.getElementById('landingCard');
-  const quizStep = document.getElementById('quizStepView');
-  const userStep = document.getElementById('userSelectStepView');
-
-  card.classList.remove('wrong-alert');
-  card.classList.add('correct-success', 'is-ledger-select');
-  document.getElementById('potLeftEmoji').textContent = '🌱';
-  document.getElementById('potRightEmoji').textContent = '🪴';
-  document.getElementById('quizStatusBubble').textContent = '어떤 가계부를 열까요? 👇';
-
-  if (quizStep) quizStep.classList.add('hidden');
-  if (userStep) userStep.classList.remove('hidden');
-  renderUserSelectionCounts();
-
-  shell.classList.add('hidden');
-  gate.classList.remove('hidden', 'unlocking');
+  openHomeScreen();
 }
 
-window.selectFinlogUser = async function (userKey) {
+window.selectFinlogUser = async function (userKey, options = {}) {
   const validKey = typeof userKey === 'string' && userKey.trim() ? userKey.trim() : 'heehwan';
-  if (document.body.classList.contains('is-inbox-view')) {
+  const targetTab =
+    options && typeof options.tab === 'string' && options.tab.trim() ? options.tab.trim() : '';
+  const targetMonth =
+    options && typeof options.month === 'string' && /^\d{4}-\d{2}$/.test(options.month)
+      ? options.month
+      : '';
+
+  const wasInbox = document.body.classList.contains('is-inbox-view');
+  if (wasInbox || targetTab) {
+    const nextTab = targetTab || 'tab-expenses';
     document.body.classList.remove('is-inbox-view');
     document.querySelectorAll('.tab-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.tab === 'tab-expenses');
+      b.classList.toggle('active', b.dataset.tab === nextTab);
     });
     document.querySelectorAll('.tab-panel').forEach((p) => {
-      p.classList.toggle('active', p.id === 'tab-expenses');
+      p.classList.toggle('active', p.id === nextTab);
     });
   }
+
   state.currentUser = validKey;
   state.selectedAccountFilter = 'ALL';
+  if (targetMonth) {
+    state.selectedMonth = targetMonth;
+  }
   saveAuthSession('app', validKey);
-  syncHeaderUserBadge();
 
   try {
     const db = await apiCall(`/api/state?user=${encodeURIComponent(validKey)}`);
     const gate = document.getElementById('landingGate');
-    const card = document.getElementById('landingCard');
-    const shell = document.getElementById('appShell');
-    const isFromGate = Boolean(gate && !gate.classList.contains('hidden'));
+    const home = document.getElementById('homeShell');
+    const outgoing =
+      home && !home.classList.contains('hidden')
+        ? home
+        : gate && !gate.classList.contains('hidden')
+        ? gate
+        : null;
     const resolvedKey = db.user || validKey;
+    const ledgerName = getLedgerLabel(resolvedKey);
 
-    if (isFromGate) {
-      if (shell) shell.classList.remove('hidden');
-      gate.classList.add('unlocking');
-      applyServerState(db);
-      const ledgerName = getLedgerLabel(resolvedKey);
+    if (outgoing) {
+      outgoing.classList.add('unlocking');
       setTimeout(() => {
-        gate.classList.add('hidden');
-        if (card) card.classList.remove('is-ledger-select');
+        outgoing.classList.remove('unlocking');
+        setActiveShell('app');
+        applyServerState(db);
+        window.scrollTo({ top: 0, behavior: 'auto' });
         showToast(`'${ledgerName}' 가계부로 입장했습니다.`);
-      }, 320);
+      }, 180);
     } else {
+      setActiveShell('app');
       applyServerState(db);
-      const ledgerName = getLedgerLabel(resolvedKey);
       showToast(`'${ledgerName}' 가계부로 전환했습니다.`);
     }
   } catch (err) {
@@ -588,7 +554,7 @@ function handleQuizGateSubmit(e) {
   const bubble = document.getElementById('quizStatusBubble');
 
   if (rawAnswer === '희망이와 절망이' || normalized === '희망이와절망이') {
-    saveAuthSession('user-select', state.currentUser);
+    saveAuthSession('home', state.currentUser);
     card.classList.remove('wrong-alert');
     card.classList.add('correct-success');
     potLeft.textContent = '🌱';
@@ -598,19 +564,17 @@ function handleQuizGateSubmit(e) {
     reactBox.classList.remove('hidden', 'wrong');
     reactBox.classList.add('correct');
     reactTitle.textContent = '정답!! 어서오세요 주인님 🌱✨';
-    reactSub.textContent = '사용하실 가계부 프로필을 선택해주세요!';
+    reactSub.textContent = '우리 가계 홈으로 이동합니다!';
 
     spawnQuizFloatingEmojis(['🎉', '✨', '🌱', '🪴', '💖', '💰']);
 
     setTimeout(() => {
-      const quizStep = document.getElementById('quizStepView');
-      const userStep = document.getElementById('userSelectStepView');
-      bubble.textContent = '어떤 가계부를 열까요? 👇';
-      card.classList.add('is-ledger-select');
-      if (quizStep) quizStep.classList.add('hidden');
-      if (userStep) userStep.classList.remove('hidden');
-      renderUserSelectionCounts();
-    }, 520);
+      const gate = document.getElementById('landingGate');
+      if (gate) gate.classList.add('unlocking');
+      setTimeout(() => {
+        openHomeScreen();
+      }, 280);
+    }, 360);
   } else {
     wrongQuizCount += 1;
     card.classList.remove('wrong-alert', 'correct-success');

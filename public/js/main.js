@@ -21,27 +21,22 @@ async function initApp() {
         : 'heehwan';
     syncHeaderUserBadge();
 
-    if (activeSession.step === 'user-select') {
-      saveAuthSession('user-select', state.currentUser);
-      openUserSelectionScreen();
+    if (activeSession.step === 'home' || activeSession.step === 'user-select') {
+      saveAuthSession('home', state.currentUser);
+      openHomeScreen();
     } else if (activeSession.step === 'inbox') {
       saveAuthSession('inbox', state.currentUser);
-      const gate = document.getElementById('landingGate');
-      const shell = document.getElementById('appShell');
-      if (gate) gate.classList.add('hidden');
-      if (shell) shell.classList.remove('hidden');
+      setActiveShell('app');
       if (typeof openInboxView === 'function') {
         openInboxView();
       }
       syncHeaderUserBadge();
     } else {
       saveAuthSession('app', state.currentUser);
-      const gate = document.getElementById('landingGate');
-      const shell = document.getElementById('appShell');
-      if (gate) gate.classList.add('hidden');
-      if (shell) shell.classList.remove('hidden');
+      setActiveShell('app');
     }
   } else {
+    setActiveShell('gate');
     setTimeout(() => {
       const qInput = document.getElementById('quizAnswerInput');
       if (qInput) qInput.focus();
@@ -52,6 +47,10 @@ async function initApp() {
     const db = await apiCall(`/api/state?user=${encodeURIComponent(state.currentUser)}`);
     applyServerState(db);
   } catch (err) {
+    state.homeDataError = err?.message || '데이터를 불러오지 못했습니다.';
+    if (document.body.classList.contains('is-home-view') && typeof renderHomeDashboard === 'function') {
+      renderHomeDashboard();
+    }
     showToast(err.message);
   }
 }

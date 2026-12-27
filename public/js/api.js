@@ -42,6 +42,11 @@ const state = {
   ledgerEditManualIcon: false,
   ledgerEditManualColor: false,
   ledgerEditFromLanding: false,
+  // Home Dashboard state
+  homeMonth: '',
+  homeScope: 'default', // 'default' | 'all'
+  homeDataLoaded: false,
+  homeDataError: '',
   // Banksalad Inbox state
   inboxPendingCount: 0,
   inboxData: null,
@@ -152,6 +157,8 @@ function applyServerState(db) {
   if (typeof db.inboxPendingCount === 'number') {
     state.inboxPendingCount = db.inboxPendingCount;
   }
+  state.homeDataLoaded = true;
+  state.homeDataError = '';
   recomputeActiveProfileData();
   syncHeaderUserBadge();
   renderUserSelectionCounts();

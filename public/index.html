@@ -59,27 +59,140 @@
           <div id="quizReactionSub" class="quiz-reaction-sub">삐빅— 침입자 감지! 🤨🚨</div>
         </div>
       </div>
-
-      <!-- STEP 2: Ledger Selection (기본 / 목적별 가계부) -->
-      <div id="userSelectStepView" class="user-select-step hidden">
-        <h1 class="landing-quiz-title">어떤 가계부를 열까요?</h1>
-
-        <div id="ledgerSelectGrid" class="user-select-grid"></div>
-        <div id="externalLedgerSelectSection" class="user-select-external-section"></div>
-
-        <button type="button" id="landingCreateLedgerBtn" class="landing-add-ledger-btn">+ 새 가계부 만들기</button>
-      </div>
     </div>
   </section>
+
+  <!-- HOME DASHBOARD SHELL (Independent from #landingGate & #appShell) -->
+  <div id="homeShell" class="home-shell hidden">
+    <header class="home-header top-header">
+      <div class="home-brand-area">
+        <button type="button" id="homeBrandBtn" class="brand-home-btn" title="우리 가계 홈 상단으로 이동" aria-label="우리 가계 홈 상단으로 이동">
+          <span class="brand-logo">
+            <img class="brand-logo-img" src="/assets/finlog-logo.png" alt="" width="38" height="38" />
+          </span>
+          <span class="brand-title">Fin<span class="brand-title-log">Log</span></span>
+        </button>
+        <span class="home-brand-sub-pill">우리 가계 홈</span>
+      </div>
+
+      <!-- Slim Month Stepper (state.homeMonth) -->
+      <div class="home-month-bar" role="group" aria-label="홈 현황 기준 월">
+        <button type="button" id="homePrevMonthBtn" class="icon-btn" title="이전 달" aria-label="이전 달">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span id="homeMonthLabel" class="home-month-label">2026년 12월</span>
+        <button type="button" id="homeNextMonthBtn" class="icon-btn" title="다음 달" aria-label="다음 달">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" id="homeCurrMonthBtn" class="btn btn-ghost btn-sm hidden">이번 달</button>
+      </div>
+
+      <div class="header-actions home-header-actions">
+        <button type="button" id="homeThemeToggleBtn" class="action-pill-btn theme-toggle-btn" title="라이트 / 다크 모드 전환" aria-label="테마 전환">
+          <svg class="svg-icon sm theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="currentColor" fill-opacity="0.14"/>
+          </svg>
+          <svg class="svg-icon sm theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5" fill="currentColor" fill-opacity="0.16"/>
+            <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+          </svg>
+        </button>
+        <button type="button" id="homeManageLedgerBtn" class="action-pill-btn" title="가계부 관리" aria-label="가계부 관리">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="4" width="18" height="16" rx="3"/>
+            <path d="M3 10h18M9 15h6" stroke-linecap="round"/>
+          </svg>
+          <span class="home-action-label">가계부 관리</span>
+        </button>
+        <button type="button" id="homeLockBtn" class="action-pill-btn" title="화면 잠금" aria-label="화면 잠금">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="11" width="16" height="10" rx="2.5"/>
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" stroke-linecap="round"/>
+          </svg>
+          <span class="home-action-label">잠금</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Conditional Banksalad Pending Strip -->
+    <div id="homeInboxPendingStrip" class="inbox-pending-strip home-inbox-strip hidden" role="status">
+      <div class="inbox-pending-strip-left">
+        <span class="inbox-pending-strip-icon" aria-hidden="true">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" fill-opacity="0.14"/>
+            <path d="M3 9.5h18M9 9.5V20M15 9.5V20M3 14.75h18"/>
+          </svg>
+        </span>
+        <span id="homeInboxPendingText" class="inbox-pending-strip-text">뱅크샐러드 가계부 내역 <strong>0건</strong>이 검수를 기다리고 있어요</span>
+      </div>
+      <button type="button" id="homeOpenInboxFromStripBtn" class="btn btn-primary btn-xs inline-svg-link"><span>검수하기</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+    </div>
+
+    <!-- Monthly Household Summary Hero -->
+    <section class="card home-hero-card" aria-labelledby="homeHeroTitle">
+      <div class="home-hero-head">
+        <div class="home-hero-title-group">
+          <h1 id="homeHeroTitle" class="home-hero-title">우리 가계 현황</h1>
+          <span id="homeHeroCountBadge" class="count-pill">기본 3개</span>
+        </div>
+        <div id="homeScopeSwitcher" class="slide-view-switcher home-scope-switcher hidden" role="group" aria-label="합산 범위">
+          <button type="button" class="slide-pill-btn active" data-home-scope="default">기본</button>
+          <button type="button" class="slide-pill-btn" data-home-scope="all">전체</button>
+        </div>
+      </div>
+
+      <div id="homeErrorState" class="home-error-state hidden" role="alert"></div>
+      <div id="homeKpiGrid" class="home-kpi-grid"></div>
+      <div id="homeLedgerShareSection" class="total-share-bar-section home-share-section"></div>
+      <div id="homeInstallmentChip" class="home-installment-chip hidden"></div>
+    </section>
+
+    <!-- Ledger Selection Hub -->
+    <section class="home-hub-section" aria-label="가계부 선택">
+      <div class="home-section-head">
+        <h2 class="home-section-title">가계부 열기</h2>
+        <span id="homeLedgerHubMeta" class="home-section-sub">원하는 가계부를 선택하세요</span>
+      </div>
+      <div id="homeDefaultLedgerGrid" class="home-default-ledger-grid"></div>
+      <div id="homeCustomLedgerSection" class="home-custom-ledger-section">
+        <div id="homeCustomLedgerGrid" class="home-custom-ledger-grid"></div>
+      </div>
+      <div id="homeBanksaladSlot" class="home-banksalad-slot"></div>
+    </section>
+
+    <!-- Bottom 2-Column Insights -->
+    <section class="home-insights-grid" aria-label="이번 달 지출 인사이트">
+      <div class="card home-insight-card">
+        <div class="home-insight-head">
+          <h2>TOP 카테고리</h2>
+          <span class="home-insight-sub">순수 소비 기준 · 최대 5개</span>
+        </div>
+        <div id="homeTopCategoriesList" class="home-top-cat-list"></div>
+      </div>
+      <div class="card home-insight-card">
+        <div class="home-insight-head">
+          <h2>최근 지출 내역</h2>
+          <span id="homeRecentExpensesSub" class="home-insight-sub">최신 5건 · 미래 할부 제외</span>
+        </div>
+        <div id="homeRecentExpensesList" class="home-recent-exp-list"></div>
+      </div>
+    </section>
+  </div>
 
   <div id="appShell" class="app-shell hidden">
     <!-- Top Header -->
     <header class="top-header">
       <div class="brand-area">
-        <div class="brand-logo" title="FinLog">
-          <img class="brand-logo-img" src="/assets/finlog-logo.png" alt="" width="38" height="38" />
-        </div>
-        <span class="brand-title">Fin<span class="brand-title-log">Log</span></span>
+        <button type="button" id="brandHomeBtn" class="brand-home-btn" title="홈 화면으로 이동" aria-label="FinLog 홈 화면으로 이동">
+          <span class="brand-logo">
+            <img class="brand-logo-img" src="/assets/finlog-logo.png" alt="" width="38" height="38" />
+          </span>
+          <span class="brand-title">Fin<span class="brand-title-log">Log</span></span>
+        </button>
         <div class="header-user-switcher-wrap" id="headerUserSwitcherWrap">
           <button type="button" id="headerUserSwitchBtn" class="header-user-pill" title="클릭하여 가계부 빠른 전환" aria-expanded="false">
             <span id="headerUserIcon" class="header-user-icon"></span>
@@ -93,7 +206,7 @@
           <div id="headerUserPopover" class="finlog-user-popover hidden" role="menu" aria-label="가계부 빠른 전환">
             <div class="user-popover-head">
               <span>가계부 전환</span>
-              <button type="button" id="openFullProfileScreenBtn" class="text-link-btn inline-svg-link"><span>전체 화면</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></button>
+              <button type="button" id="openFullProfileScreenBtn" class="text-link-btn inline-svg-link"><span>홈 화면</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></button>
             </div>
             <div id="headerUserPopoverList" class="user-popover-list"></div>
             <div class="user-popover-footer">
@@ -1494,6 +1607,7 @@
   <script defer src="/js/analytics.js"></script>
   <script defer src="/js/assets.js"></script>
   <script defer src="/js/inbox.js"></script>
+  <script defer src="/js/home.js"></script>
   <script defer src="/js/events.js"></script>
   <script defer src="/js/main.js"></script>
 </body>
