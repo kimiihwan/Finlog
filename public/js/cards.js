@@ -72,6 +72,7 @@ function formatExpenseSearchPaymentText(expense) {
 
 function formatExpensePaymentBadgeHtml(expense) {
   if (!expense) return '';
+  if (resolveEntryType(expense) === 'transfer') return '';
   const pm = getEffectivePaymentMethod(expense);
   if (!pm) return '';
 
@@ -79,7 +80,7 @@ function formatExpensePaymentBadgeHtml(expense) {
   const isDeletedSnapshot = !cardObj && Boolean(expense.cardName);
   const resolvedCardName = cardObj ? cardObj.name : expense.cardName || '';
 
-  if (pm === 'card') {
+  if (pm === 'card' || pm === 'pay') {
     if (cardObj) {
       const color = cardObj.color || '#2563eb';
       const soft = hexToSoftBg(color);
@@ -88,29 +89,14 @@ function formatExpensePaymentBadgeHtml(expense) {
     if (isDeletedSnapshot) {
       return `<span class="payment-badge-inline is-card-deleted" title="${escapeHtml(resolvedCardName)} (삭제됨)">${escapeHtml(resolvedCardName)} (삭제됨)</span>`;
     }
-    return `<span class="payment-badge-inline is-card-unassigned" title="카드 (미지정)">카드</span>`;
-  }
-
-  if (pm === 'pay') {
-    if (cardObj) {
-      return `<span class="payment-badge-inline is-pay" title="간편결제 · ${escapeHtml(cardObj.name)}">간편 · ${escapeHtml(cardObj.name)}</span>`;
+    if (pm === 'card') {
+      return `<span class="payment-badge-inline is-card-unassigned" title="카드">카드</span>`;
     }
-    if (isDeletedSnapshot) {
-      return `<span class="payment-badge-inline is-pay is-card-deleted" title="간편결제 · ${escapeHtml(resolvedCardName)} (삭제됨)">간편 · ${escapeHtml(resolvedCardName)}</span>`;
-    }
-    return `<span class="payment-badge-inline is-pay" title="간편결제">간편결제</span>`;
+    return '';
   }
 
   if (pm === 'cash') {
     return `<span class="payment-badge-inline is-cash" title="현금">현금</span>`;
-  }
-
-  if (pm === 'transfer') {
-    return `<span class="payment-badge-inline is-transfer" title="계좌이체">계좌이체</span>`;
-  }
-
-  if (pm === 'other') {
-    return `<span class="payment-badge-inline is-other" title="기타">기타</span>`;
   }
 
   return '';
@@ -121,7 +107,7 @@ function getCardMonthSpendAllLedgers(cardId, ym = getCurrentYearMonth()) {
   let total = 0;
   Object.values(state.allProfiles || {}).forEach((prof) => {
     (prof?.expenses || []).forEach((e) => {
-      if (e.category1 === '저축') return;
+      if (!isPureExpense(e)) return;
       if (String(e.datetime || '').slice(0, 7) !== ym) return;
       if (e.cardId === cardId) {
         total += Number(e.amount || 0);
@@ -137,12 +123,9 @@ function getCardMonthSpendAllLedgers(cardId, ym = getCurrentYearMonth()) {
  */
 function computeMonthlyCardTracking(entries, ym, cards = getCardsList()) {
   const paymentSummary = {
-    card: { key: 'card', label: '카드', subLabel: '간편연결 포함', amount: 0, count: 0 },
-    payUnlinked: { key: 'payUnlinked', label: '간편결제', subLabel: '미연결', amount: 0, count: 0 },
+    card: { key: 'card', label: '카드', subLabel: '', amount: 0, count: 0 },
     cash: { key: 'cash', label: '현금', subLabel: '', amount: 0, count: 0 },
-    transfer: { key: 'transfer', label: '계좌이체', subLabel: '', amount: 0, count: 0 },
-    other: { key: 'other', label: '기타', subLabel: '', amount: 0, count: 0 },
-    unspecified: { key: 'unspecified', label: '미지정', subLabel: '기존 내역', amount: 0, count: 0 }
+    unspecified: { key: 'unspecified', label: '미지정', subLabel: '', amount: 0, count: 0 }
   };
 
   const cardMap = new Map();
@@ -186,7 +169,7 @@ function computeMonthlyCardTracking(entries, ym, cards = getCardsList()) {
 
   entries.forEach((row) => {
     const e = row.expense;
-    if (!e || e.category1 === '저축') return;
+    if (!e || !isPureExpense(e)) return;
     if (String(e.datetime || '').slice(0, 7) !== ym) return;
 
     const amt = Number(e.amount || 0);
@@ -256,18 +239,9 @@ function computeMonthlyCardTracking(entries, ym, cards = getCardsList()) {
       bucket.count += 1;
       if (isInst) bucket.installmentAmount += amt;
       addLedgerBreakdown(bucket, row, amt);
-    } else if (pm === 'pay') {
-      paymentSummary.payUnlinked.amount += amt;
-      paymentSummary.payUnlinked.count += 1;
     } else if (pm === 'cash') {
       paymentSummary.cash.amount += amt;
       paymentSummary.cash.count += 1;
-    } else if (pm === 'transfer') {
-      paymentSummary.transfer.amount += amt;
-      paymentSummary.transfer.count += 1;
-    } else if (pm === 'other') {
-      paymentSummary.other.amount += amt;
-      paymentSummary.other.count += 1;
     } else {
       paymentSummary.unspecified.amount += amt;
       paymentSummary.unspecified.count += 1;
@@ -364,16 +338,14 @@ function populateFilterPaymentMethodSelect() {
   const opts = [
     `<option value="ALL">전체 결제수단</option>`,
     `<option value="PM:card">카드 전체</option>`,
-    `<option value="PM:pay">간편결제 전체</option>`,
-    `<option value="PM:cash">현금</option>`,
-    `<option value="PM:transfer">계좌이체</option>`,
-    `<option value="PM:other">기타</option>`,
-    `<option value="PM:NONE">미지정</option>`
+    `<option value="CARDTYPE:credit">신용카드</option>`,
+    `<option value="CARDTYPE:check">체크카드</option>`,
+    `<option value="PM:cash">현금</option>`
   ];
 
   cards.forEach((c) => {
     const typeShort = c.cardType === 'check' ? '체크' : '신용';
-    opts.push(`<option value="CARD:${escapeHtml(c.id)}">카드: ${escapeHtml(c.name)} (${typeShort})</option>`);
+    opts.push(`<option value="CARD:${escapeHtml(c.id)}">${escapeHtml(c.name)} (${typeShort})</option>`);
   });
 
   sel.innerHTML = opts.join('');
@@ -621,16 +593,30 @@ window.startEditCard = function (id) {
   document.getElementById('cardName')?.focus();
 };
 
+window.selectCardManageTypeFilter = function (typeKey = 'ALL') {
+  state.cardManageTypeFilter = typeKey === 'credit' || typeKey === 'check' ? typeKey : 'ALL';
+  renderCardManageList();
+};
+
 function renderCardManageList() {
   const metaEl = document.getElementById('cardManageCountMeta');
   const listEl = document.getElementById('cardManageList');
-  const cards = getCardsList();
+  const allCards = getCardsList();
+  const typeFilter = state.cardManageTypeFilter || 'ALL';
+  const cards =
+    typeFilter === 'credit' || typeFilter === 'check'
+      ? allCards.filter((c) => (c.cardType === 'check' ? 'check' : 'credit') === typeFilter)
+      : allCards;
   const currYm = document.body.classList.contains('is-home-view') && typeof getHomeMonth === 'function'
     ? getHomeMonth()
     : state.selectedMonth || getCurrentYearMonth();
 
+  document.querySelectorAll('#cardManageTypeFilter [data-card-type-filter]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.cardTypeFilter === typeFilter);
+  });
+
   if (metaEl) {
-    metaEl.textContent = `보유 ${cards.length}장`;
+    metaEl.textContent = `보유 ${allCards.length}장`;
   }
   if (!listEl) return;
 
@@ -638,7 +624,7 @@ function renderCardManageList() {
     listEl.innerHTML = `
       <div class="home-empty-box">
         <span class="home-empty-icon">${ACTION_SVGS.cardSm}</span>
-        <span>등록된 카드가 없습니다. 위 폼에서 첫 카드를 등록해보세요.</span>
+        <span>${allCards.length === 0 ? '등록된 카드 없음' : '해당 종류 카드 없음'}</span>
       </div>
     `;
     return;

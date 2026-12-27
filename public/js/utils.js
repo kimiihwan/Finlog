@@ -174,3 +174,32 @@ function escapeJsArg(str) {
     .replace(/"/g, '&quot;');
 }
 
+// Unified Transaction Type Helpers (SSOT aligned with backend)
+function resolveEntryType(exp) {
+  if (!exp) return 'expense';
+  if (exp.entryType === 'transfer') return 'transfer';
+  if (!exp.entryType && String(exp.category1 || '').trim() === '저축') return 'transfer';
+  return 'expense';
+}
+
+function isSavingTransfer(exp) {
+  return resolveEntryType(exp) === 'transfer' && String(exp?.category1 || '').trim() === '저축';
+}
+
+function isNormalTransfer(exp) {
+  return resolveEntryType(exp) === 'transfer' && String(exp?.category1 || '').trim() !== '저축';
+}
+
+function isPureExpense(exp) {
+  return resolveEntryType(exp) === 'expense';
+}
+
+function getTransferCategoriesList() {
+  if (typeof state !== 'undefined' && Array.isArray(state.transferCategories) && state.transferCategories.length > 0) {
+    return state.transferCategories;
+  }
+  return Array.isArray(TRANSFER_CATEGORIES_FALLBACK) && TRANSFER_CATEGORIES_FALLBACK.length > 0
+    ? TRANSFER_CATEGORIES_FALLBACK
+    : ['계좌이체', '모임/정산', '카드대금', '용돈이체', '기타이체'];
+}
+

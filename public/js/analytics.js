@@ -63,7 +63,7 @@ function getComparisonBaselineData(ym, periodKey) {
   const matchingExps = [];
   const activeMonthsSet = new Set();
   months.forEach((mYm) => {
-    const mExps = getMonthExpenses(mYm);
+    const mExps = getMonthExpenses(mYm).filter((e) => !isNormalTransfer(e));
     if (mExps.length > 0) {
       activeMonthsSet.add(mYm);
       matchingExps.push(...mExps);
@@ -82,7 +82,7 @@ function getComparisonBaselineData(ym, periodKey) {
 
   const rawTotal = matchingExps.reduce((s, e) => s + Number(e.amount || 0), 0);
   const rawSaving = matchingExps
-    .filter((e) => e.category1 === '저축')
+    .filter((e) => isSavingTransfer(e))
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const rawConsume = rawTotal - rawSaving;
 
@@ -92,7 +92,7 @@ function getComparisonBaselineData(ym, periodKey) {
 
   const catMap = {};
   matchingExps.forEach((e) => {
-    if (state.analyticsScope === 'consume' && e.category1 === '저축') return;
+    if (state.analyticsScope === 'consume' && isSavingTransfer(e)) return;
     catMap[e.category1] = (catMap[e.category1] || 0) + Number(e.amount || 0);
   });
   Object.keys(catMap).forEach((k) => {
@@ -141,7 +141,7 @@ function renderAnalyticsTab(ym, prevYm) {
     const progDday = document.getElementById('reportGenProgressDday');
     const progFill = document.getElementById('reportGenProgressFill');
     const releaseText = document.getElementById('reportGenReleaseDateText');
-    const futureExps = !isCurrentMonth ? getMonthExpenses(ym) : [];
+    const futureExps = !isCurrentMonth ? getMonthExpenses(ym).filter((e) => isPureExpense(e)) : [];
     const futureSum = futureExps.reduce((s, e) => s + Number(e.amount || 0), 0);
 
     if (badgeEl) {
@@ -155,10 +155,10 @@ function renderAnalyticsTab(ym, prevYm) {
     if (progLabel) {
       progLabel.textContent = isCurrentMonth
         ? `${m}월 진행률 ${pct}% (${todayDate}/${lastDay}일)`
-        : `예정된 할부 ${futureExps.length}건 (${formatKRW(futureSum)}) · ${formatMonthLabel(ym)} 마감 후 발행`;
+        : `예정 할부 ${formatKRW(futureSum)}`;
     }
     if (progDday) {
-      progDday.textContent = isCurrentMonth ? `D-${daysLeft}` : `예정 ${futureExps.length}건`;
+      progDday.textContent = isCurrentMonth ? `D-${daysLeft}` : '예정';
     }
     if (progFill) {
       progFill.style.width = `${pct}%`;
@@ -187,10 +187,10 @@ function renderAnalyticsTab(ym, prevYm) {
     exitPreviewBtn.classList.toggle('hidden', monthCompleted);
   }
 
-  const currExps = getMonthExpenses(ym);
+  const currExps = getMonthExpenses(ym).filter((e) => !isNormalTransfer(e));
   const scopeExpsCurr =
     state.analyticsScope === 'consume'
-      ? currExps.filter((e) => e.category1 !== '저축')
+      ? currExps.filter((e) => !isSavingTransfer(e))
       : currExps;
 
   renderPeriodSummary4Grid(ym, currExps);
@@ -231,7 +231,7 @@ function renderPeriodSummary4Grid(ym, currExps) {
 
   const currTotal = currExps.reduce((s, e) => s + Number(e.amount || 0), 0);
   const currSaving = currExps
-    .filter((e) => e.category1 === '저축')
+    .filter((e) => isSavingTransfer(e))
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const currConsume = currTotal - currSaving;
   const currMetric = state.analyticsScope === 'consume' ? currConsume : currTotal;
@@ -656,13 +656,12 @@ function renderCat1PieAndList(exps, prevExps = []) {
     }
     if (centerValueEl) centerValueEl.textContent = formatKRW(selInfo.amount);
     if (centerCountEl) {
-      centerCountEl.classList.remove('hidden');
-      centerCountEl.textContent =
-        activeFilterC2 !== 'ALL' ? `${selInfo.count}건 · 비중 ${selPct}%` : `${selInfo.count}건`;
+      centerCountEl.textContent = '';
+      centerCountEl.classList.add('hidden');
     }
   } else {
     if (centerLabelEl) {
-      centerLabelEl.textContent = isConsumeOnly ? '순수 소비 합계' : '당월 전체 지출';
+      centerLabelEl.textContent = '당월 지출 합계';
     }
     if (centerValueEl) centerValueEl.textContent = formatKRW(total);
     if (centerCountEl) {
@@ -1246,7 +1245,7 @@ function renderFocusedCategorySubDonut(cat1, exps) {
     ? `${selectedSub.cat2} · ${selectedSub.pct}%`
     : `${cat1} 합계`;
   const centerValueTxt = formatKRW(selectedSub ? selectedSub.amount : catTotal);
-  const centerCountTxt = `${selectedSub ? selectedSub.count : catExps.length}건`;
+  const centerCountTxt = '';
 
   const isDark = isDarkModeActive();
   const donutBorderColor = isDark ? '#0f172a' : '#ffffff';
@@ -1348,7 +1347,6 @@ function renderFocusedCategorySubDonut(cat1, exps) {
                   <span class="focused-subcat-name-wrap">
                     <span class="focused-subcat-dot" style="background:${sub.color}"></span>
                     <span class="focused-subcat-name">${escapeHtml(sub.cat2)}</span>
-                    <span class="focused-subcat-cnt">${sub.count}건</span>
                   </span>
                   <span class="focused-subcat-vals">
                     <span class="focused-subcat-amt">${formatKRW(sub.amount)}</span>
@@ -1373,8 +1371,8 @@ function renderFocusedCategorySubDonut(cat1, exps) {
       <div class="focused-subcat-title-wrap">
         ${renderCatAvatarHtml(cat1, 'sm')}
         <div class="focused-subcat-title-texts">
-          <strong class="focused-subcat-title">${escapeHtml(cat1)} 상세분류 도넛</strong>
-          <span class="focused-subcat-sub">${subItems.length}개 상세분류 · ${catExps.length}건 (${formatKRW(catTotal)})</span>
+          <strong class="focused-subcat-title">${escapeHtml(cat1)} 상세분류</strong>
+          <span class="focused-subcat-sub">${formatKRW(catTotal)}</span>
         </div>
       </div>
       <div class="focused-subcat-head-action">
@@ -1446,7 +1444,7 @@ function renderFocusedCategorySubDonut(cat1, exps) {
               if (!subItems.length) return '지출 없음';
               const s = subItems[context.dataIndex];
               if (!s) return '';
-              return ` ${s.cat2}: ${formatKRW(s.amount)} (${s.pct}% · ${s.count}건)`;
+              return ` ${s.cat2}: ${formatKRW(s.amount)} (${s.pct}%)`;
             }
           }
         }
@@ -1459,7 +1457,7 @@ function renderComparisonOverview(currExps, baseline, ym = state.selectedMonth) 
   const currTotal = currExps.reduce((s, e) => s + Number(e.amount || 0), 0);
   const prevTotal = baseline.total || 0;
 
-  const currSaving = currExps.filter((e) => e.category1 === '저축').reduce((s, e) => s + Number(e.amount || 0), 0);
+  const currSaving = currExps.filter((e) => isSavingTransfer(e)).reduce((s, e) => s + Number(e.amount || 0), 0);
   const prevSaving = baseline.saving || 0;
 
   const currConsume = currTotal - currSaving;

@@ -293,12 +293,8 @@ function renderHeaderUserPopover() {
     const info = counts[ledger.id];
     const desc = (ledger.description || '').trim();
     const assets = Number(info?.assets || 0);
-    const expenses = Number(info?.expenses || 0);
-    const parts = [];
-    if (assets > 0) parts.push(`계좌 ${assets}`);
-    if (expenses > 0) parts.push(`지출 ${expenses}`);
-    const statStr = parts.length > 0 ? parts.join(' · ') : '내역 없음';
-    const metaTxt = desc ? `${desc} · ${statStr}` : statStr;
+    const statStr = assets > 0 ? `계좌 ${assets}` : '';
+    const metaTxt = [desc, statStr].filter(Boolean).join(' · ') || '가계부';
 
     return `
       <button
@@ -340,7 +336,7 @@ function renderHeaderUserPopover() {
   const banksaladMeta = !isCountLoaded
     ? '연동됨'
     : pendingCount > 0
-    ? `미확정 ${pendingCount}건 대기`
+    ? '검수 대기'
     : '모두 확정됨';
 
   html += `

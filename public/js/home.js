@@ -42,11 +42,7 @@ function getHomeEffectiveScope(customLedgers) {
 
 function getHomeLedgerStatMeta(info) {
   const assets = Number(info?.assets || 0);
-  const expenses = Number(info?.expenses || 0);
-  const parts = [];
-  if (assets > 0) parts.push(`계좌 ${assets}`);
-  if (expenses > 0) parts.push(`지출 ${expenses}`);
-  return parts.length > 0 ? parts.join(' · ') : '내역 없음';
+  return assets > 0 ? `계좌 ${assets}` : '';
 }
 
 function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
@@ -131,7 +127,10 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
       const dt = String(e.datetime || '');
       const expYm = dt.slice(0, 7);
       const expDate = dt.slice(0, 10);
-      const isSaving = e.category1 === '저축';
+      const isSaving = isSavingTransfer(e);
+      const isNormTransfer = isNormalTransfer(e);
+      if (isNormTransfer) return;
+
       const instMonths = Number(e.installmentMonths || 1);
       const isInst = !isSaving && instMonths > 1;
 
@@ -365,7 +364,7 @@ function buildHomeBanksaladCardHtml() {
   const badgeText = !isReady
     ? '연동됨'
     : pendingCount > 0
-    ? `검수 대기 ${pendingCount}건`
+    ? '검수 대기'
     : '모두 확정됨';
   const badgeClass = !isReady ? 'is-neutral' : pendingCount > 0 ? 'has-pending' : 'is-done';
 
@@ -379,7 +378,6 @@ function buildHomeBanksaladCardHtml() {
             <span class="user-profile-tag banksalad-badge">연동</span>
             <span class="banksalad-pending-pill ${badgeClass}">${escapeHtml(badgeText)}</span>
           </span>
-          <span class="home-banksalad-meta">엑셀 · Gmail 자동 수집 내역 검수 및 가계부 반영</span>
         </span>
       </span>
       <span class="home-banksalad-cta inline-svg-link">
@@ -402,7 +400,7 @@ function buildHomeLedgerCardHtml(item, isDark, isDefaultLayout) {
   const styleAttr = `--ledger-accent:${pal.accent}; --ledger-text:${pal.text}; --ledger-soft:${pal.soft}; --ledger-border:${pal.border}; --ledger-glow:${pal.glow};`;
 
   if (isDefaultLayout) {
-    let momBadgeHtml = `<span class="home-ledger-mom same">${item.monthExpCount}건</span>`;
+    let momBadgeHtml = '';
     if (isHomeDataReady()) {
       if (item.prevConsume > 0) {
         const arrow = item.momDiff > 0 ? '▲' : item.momDiff < 0 ? '▼' : '';
@@ -410,9 +408,9 @@ function buildHomeLedgerCardHtml(item, isDark, isDefaultLayout) {
         const txt = item.momDiff === 0 ? '전월 동일' : `${arrow} ${Math.abs(item.momDiffPct)}%`;
         momBadgeHtml = `<span class="home-ledger-mom ${tone}">${escapeHtml(txt)}</span>`;
       } else if (item.currConsume > 0) {
-        momBadgeHtml = `<span class="home-ledger-mom new">이번 달 ${item.monthExpCount}건</span>`;
+        momBadgeHtml = `<span class="home-ledger-mom new">신규</span>`;
       } else {
-        momBadgeHtml = `<span class="home-ledger-mom same">지출 없음</span>`;
+        momBadgeHtml = `<span class="home-ledger-mom same">-</span>`;
       }
     }
 
@@ -573,7 +571,7 @@ function renderHomeDashboard() {
   if (pendingStrip) {
     if (isReady && pendingCount > 0) {
       if (pendingText) {
-        pendingText.innerHTML = `뱅크샐러드 가계부 내역 <strong>${pendingCount}건</strong>이 검수를 기다리고 있어요`;
+        pendingText.textContent = '검수 대기 중인 뱅크샐러드 내역이 있어요';
       }
       pendingStrip.classList.remove('hidden');
     } else {
@@ -591,9 +589,7 @@ function renderHomeDashboard() {
   const heroBadgeEl = document.getElementById('homeHeroCountBadge');
   if (heroBadgeEl) {
     const scopeLabel = m.effectiveScope === 'all' ? '전체' : '기본';
-    heroBadgeEl.textContent = isReady
-      ? `${scopeLabel} ${m.includedLedgers.length}개 · ${m.totalIncludedMonthExpCount}건`
-      : `${scopeLabel} ${m.includedLedgers.length}개`;
+    heroBadgeEl.textContent = `${scopeLabel} ${m.includedLedgers.length}개`;
   }
   const scopeSwitcher = document.getElementById('homeScopeSwitcher');
   if (scopeSwitcher) {
@@ -615,8 +611,8 @@ function renderHomeDashboard() {
   const recentSubEl = document.getElementById('homeRecentExpensesSub');
 
   if (recentSubEl) {
-    recentSubEl.textContent =
-      ym === currYm ? '최신 5건 · 미래 할부 제외' : `${formatMonthLabel(ym)} 내역 · 최신 5건`;
+    recentSubEl.textContent = '';
+    recentSubEl.classList.add('hidden');
   }
 
   if (!isReady && state.homeDataError) {
@@ -656,12 +652,10 @@ function renderHomeDashboard() {
         cashflowEl.innerHTML = `
           <div class="home-cf-main">
             <span class="home-cf-label-pill is-empty">이달 수입</span>
-            <span class="home-cf-empty-text">수입 미등록</span>
-            <span class="home-cf-sep">·</span>
-            <span class="home-cf-sub-neutral">수입을 등록하면 순수지와 가용액을 자동 계산해 드려요</span>
+            <span class="home-cf-empty-text">미등록</span>
           </div>
-          <button type="button" class="btn btn-sm home-cf-btn is-empty-cta" onclick="openIncomeModal({ context: 'home', month: '${escapeJsArg(ym)}', focusNew: true })">
-            + 수입 등록
+          <button type="button" class="btn btn-sm home-cf-btn is-empty-cta" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${escapeJsArg(ym)}' })">
+            + 기록
           </button>
         `;
       } else {
@@ -671,16 +665,15 @@ function renderHomeDashboard() {
           <div class="home-cf-main">
             <span class="home-cf-label-pill is-income">이달 수입</span>
             <strong class="home-cf-val is-income">${formatKRW(m.currIncome)}</strong>
-            <span class="home-cf-count">${m.currIncomeCount}건</span>
             <span class="home-cf-sep">·</span>
             <span class="home-cf-net-group">
-              <span class="home-cf-net-label">순수지 <small>(수입−소비)</small></span>
+              <span class="home-cf-net-label">순수지</span>
               <strong class="home-cf-val ${netTone}">${formatSignedKRW(m.netConsume)}</strong>
             </span>
-            <span class="home-cf-avail ${availTone}">가용액(저축 반영) ${formatSignedKRW(m.netTotal)}</span>
+            <span class="home-cf-avail ${availTone}">가용 ${formatSignedKRW(m.netTotal)}</span>
           </div>
-          <button type="button" class="btn btn-outline btn-sm home-cf-btn" onclick="openIncomeModal({ context: 'home', month: '${escapeJsArg(ym)}' })">
-            + 수입
+          <button type="button" class="btn btn-outline btn-sm home-cf-btn" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${escapeJsArg(ym)}' })">
+            + 기록
           </button>
         `;
       }
@@ -759,7 +752,7 @@ function renderHomeDashboard() {
             <span class="home-kpi-chip neutral">저축 포함</span>
           </div>
           <strong class="home-kpi-value">${formatKRW(m.currTotal)}</strong>
-          <span class="home-kpi-sub">전월 ${formatKRW(m.prevTotal)} · ${m.totalIncludedMonthExpCount}건</span>
+          <span class="home-kpi-sub">전월 ${formatKRW(m.prevTotal)}</span>
         </div>
 
         <div class="home-kpi-card is-saving-kpi">
@@ -796,7 +789,7 @@ function renderHomeDashboard() {
       if (nonZeroLedgers.length === 0 || shareBase <= 0) {
         shareEl.innerHTML = `
           <div class="hero-share-bar"><div class="hero-share-seg home-share-empty" style="width:100%;"></div></div>
-          <div class="hero-share-legend"><span class="home-share-empty-text">이번 달 지출 내역이 아직 없습니다.</span></div>
+          <div class="hero-share-legend"><span class="home-share-empty-text">내역 없음</span></div>
         `;
       } else {
         const segsHtml = nonZeroLedgers
@@ -832,7 +825,7 @@ function renderHomeDashboard() {
       if (m.currInstCount > 0 || m.nextInstCount > 0 || m.futureInstSum > 0) {
         const parts = [];
         if (m.currInstCount > 0) {
-          parts.push(`진행 할부 <strong>${m.activeInstGroupsCount}건</strong> (${formatKRW(m.currInstSum)})`);
+          parts.push(`진행 할부 <strong>${formatKRW(m.currInstSum)}</strong>`);
         }
         if (m.nextInstCount > 0) {
           parts.push(`다음 달 예정 <strong>${formatKRW(m.nextInstSum)}</strong>`);
@@ -856,42 +849,54 @@ function renderHomeDashboard() {
       const ct = m.cardTracking || { paymentSummary: {}, totalCardTracked: 0, cardItems: [] };
       const ps = ct.paymentSummary || {};
       const registeredCardsCount = getCardsList().length;
+      const pmTotal = (ps.card?.amount || 0) + (ps.cash?.amount || 0) + (ps.unspecified?.amount || 0);
 
       const summaryChips = [
         ps.card,
-        ps.payUnlinked,
         ps.cash,
-        ps.transfer,
-        ps.other && ps.other.amount > 0 ? ps.other : null,
         ps.unspecified && ps.unspecified.amount > 0 ? ps.unspecified : null
       ].filter(Boolean);
 
       const chipsHtml = summaryChips
         .map((chip) => {
           const isZero = chip.amount <= 0;
+          const pctVal = pmTotal > 0 ? Math.round((chip.amount / pmTotal) * 100) : 0;
           return `
             <div class="home-pm-chip is-${escapeHtml(chip.key)} ${isZero ? 'is-zero' : ''}">
-              <span class="home-pm-chip-label">${escapeHtml(chip.label)}${chip.subLabel ? ` <small>${escapeHtml(chip.subLabel)}</small>` : ''}</span>
+              <span class="home-pm-chip-label">${escapeHtml(chip.label)}</span>
               <strong class="home-pm-chip-val">${formatKRW(chip.amount)}</strong>
-              <span class="home-pm-chip-cnt">${chip.count}건</span>
+              <span class="home-pm-chip-cnt">${pctVal}%</span>
             </div>
           `;
         })
         .join('');
+
+      const cardTypeFilter = state.homeCardTypeFilter || 'ALL';
+      const filteredCardItems =
+        cardTypeFilter === 'credit' || cardTypeFilter === 'check'
+          ? ct.cardItems.filter((item) => !item.isUnassigned && item.cardType === cardTypeFilter)
+          : ct.cardItems;
 
       let cardsBodyHtml = '';
       if (ct.cardItems.length === 0) {
         cardsBodyHtml = `
           <div class="home-empty-box home-card-empty-box">
             <span class="home-empty-icon">${ACTION_SVGS.cardSm}</span>
-            <span>등록된 카드가 없습니다. 카드를 등록하면 월별 지출과 실적 달성을 한눈에 추적할 수 있어요.</span>
-            <button type="button" class="btn btn-primary btn-sm" onclick="openCardManageModal({ openForm: true })">+ 첫 카드 등록하기</button>
+            <span>등록된 카드 없음</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openCardManageModal({ openForm: true })">+ 카드 등록</button>
+          </div>
+        `;
+      } else if (filteredCardItems.length === 0) {
+        cardsBodyHtml = `
+          <div class="home-empty-box home-card-empty-box">
+            <span class="home-empty-icon">${ACTION_SVGS.cardSm}</span>
+            <span>해당 종류 카드 없음</span>
           </div>
         `;
       } else {
         cardsBodyHtml = `
           <div class="home-card-track-grid">
-            ${ct.cardItems
+            ${filteredCardItems
               .map((item) => {
                 const isZero = item.amount <= 0;
                 const typeBadge = item.isDeleted
@@ -906,13 +911,13 @@ function renderHomeDashboard() {
                   const fillW = Math.min(100, Math.max(0, Math.round(pct)));
                   const remain = Math.max(0, item.monthlyTarget - item.amount);
                   let toneCls = 'is-progress';
-                  let statusTxt = `남은 실적 ${formatKRW(remain)}`;
+                  let statusTxt = `남은 ${formatKRW(remain)}`;
                   if (pct >= 100) {
                     toneCls = 'is-achieved';
-                    statusTxt = `실적 달성 (${pct}%)`;
+                    statusTxt = `달성 (${pct}%)`;
                   } else if (pct >= 80) {
                     toneCls = 'is-near';
-                    statusTxt = `달성 임박 · 남은 ${formatKRW(remain)}`;
+                    statusTxt = `임박 · ${formatKRW(remain)}`;
                   }
                   barHtml = `
                     <div class="home-kpi-budget-wrap">
@@ -933,8 +938,8 @@ function renderHomeDashboard() {
                         <div class="home-kpi-budget-fill" style="width:${shareW}%; background:${escapeHtml(item.color)};"></div>
                       </div>
                       <div class="home-kpi-budget-meta">
-                        <span>카드 비중 <strong>${item.sharePct}%</strong></span>
-                        <span class="home-kpi-target-none">목표 미설정</span>
+                        <span>비중 <strong>${item.sharePct}%</strong></span>
+                        <span class="home-kpi-target-none">목표 없음</span>
                       </div>
                     </div>
                   `;
@@ -969,7 +974,6 @@ function renderHomeDashboard() {
                       </div>
                       <div class="home-card-track-amt-wrap">
                         <strong class="home-card-track-amt">${formatKRW(item.amount)}</strong>
-                        <span class="home-card-track-cnt">${item.count}건</span>
                       </div>
                     </div>
                     ${barHtml}
@@ -986,12 +990,18 @@ function renderHomeDashboard() {
         <div class="home-card-tracking-head">
           <div class="home-card-tracking-title-group">
             <span class="home-card-tracking-icon">${ACTION_SVGS.cardSm}</span>
-            <h2 class="home-section-title">카드 · 결제수단 현황</h2>
-            <span class="count-pill">${registeredCardsCount}장 · 총 ${formatKRW(ct.totalCardTracked)}</span>
+            <h2 class="home-section-title">카드 · 결제수단</h2>
+            <span class="count-pill">${registeredCardsCount}장 · ${formatKRW(ct.totalCardTracked)}</span>
           </div>
-          <button type="button" class="btn btn-outline btn-sm" onclick="openCardManageModal()">카드 관리</button>
+          <div class="home-card-tracking-controls">
+            <div class="slide-view-switcher card-type-filter-switcher" id="homeCardTypeFilter" role="group" aria-label="카드 종류">
+              <button type="button" class="slide-pill-btn ${cardTypeFilter === 'ALL' ? 'active' : ''}" onclick="selectHomeCardTypeFilter('ALL')">전체</button>
+              <button type="button" class="slide-pill-btn ${cardTypeFilter === 'credit' ? 'active' : ''}" onclick="selectHomeCardTypeFilter('credit')">신용</button>
+              <button type="button" class="slide-pill-btn ${cardTypeFilter === 'check' ? 'active' : ''}" onclick="selectHomeCardTypeFilter('check')">체크</button>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openCardManageModal()">카드 관리</button>
+          </div>
         </div>
-        <p class="home-card-tracking-note">당월 반영 금액 기준 · 저축 제외 · 할부는 회차별 반영</p>
         <div class="home-pm-summary-row">${chipsHtml}</div>
         ${cardsBodyHtml}
       `;
@@ -1003,7 +1013,7 @@ function renderHomeDashboard() {
         topCatEl.innerHTML = `
           <div class="home-empty-box">
             <span class="home-empty-icon">${ACTION_SVGS.folderEmpty}</span>
-            <span>${escapeHtml(formatMonthLabel(ym))} 순수 소비 내역이 없습니다</span>
+            <span>내역 없음</span>
           </div>
         `;
       } else {
@@ -1017,7 +1027,7 @@ function renderHomeDashboard() {
                 <span class="cat-svg-avatar sm" style="background:${cat.theme.softBg}; color:${cat.theme.color};">${cat.theme.svg}</span>
                 <div class="home-top-cat-body">
                   <div class="home-top-cat-meta">
-                    <span class="home-top-cat-name"><strong>${escapeHtml(cat.cat1)}</strong><small>${cat.count}건</small></span>
+                    <span class="home-top-cat-name"><strong>${escapeHtml(cat.cat1)}</strong></span>
                     <span class="home-top-cat-val"><strong>${formatKRW(cat.amount)}</strong><small>${cat.pct}%</small></span>
                   </div>
                   <div class="home-top-cat-track">
@@ -1037,7 +1047,7 @@ function renderHomeDashboard() {
         recentEl.innerHTML = `
           <div class="home-empty-box">
             <span class="home-empty-icon">${ACTION_SVGS.folderEmpty}</span>
-            <span>표시할 최근 지출 내역이 없습니다</span>
+            <span>내역 없음</span>
           </div>
         `;
       } else {
@@ -1140,6 +1150,11 @@ window.resetHomeMonthToCurrent = function () {
 
 window.selectHomeScope = function (scope) {
   state.homeScope = scope === 'all' ? 'all' : 'default';
+  renderHomeDashboard();
+};
+
+window.selectHomeCardTypeFilter = function (typeKey = 'ALL') {
+  state.homeCardTypeFilter = typeKey === 'credit' || typeKey === 'check' ? typeKey : 'ALL';
   renderHomeDashboard();
 };
 

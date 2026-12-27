@@ -15,11 +15,26 @@ const {
 const { parseBanksaladBuffer } = require('../lib/banksaladParser');
 const { createRecommender } = require('../lib/inboxRecommend');
 const {
+  resolveEntryType,
+  normalizeEntryType,
+  normalizeTransferCategories,
+  isSavingsTransfer,
   normalizeInstallmentMonths,
   resolvePaymentFields,
   createInstallmentExpenseItems
 } = require('../lib/expenses');
+const { EXPENSE_PAYMENT_METHODS } = require('../lib/constants');
 const { HttpError, getUserKey, getViewerKey } = require('../lib/http');
+
+function resolveInboxItemEntryType(item) {
+  if (item && (item.entryType === 'transfer' || item.entryType === 'expense')) {
+    return item.entryType;
+  }
+  if (String(item?.rawType || '').trim() === '이체') {
+    return 'transfer';
+  }
+  return resolveEntryType(item);
+}
 
 const router = express.Router();
 const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
@@ -108,6 +123,16 @@ async function ingestBanksaladFile({
       newDedupeKeys.push(row.dedupeKey);
 
       const rec = recommend(row);
+      const recEntryType =
+        rec.entryType ||
+        (String(row.rawType || '').trim() === '이체' || rec.category1 === '저축'
+          ? 'transfer'
+          : 'expense');
+      const isGeneralTransferFromRule =
+        recEntryType === 'transfer' && rec.category1 !== '저축' && rec.category1 !== '이체';
+      const initCategory1 = isGeneralTransferFromRule ? '이체' : rec.category1;
+      const initCategory2 = isGeneralTransferFromRule ? '계좌이체' : rec.category2;
+
       newItems.push({
         id: makeUniqueId('inb', idx),
         dedupeKey: row.dedupeKey,
@@ -128,10 +153,11 @@ async function ingestBanksaladFile({
         paymentMethod: row.paymentMethod,
         rawMemo: row.rawMemo,
         targetLedgerId: rec.targetLedgerId,
+        entryType: recEntryType,
         datetime: row.datetime,
         title: row.rawTitle,
-        category1: rec.category1,
-        category2: rec.category2,
+        category1: initCategory1,
+        category2: initCategory2,
         amount: row.amount,
         place: '',
         memo: row.rawMemo,
@@ -216,6 +242,9 @@ async function ingestBanksaladFile({
 function applyItemUpdates(item, payload, mainDb) {
   if (!payload || typeof payload !== 'object') return;
   const validLedgerIds = getValidLedgerIds(mainDb);
+  const prevEntryType = resolveInboxItemEntryType(item);
+  const prevExpensePm =
+    typeof item.expensePaymentMethod === 'string' ? item.expensePaymentMethod.trim() : '';
 
   let nextLedgerId = item.targetLedgerId;
   if (payload.targetLedgerId !== undefined) {
@@ -233,26 +262,55 @@ function applyItemUpdates(item, payload, mainDb) {
   if (payload.title !== undefined) {
     const cleanTitle = String(payload.title || '').trim();
     if (!cleanTitle) {
-      throw new HttpError(400, '지출명을 입력해주세요.');
+      throw new HttpError(400, '내역명을 입력해주세요.');
     }
     item.title = cleanTitle;
   }
 
+  let candidateC1 = item.category1;
   if (payload.category1 !== undefined) {
     const cleanC1 = String(payload.category1 || '').trim();
     if (!cleanC1) {
       throw new HttpError(400, '분류(대분류)를 선택해주세요.');
     }
-    item.category1 = cleanC1;
+    candidateC1 = cleanC1;
   }
 
+  let candidateC2 = item.category2;
   if (payload.category2 !== undefined) {
     const cleanC2 = String(payload.category2 || '').trim();
     if (!cleanC2) {
       throw new HttpError(400, '상세분류(소분류)를 선택해주세요.');
     }
-    item.category2 = cleanC2;
+    candidateC2 = cleanC2;
   }
+
+  const nextEntryType = normalizeEntryType(
+    payload.entryType,
+    candidateC1,
+    { prevEntryType, isUpdate: true }
+  );
+  item.entryType = nextEntryType;
+
+  if (
+    nextEntryType === 'transfer' &&
+    payload.category1 === undefined &&
+    prevEntryType !== 'transfer' &&
+    candidateC1 !== '저축'
+  ) {
+    candidateC1 = '이체';
+    if (payload.category2 === undefined) {
+      candidateC2 = '계좌이체';
+    }
+  }
+
+  const { category1: finalC1, category2: finalC2 } = normalizeTransferCategories(
+    nextEntryType,
+    candidateC1,
+    candidateC2
+  );
+  item.category1 = finalC1;
+  item.category2 = finalC2;
 
   if (payload.amount !== undefined) {
     const num = Math.round(Number(payload.amount));
@@ -265,7 +323,7 @@ function applyItemUpdates(item, payload, mainDb) {
   if (payload.datetime !== undefined) {
     const cleanDt = String(payload.datetime || '').trim();
     if (!ISO_DATETIME_RE.test(cleanDt)) {
-      throw new HttpError(400, '지출시간 형식이 올바르지 않습니다. (YYYY-MM-DDTHH:mm)');
+      throw new HttpError(400, '일시 형식이 올바르지 않습니다. (YYYY-MM-DDTHH:mm)');
     }
     item.datetime = cleanDt.slice(0, 16);
   }
@@ -279,6 +337,7 @@ function applyItemUpdates(item, payload, mainDb) {
   }
 
   if (
+    payload.entryType !== undefined ||
     payload.expensePaymentMethod !== undefined ||
     payload.cardId !== undefined ||
     payload.category1 !== undefined ||
@@ -286,11 +345,13 @@ function applyItemUpdates(item, payload, mainDb) {
   ) {
     const resolvedPayment = resolvePaymentFields({
       db: mainDb,
+      entryType: nextEntryType,
       category1: item.category1,
       paymentMethod: payload.expensePaymentMethod,
       cardId: payload.cardId,
       prevExpense: {
-        paymentMethod: item.expensePaymentMethod || '',
+        entryType: prevEntryType,
+        paymentMethod: prevExpensePm,
         cardId: item.cardId || '',
         cardName: item.cardName || ''
       },
@@ -302,21 +363,26 @@ function applyItemUpdates(item, payload, mainDb) {
     item.cardName = resolvedPayment.cardName;
   }
 
+  const instOpts = { prevPaymentMethod: prevExpensePm, isUpdate: true };
   if (payload.installmentMonths !== undefined) {
     item.installmentMonths = normalizeInstallmentMonths(
       item.category1,
       payload.installmentMonths,
-      item.expensePaymentMethod || ''
+      item.expensePaymentMethod || '',
+      nextEntryType,
+      instOpts
     );
   } else {
     item.installmentMonths = normalizeInstallmentMonths(
       item.category1,
       item.installmentMonths,
-      item.expensePaymentMethod || ''
+      item.expensePaymentMethod || '',
+      nextEntryType,
+      instOpts
     );
   }
 
-  if (item.category1 !== '저축') {
+  if (!isSavingsTransfer(nextEntryType, item.category1)) {
     item.linkedAssetId = '';
   } else if (payload.linkedAssetId !== undefined) {
     const cleanAssetId = String(payload.linkedAssetId || '').trim();
@@ -345,30 +411,35 @@ function applyItemUpdates(item, payload, mainDb) {
 
 function validateConfirmableItem(item, mainDb) {
   const validLedgerIds = getValidLedgerIds(mainDb);
+  const entryType = resolveInboxItemEntryType(item);
   if (!validLedgerIds.includes(item.targetLedgerId)) {
     throw new HttpError(400, '유효한 대상 가계부를 선택해주세요.');
   }
   if (!String(item.title || '').trim()) {
-    throw new HttpError(400, '지출명을 입력해주세요.');
+    throw new HttpError(400, '내역명을 입력해주세요.');
   }
-  if (!String(item.category1 || '').trim() || !String(item.category2 || '').trim()) {
-    throw new HttpError(400, '분류와 상세분류를 선택해주세요.');
+  if (entryType === 'expense') {
+    if (!String(item.category1 || '').trim() || !String(item.category2 || '').trim()) {
+      throw new HttpError(400, '분류와 상세분류를 선택해주세요.');
+    }
+  } else if (String(item.category1 || '').trim() === '저축' && !String(item.category2 || '').trim()) {
+    throw new HttpError(400, '저축 상세분류를 선택해주세요.');
   }
   const amountNum = Math.round(Number(item.amount));
   if (!Number.isFinite(amountNum) || amountNum <= 0) {
     throw new HttpError(400, '금액은 0보다 큰 값이어야 합니다.');
   }
   if (!ISO_DATETIME_RE.test(String(item.datetime || '').trim())) {
-    throw new HttpError(400, '지출시간 형식이 올바르지 않습니다.');
+    throw new HttpError(400, '일시 형식이 올바르지 않습니다.');
   }
-  if (item.category1 === '저축' && item.linkedAssetId) {
+  if (isSavingsTransfer(entryType, item.category1) && item.linkedAssetId) {
     const assets = mainDb?.profiles?.[item.targetLedgerId]?.assets || [];
     if (!assets.some((a) => a.id === item.linkedAssetId)) {
       throw new HttpError(400, '선택한 가계부에 연결할 저축 자산이 존재하지 않습니다.');
     }
   }
   if (
-    item.category1 !== '저축' &&
+    entryType === 'expense' &&
     (item.expensePaymentMethod === 'card' || item.expensePaymentMethod === 'pay') &&
     item.cardId
   ) {
@@ -382,40 +453,60 @@ function validateConfirmableItem(item, mainDb) {
 function commitItemToMainDb(item, mainDb, inboxDb, nowIso) {
   const targetLedgerId = item.targetLedgerId;
   const profile = mainDb.profiles[targetLedgerId];
+  const entryType = resolveInboxItemEntryType(item);
+  const { category1: finalC1, category2: finalC2 } = normalizeTransferCategories(
+    entryType,
+    item.category1,
+    item.category2
+  );
+  const prevExpensePm =
+    typeof item.expensePaymentMethod === 'string' ? item.expensePaymentMethod.trim() : '';
+
   const resolvedPayment = resolvePaymentFields({
     db: mainDb,
-    category1: item.category1,
-    paymentMethod: item.expensePaymentMethod || '',
+    entryType,
+    category1: finalC1,
+    paymentMethod: prevExpensePm,
     cardId: item.cardId || '',
     prevExpense: {
-      paymentMethod: item.expensePaymentMethod || '',
+      entryType,
+      paymentMethod: prevExpensePm,
       cardId: item.cardId || '',
       cardName: item.cardName || ''
     },
     isUpdate: true
   });
+  const allowLegacyPay =
+    entryType === 'expense' && prevExpensePm === 'pay' && resolvedPayment.paymentMethod === 'pay';
   const months = normalizeInstallmentMonths(
-    item.category1,
+    finalC1,
     item.installmentMonths,
-    resolvedPayment.paymentMethod
+    resolvedPayment.paymentMethod,
+    entryType,
+    { prevPaymentMethod: prevExpensePm, isUpdate: true }
   );
+  const savings = isSavingsTransfer(entryType, finalC1);
   const newExpenses = createInstallmentExpenseItems({
+    entryType,
     title: item.title,
-    category1: item.category1,
-    category2: item.category2,
+    category1: finalC1,
+    category2: finalC2,
     totalAmount: item.amount,
     baseDatetime: item.datetime,
-    linkedAssetId: item.linkedAssetId,
+    linkedAssetId: savings ? item.linkedAssetId : '',
     place: item.place,
     memo: item.memo,
     paymentMethod: resolvedPayment.paymentMethod,
     cardId: resolvedPayment.cardId,
     cardName: resolvedPayment.cardName,
-    months
+    months,
+    allowLegacyPay
   });
 
   profile.expenses.push(...newExpenses);
-  ensureCategoryPair(mainDb, String(item.category1).trim(), String(item.category2).trim());
+  if (entryType === 'expense' || savings) {
+    ensureCategoryPair(mainDb, finalC1, finalC2);
+  }
 
   if (item.paymentMethod) {
     if (!inboxDb.paymentMethodLedgerMap || typeof inboxDb.paymentMethodLedgerMap !== 'object') {
@@ -423,7 +514,7 @@ function commitItemToMainDb(item, mainDb, inboxDb, nowIso) {
     }
     inboxDb.paymentMethodLedgerMap[item.paymentMethod] = targetLedgerId;
 
-    if (resolvedPayment.paymentMethod) {
+    if (EXPENSE_PAYMENT_METHODS.includes(resolvedPayment.paymentMethod)) {
       if (!inboxDb.paymentMethodCardMap || typeof inboxDb.paymentMethodCardMap !== 'object') {
         inboxDb.paymentMethodCardMap = {};
       }
@@ -434,6 +525,10 @@ function commitItemToMainDb(item, mainDb, inboxDb, nowIso) {
     }
   }
 
+  item.entryType = entryType;
+  item.category1 = finalC1;
+  item.category2 = finalC2;
+  item.linkedAssetId = savings ? (item.linkedAssetId || '') : '';
   item.expensePaymentMethod = resolvedPayment.paymentMethod;
   item.cardId = resolvedPayment.cardId;
   item.cardName = resolvedPayment.cardName;

@@ -127,7 +127,7 @@
             <path d="M3 9.5h18M9 9.5V20M15 9.5V20M3 14.75h18"/>
           </svg>
         </span>
-        <span id="homeInboxPendingText" class="inbox-pending-strip-text">뱅크샐러드 가계부 내역 <strong>0건</strong>이 검수를 기다리고 있어요</span>
+        <span id="homeInboxPendingText" class="inbox-pending-strip-text">검수 대기 중인 뱅크샐러드 내역이 있어요</span>
       </div>
       <button type="button" id="homeOpenInboxFromStripBtn" class="btn btn-primary btn-xs inline-svg-link"><span>검수하기</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
     </div>
@@ -156,7 +156,7 @@
     <section class="home-hub-section" aria-label="가계부 선택">
       <div class="home-section-head">
         <h2 class="home-section-title">가계부 열기</h2>
-        <span id="homeLedgerHubMeta" class="home-section-sub">원하는 가계부를 선택하세요</span>
+        <span id="homeLedgerHubMeta" class="home-section-sub"></span>
       </div>
       <div id="homeDefaultLedgerGrid" class="home-default-ledger-grid"></div>
       <div id="homeCustomLedgerSection" class="home-custom-ledger-section">
@@ -173,14 +173,13 @@
       <div class="card home-insight-card">
         <div class="home-insight-head">
           <h2>TOP 카테고리</h2>
-          <span class="home-insight-sub">순수 소비 기준 · 최대 5개</span>
         </div>
         <div id="homeTopCategoriesList" class="home-top-cat-list"></div>
       </div>
       <div class="card home-insight-card">
         <div class="home-insight-head">
           <h2>최근 지출 내역</h2>
-          <span id="homeRecentExpensesSub" class="home-insight-sub">최신 5건 · 미래 할부 제외</span>
+          <span id="homeRecentExpensesSub" class="home-insight-sub hidden"></span>
         </div>
         <div id="homeRecentExpensesList" class="home-recent-exp-list"></div>
       </div>
@@ -292,7 +291,7 @@
       </div>
     </header>
 
-    <!-- Primary Main Navigation Menu (지출 내역 / 월간 결산 / 자산 현황) -->
+    <!-- Primary Main Navigation Menu (거래 내역 / 월간 결산 / 자산 현황) -->
     <nav class="main-tabs main-gnb-bar" role="tablist" aria-label="메인 메뉴">
       <button type="button" class="tab-btn active" data-tab="tab-expenses" data-accent="indigo">
         <span class="main-tab-icon-wrap">
@@ -301,8 +300,7 @@
             <path d="M3 10h18M8 15h4" stroke-linecap="round"/>
           </svg>
         </span>
-        <span class="main-tab-label">지출 내역</span>
-        <span class="main-tab-meta-pill" id="navTabExpenseBadge">0건</span>
+        <span class="main-tab-label">거래 내역</span>
       </button>
 
       <button type="button" class="tab-btn" data-tab="tab-analytics" data-accent="violet">
@@ -337,7 +335,7 @@
               <path d="M3 9.5h18M9 9.5V20M15 9.5V20M3 14.75h18"/>
             </svg>
           </span>
-          <span id="inboxPendingAlertText" class="inbox-pending-strip-text">뱅크샐러드 가계부 내역 <strong>0건</strong>이 검수를 기다리고 있어요</span>
+          <span id="inboxPendingAlertText" class="inbox-pending-strip-text">검수 대기 중인 뱅크샐러드 내역이 있어요</span>
         </div>
         <button type="button" id="openInboxFromBannerBtn" class="btn btn-primary btn-xs inline-svg-link"><span>열기</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
       </div>
@@ -353,16 +351,12 @@
               </svg>
             </div>
             <div class="donut-hero-heading-row">
-              <h2 class="card-title"><span class="month-text-inline">2026년 10월</span> 지출 요약</h2>
-              <span class="count-pill" id="donutHeroSummaryBadge">0건 · 0원</span>
+              <h2 class="card-title"><span class="month-text-inline">2026년 10월</span> 거래 요약</h2>
+              <span class="count-pill" id="donutHeroSummaryBadge">0원</span>
             </div>
           </div>
 
           <div class="donut-hero-controls">
-            <div class="segmented-control slide-view-switcher" role="group" aria-label="도넛 차트 범위">
-              <button type="button" class="seg-btn slide-pill-btn active" data-scope="all">전체</button>
-              <button type="button" class="seg-btn slide-pill-btn" data-scope="consume">소비만</button>
-            </div>
             <button type="button" id="openBudgetModalBtn" class="btn btn-outline btn-sm">
               <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <circle cx="12" cy="12" r="9"/>
@@ -408,14 +402,13 @@
           <div class="exp-donut-hero-split">
             <div class="exp-donut-hero-stage">
               <div class="donut-stage-head">
-                <span class="donut-stage-title">당월 카테고리 지출 비중</span>
+                <span class="donut-stage-title">카테고리 지출 비중</span>
               </div>
               <div class="exp-donut-canvas-stage" id="cat1DonutClickArea">
                 <canvas id="cat1PieChart"></canvas>
                 <div class="donut-center-overlay" id="cat1DonutCenterOverlay">
-                  <span class="donut-center-label" id="cat1DonutCenterLabel">전체 지출</span>
+                  <span class="donut-center-label" id="cat1DonutCenterLabel">당월 지출 합계</span>
                   <strong class="donut-center-value" id="cat1DonutCenterValue">0원</strong>
-                  <span class="donut-center-count hidden" id="cat1DonutCenterCount"></span>
                 </div>
               </div>
               <div class="donut-share-legend" id="cat1DonutShareLegend"></div>
@@ -428,17 +421,23 @@
         </div>
       </div>
 
-      <!-- SUB SECTION: 상세 지출 내역 리스트 -->
+      <!-- SUB SECTION: 거래 내역 리스트 -->
       <div class="card list-card mt-20">
         <!-- Top Action & Search Bar -->
         <div class="expense-top-bar">
           <div class="expense-title-group">
-            <h2 class="card-title"><span class="month-text-inline">2026년 10월</span> 상세 지출 내역</h2>
-            <span class="count-pill" id="expenseListSummaryText">0건 · 0원</span>
+            <h2 class="card-title"><span class="month-text-inline">2026년 10월</span> 거래 내역</h2>
+            <span class="count-pill" id="expenseListSummaryText">0원</span>
           </div>
 
           <div class="filter-bar">
-            <div class="slide-view-switcher exp-sort-switcher" id="expenseSortBar" role="group" aria-label="지출 내역 정렬 및 보기">
+            <div class="slide-view-switcher tx-type-filter-bar" id="txTypeFilterBar" role="tablist" aria-label="거래 유형 필터">
+              <button type="button" class="slide-pill-btn active" data-tx-filter="ALL">전체</button>
+              <button type="button" class="slide-pill-btn" data-tx-filter="expense">지출</button>
+              <button type="button" class="slide-pill-btn" data-tx-filter="income">수입</button>
+              <button type="button" class="slide-pill-btn" data-tx-filter="transfer">이체</button>
+            </div>
+            <div class="slide-view-switcher exp-sort-switcher" id="expenseSortBar" role="group" aria-label="거래 내역 정렬">
               <button type="button" class="slide-pill-btn exp-sort-btn active" data-exp-sort="date-group">일자별</button>
               <button type="button" class="slide-pill-btn exp-sort-btn" data-exp-sort="latest">최신순</button>
               <button type="button" class="slide-pill-btn exp-sort-btn" data-exp-sort="amount-desc">고액순</button>
@@ -448,7 +447,7 @@
                 <circle cx="11" cy="11" r="7"/>
                 <path d="M20 20l-3.5-3.5" stroke-linecap="round"/>
               </svg>
-              <input type="search" id="searchExpenseInput" placeholder="내역·장소·메모 검색..." />
+              <input type="search" id="searchExpenseInput" placeholder="내용·장소·메모 검색..." />
             </div>
             <select id="filterCategory1" class="hidden" aria-label="분류 필터">
               <option value="ALL">전체 분류</option>
@@ -463,7 +462,7 @@
               <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6">
                 <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
               </svg>
-              <span>지출 추가</span>
+              <span>기록</span>
             </button>
           </div>
         </div>
@@ -908,12 +907,12 @@
       </div>
     </main>
 
-    <!-- Floating Quick Expense Action Button -->
-    <button type="button" id="fabAddExpenseBtn" class="fab-add-expense-btn" title="빠른 지출 기록 (단축키: N)" aria-label="빠른 지출 기록">
+    <!-- Floating Quick Transaction Action Button -->
+    <button type="button" id="fabAddExpenseBtn" class="fab-add-expense-btn" title="빠른 거래 기록 (단축키: N)" aria-label="빠른 거래 기록">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="20" height="20">
         <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
       </svg>
-      <span class="fab-label">지출 기록</span>
+      <span class="fab-label">거래 기록</span>
     </button>
   </div>
 
@@ -1018,7 +1017,7 @@
     </div>
   </div>
 
-  <!-- POPUP MODAL: 새 지출 기록 / 지출 수정 -->
+  <!-- POPUP MODAL: 통합 거래 기록 / 수정 (지출 | 수입 | 이체) -->
   <div id="expenseModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-lg">
       <div class="modal-header">
@@ -1026,7 +1025,8 @@
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
           </svg>
-          <h3 id="expenseFormTitle" style="font-size: 18px; font-weight: 700;">지출 기록</h3>
+          <h3 id="expenseFormTitle" style="font-size: 17px; font-weight: 700;">거래 기록</h3>
+          <span id="expTypeLockBadge" class="tx-type-lock-badge hidden"></span>
           <span id="expenseModalLedgerBadge" class="expense-ledger-badge"></span>
         </div>
         <button type="button" id="closeExpenseModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
@@ -1037,44 +1037,70 @@
       <form id="expenseForm" class="stack-form">
         <input type="hidden" id="expenseId" value="" />
 
+        <!-- 신규 거래 유형 3분할 (수정 모드 시 숨김 + 헤더 고정 배지) -->
+        <div id="expTypeSwitcher" class="slide-view-switcher exp-type-switcher" role="tablist" aria-label="거래 유형">
+          <button type="button" class="slide-pill-btn active" data-tx-type="expense">지출</button>
+          <button type="button" class="slide-pill-btn" data-tx-type="income">수입</button>
+          <button type="button" class="slide-pill-btn" data-tx-type="transfer">이체</button>
+        </div>
+
+        <!-- 이체 서브 토글 (저축 적립 | 일반 이체) -->
+        <div id="expTransferSubSwitcher" class="slide-view-switcher exp-transfer-sub-switcher hidden" role="group" aria-label="이체 종류">
+          <button type="button" class="slide-pill-btn active" data-transfer-sub="saving">저축 적립</button>
+          <button type="button" class="slide-pill-btn" data-transfer-sub="normal">일반 이체</button>
+        </div>
+
         <!-- 뱅크샐러드 가계부 편집 시 원본 내역 요약 배너 -->
         <div id="expBanksaladOriginBanner" class="exp-banksalad-origin-banner hidden"></div>
 
-        <!-- 할부 수정 시 회차 및 일괄 반영 안내 배너 -->
+        <!-- 할부 수정 시 안내 배너 -->
         <div id="expEditInstallmentNotice" class="inst-edit-notice-banner hidden"></div>
 
-        <!-- 뱅크샐러드 가계부 편집 시 반영 가계부 선택 -->
+        <!-- 홈/인박스 등록 시 반영 가계부 선택 -->
         <div id="expTargetLedgerGroup" class="form-group hidden">
           <label for="expTargetLedger">반영 가계부 <span class="req">*</span></label>
           <select id="expTargetLedger"></select>
         </div>
 
         <div class="form-group exp-title-autocomplete-wrap" id="expTitleAutocompleteWrap">
-          <label for="expTitle">지출 명 <span class="req">*</span></label>
-          <input type="text" id="expTitle" placeholder="예: 스타벅스, 점심 식사, 청년적금" autocomplete="off" required />
-          <div id="expTitleSuggestMenu" class="exp-title-suggest-menu hidden" role="listbox" aria-label="이전 지출 명 추천"></div>
+          <label for="expTitle" id="expTitleLabel">지출명 <span class="req">*</span></label>
+          <input type="text" id="expTitle" placeholder="예: 스타벅스, 점심 식사" autocomplete="off" required />
+          <div id="expTitleSuggestMenu" class="exp-title-suggest-menu hidden" role="listbox" aria-label="이전 내역 추천"></div>
         </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
+        <!-- 지출 분류/상세분류 (저축 이체 시 저축 유형만 노출) -->
+        <div class="form-row-2" id="expCategoryRow">
+          <div class="form-group" id="expCategory1Group">
             <label for="expCategory1">분류 <span class="req">*</span></label>
             <select id="expCategory1" required></select>
           </div>
 
-          <div class="form-group">
+          <div class="form-group" id="expCategory2Group">
             <div class="label-with-action">
-              <label for="expCategory2">상세분류 <span class="req">*</span></label>
+              <label for="expCategory2" id="expCategory2Label">상세분류 <span class="req">*</span></label>
               <button type="button" id="goManageCategoryBtn" class="text-link-btn inline-svg-link"><span>편집</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></button>
             </div>
             <select id="expCategory2" required></select>
           </div>
         </div>
 
-        <!-- Auto-shown when 분류 === '저축' -->
+        <!-- 수입 분류 -->
+        <div id="expIncomeCategoryGroup" class="form-group hidden">
+          <label for="expIncomeCategory">수입 분류 <span class="req">*</span></label>
+          <select id="expIncomeCategory"></select>
+        </div>
+
+        <!-- 일반 이체 분류 -->
+        <div id="expTransferCategoryGroup" class="form-group hidden">
+          <label for="expTransferCategory">이체 분류 <span class="req">*</span></label>
+          <select id="expTransferCategory"></select>
+        </div>
+
+        <!-- Auto-shown when 이체 -> 저축 적립 -->
         <div id="savingAssetLinkBox" class="saving-link-banner hidden">
           <div class="form-group" style="margin: 0;">
             <div class="label-with-action">
-              <label for="expLinkedAsset" style="color:#059669;">저축 계좌 선택 <span class="req">*</span></label>
+              <label for="expLinkedAsset" style="color:#059669;">저축 계좌 <span class="req">*</span></label>
               <button type="button" id="toggleQuickNewAssetBtn" class="text-link-btn inline-svg-link" style="color: #059669;"><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>새 계좌</span></button>
             </div>
             <select id="expLinkedAsset"></select>
@@ -1092,11 +1118,11 @@
           </div>
         </div>
 
-        <!-- 3. 금액 (한 줄 처리) -->
+        <!-- 3. 금액 -->
         <div class="form-group exp-amount-group" id="expAmountInstallmentRow">
           <label for="expAmount" id="expAmountLabel">금액 (원) <span class="req">*</span></label>
           <input type="text" inputmode="numeric" id="expAmount" placeholder="0" autocomplete="off" required />
-          <div class="quick-amount-bar">
+          <div class="quick-amount-bar" id="expQuickAmountBar">
             <button type="button" class="chip-btn" data-add-amount="1000">+1천</button>
             <button type="button" class="chip-btn" data-add-amount="5000">+5천</button>
             <button type="button" class="chip-btn" data-add-amount="10000">+1만</button>
@@ -1106,7 +1132,7 @@
           </div>
         </div>
 
-        <!-- 3-b. 결제수단 & 카드 선택 (저축 시 자동 숨김) -->
+        <!-- 3-b. 결제수단 2종 (카드 | 현금) — 지출일 때만 노출 -->
         <div class="form-group exp-payment-method-group" id="expPaymentMethodGroup">
           <div class="label-with-action">
             <label>결제수단</label>
@@ -1120,14 +1146,6 @@
             <button type="button" class="payment-method-btn" data-pm="cash">
               <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2.5" fill="currentColor" fill-opacity="0.14"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>
               <span>현금</span>
-            </button>
-            <button type="button" class="payment-method-btn" data-pm="transfer">
-              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
-              <span>계좌이체</span>
-            </button>
-            <button type="button" class="payment-method-btn" data-pm="pay">
-              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="currentColor" fill-opacity="0.14"/><path d="M12 18h.01"/><path d="M9.5 8.5l2.5 2.5 3-3.5"/></svg>
-              <span>간편결제</span>
             </button>
           </div>
 
@@ -1162,10 +1180,10 @@
           </div>
         </div>
 
-        <!-- 4. 사용 장소 (한 줄 처리) -->
-        <div class="form-group">
+        <!-- 4. 사용 장소 -->
+        <div class="form-group" id="expPlaceGroup">
           <label for="expPlace">사용 장소 <span class="opt-label">(선택)</span></label>
-          <input type="text" id="expPlace" placeholder="예: 스타벅스 강남점, 쿠팡, 카카오바이크" />
+          <input type="text" id="expPlace" placeholder="예: 스타벅스 강남점, 쿠팡" />
         </div>
 
         <!-- 5. 할부 유무 및 할부 개월수 선택 (한 줄 처리: 체크박스 클릭 시 드롭박스 입력창 활성화) -->
@@ -1251,11 +1269,11 @@
                 <div class="dt-time-section">
                   <div class="dt-time-columns">
                     <div class="dt-time-col">
-                      <span class="dt-col-label">시 <small class="dt-col-sub">(오전 / 오후)</small></span>
+                      <span class="dt-col-label">시</span>
                       <div id="dtHourList" class="dt-hour-grid"></div>
                     </div>
                     <div class="dt-time-col">
-                      <span class="dt-col-label">분 <small class="dt-col-sub">(5분 단위 + 미세 조정)</small></span>
+                      <span class="dt-col-label">분</span>
                       <div id="dtMinuteList" class="dt-minute-grid"></div>
                       <div class="dt-minute-stepper" role="group" aria-label="1분 단위 조정">
                         <button type="button" id="dtMinDecBtn" class="dt-stepper-btn" onclick="stepCalendarMinute(-1)" aria-label="1분 감소">−1분</button>
@@ -1540,12 +1558,12 @@
               <input type="text" id="ledgerEditName" maxlength="20" placeholder="예: 결혼 준비, 도쿄 여행" required />
             </div>
             <div class="form-group">
-              <label for="ledgerEditDesc">한 줄 설명 <span class="opt-label">(선택 · 최대 40자)</span></label>
-              <input type="text" id="ledgerEditDesc" maxlength="40" placeholder="예: 예식·스드메·신혼집 준비 비용" />
+              <label for="ledgerEditDesc">한 줄 설명 <span class="opt-label">(선택)</span></label>
+              <input type="text" id="ledgerEditDesc" maxlength="40" placeholder="예: 예식·신혼집 비용" />
             </div>
           </div>
 
-          <p id="ledgerEditDefaultNote" class="ledger-default-edit-note hidden">기본 가계부는 이름·유형 고정</p>
+          <p id="ledgerEditDefaultNote" class="ledger-default-edit-note hidden"></p>
 
           <div class="form-group">
             <label>가계부 유형</label>
@@ -1652,86 +1670,9 @@
 
       <div class="gmail-logs-section">
         <div class="gmail-logs-head">
-          <h4>최근 수집·동기화 이력</h4>
-          <span class="gmail-logs-sub">최신 10건</span>
+          <h4>최근 동기화 이력</h4>
         </div>
         <div id="gmailSyncLogList" class="gmail-sync-log-list"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- POPUP MODAL: 수입 관리 (통합 등록/수정/목록, 이중 스크롤 0건) -->
-  <div id="incomeModal" class="modal-backdrop hidden" style="z-index: 1020;">
-    <div class="modal-box modal-box-lg income-modal-box">
-      <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
-          <span class="income-modal-head-icon">
-            <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 20V4"/><path d="m6 10 6-6 6 6"/>
-            </svg>
-          </span>
-          <h3 id="incomeModalTitle" style="font-size: 18px; font-weight: 700;">수입 관리</h3>
-          <span id="incomeModalLedgerBadge" class="expense-ledger-badge"></span>
-        </div>
-        <button type="button" id="closeIncomeModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
-          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-        </button>
-      </div>
-
-      <div class="income-modal-summary">
-        <div class="income-summary-left">
-          <span class="income-summary-label">이달 총 수입</span>
-          <strong id="incomeModalTotalVal" class="income-summary-total">0원</strong>
-          <span id="incomeModalTotalMeta" class="income-summary-meta">0건</span>
-        </div>
-        <div id="incomeTargetLedgerGroup" class="income-target-ledger-group hidden">
-          <label for="incomeTargetLedger">등록 가계부</label>
-          <select id="incomeTargetLedger"></select>
-        </div>
-      </div>
-
-      <form id="incomeForm" class="income-inline-form" autocomplete="off">
-        <div id="incomeEditingNotice" class="income-editing-notice hidden"></div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="incomeTitle">수입명 <span class="req">*</span></label>
-            <input type="text" id="incomeTitle" maxlength="50" placeholder="예: 12월 급여, 배당금" required />
-          </div>
-          <div class="form-group">
-            <label for="incomeCategory">분류 <span class="req">*</span></label>
-            <select id="incomeCategory" required></select>
-          </div>
-        </div>
-        <div class="form-group">
-          <label for="incomeAmount">금액 (원) <span class="req">*</span></label>
-          <input type="text" inputmode="numeric" id="incomeAmount" placeholder="0" autocomplete="off" required />
-          <div class="quick-amount-bar">
-            <button type="button" class="chip-btn" data-add-income="100000">+10만</button>
-            <button type="button" class="chip-btn" data-add-income="500000">+50만</button>
-            <button type="button" class="chip-btn" data-add-income="1000000">+100만</button>
-            <button type="button" class="chip-btn" data-add-income="3000000">+300만</button>
-            <button type="button" class="chip-btn chip-reset" data-reset-income="true">초기화</button>
-          </div>
-        </div>
-        <div class="form-row-2">
-          <div class="form-group">
-            <label for="incomeDate">입금일 <span class="req">*</span></label>
-            <input type="date" id="incomeDate" required />
-          </div>
-          <div class="form-group">
-            <label for="incomeMemo">메모 <span class="opt-label">(선택)</span></label>
-            <input type="text" id="incomeMemo" maxlength="200" placeholder="간단한 메모" />
-          </div>
-        </div>
-        <div class="form-actions" style="justify-content: flex-end; margin-top: 4px;">
-          <button type="button" id="incomeCancelBtn" class="btn btn-outline btn-sm">초기화</button>
-          <button type="submit" id="incomeSubmitBtn" class="btn btn-primary btn-sm income-submit-btn">수입 등록</button>
-        </div>
-      </form>
-
-      <div class="income-list-section">
-        <div class="income-list-head">수입 내역</div>
-        <div id="incomeList" class="income-list"></div>
       </div>
     </div>
   </div>
@@ -1746,7 +1687,7 @@
             <line x1="2" y1="10" x2="22" y2="10"/>
             <line x1="6" y1="15" x2="10" y2="15"/>
           </svg>
-          <h3 style="font-size: 18px; font-weight: 700;">카드 관리</h3>
+          <h3 style="font-size: 17px; font-weight: 700;">카드 관리</h3>
         </div>
         <button type="button" id="closeCardManageModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -1754,8 +1695,15 @@
       </div>
 
       <div class="card-manage-toolbar">
-        <span id="cardManageCountMeta" class="count-pill">보유 0장</span>
-        <button type="button" id="toggleCardFormBtn" class="btn btn-primary btn-sm">+ 새 카드 등록</button>
+        <div class="card-manage-toolbar-left">
+          <span id="cardManageCountMeta" class="count-pill">보유 0장</span>
+          <div class="slide-view-switcher card-type-filter-switcher" id="cardManageTypeFilter" role="group" aria-label="카드 종류">
+            <button type="button" class="slide-pill-btn active" data-card-type-filter="ALL">전체</button>
+            <button type="button" class="slide-pill-btn" data-card-type-filter="credit">신용</button>
+            <button type="button" class="slide-pill-btn" data-card-type-filter="check">체크</button>
+          </div>
+        </div>
+        <button type="button" id="toggleCardFormBtn" class="btn btn-primary btn-sm">+ 카드 등록</button>
       </div>
 
       <form id="cardForm" class="card-inline-form hidden" autocomplete="off">
@@ -1779,7 +1727,7 @@
         </div>
 
         <div class="form-group">
-          <label for="cardIssuer">카드사 / 은행 <span class="opt-label">(선택 · 아래 빠른 선택)</span></label>
+          <label for="cardIssuer">카드사 / 은행 <span class="opt-label">(선택)</span></label>
           <input type="text" id="cardIssuer" maxlength="20" placeholder="예: 신한카드, 카카오뱅크" />
           <div id="cardIssuerPresets" class="card-issuer-presets"></div>
         </div>

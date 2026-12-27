@@ -1,6 +1,10 @@
 const express = require('express');
 const { ensureCategoryPair } = require('../lib/db');
 const {
+  resolveEntryType,
+  normalizeEntryType,
+  normalizeTransferCategories,
+  isSavingsTransfer,
   normalizeInstallmentMonths,
   resolvePaymentFields,
   createInstallmentExpenseItems
@@ -9,12 +13,13 @@ const { HttpError, withDb } = require('../lib/http');
 
 const router = express.Router();
 
-// Add Expense (scoped to active user)
+// Add Expense / Transfer (scoped to active user)
 router.post(
   '/',
   withDb(
     ({ req, db, profile }) => {
       const {
+        entryType,
         title,
         category1,
         category2,
@@ -27,25 +32,42 @@ router.post(
         paymentMethod,
         cardId
       } = req.body;
-      if (!title || !category1 || !category2 || amount === undefined || !datetime) {
+
+      const resolvedEntryType = normalizeEntryType(entryType, category1, { isUpdate: false });
+      const label = resolvedEntryType === 'transfer' ? '이체' : '지출';
+
+      if (resolvedEntryType === 'transfer') {
+        if (!title || amount === undefined || !datetime) {
+          throw new HttpError(400, `필수 항목(${label}명, 금액, 일시)을 입력해주세요.`);
+        }
+      } else if (!title || !category1 || !category2 || amount === undefined || !datetime) {
         throw new HttpError(400, '필수 항목(지출명, 분류, 상세분류, 금액, 지출시간)을 입력해주세요.');
       }
+
+      const { category1: finalC1, category2: finalC2 } = normalizeTransferCategories(
+        resolvedEntryType,
+        category1,
+        category2
+      );
       const resolvedPayment = resolvePaymentFields({
         db,
-        category1,
+        entryType: resolvedEntryType,
+        category1: finalC1,
         paymentMethod,
         cardId,
         isUpdate: false
       });
       const months = normalizeInstallmentMonths(
-        category1,
+        finalC1,
         installmentMonths,
-        resolvedPayment.paymentMethod
+        resolvedPayment.paymentMethod,
+        resolvedEntryType
       );
       const newItems = createInstallmentExpenseItems({
+        entryType: resolvedEntryType,
         title,
-        category1,
-        category2,
+        category1: finalC1,
+        category2: finalC2,
         totalAmount: amount,
         baseDatetime: datetime,
         linkedAssetId,
@@ -56,7 +78,9 @@ router.post(
         cardName: resolvedPayment.cardName,
         months
       });
-      ensureCategoryPair(db, String(category1).trim(), String(category2).trim());
+      if (resolvedEntryType === 'expense' || isSavingsTransfer(resolvedEntryType, finalC1)) {
+        ensureCategoryPair(db, finalC1, finalC2);
+      }
       profile.expenses.push(...newItems);
       return { expense: newItems[0], expenses: newItems };
     },
@@ -64,12 +88,13 @@ router.post(
   )
 );
 
-// Update Expense (scoped to active user)
+// Update Expense / Transfer (scoped to active user)
 router.put(
   '/:id',
   withDb(({ req, db, profile }) => {
     const { id } = req.params;
     const {
+      entryType,
       title,
       category1,
       category2,
@@ -85,23 +110,76 @@ router.put(
     } = req.body;
     const idx = profile.expenses.findIndex((e) => e.id === id);
     if (idx === -1) {
-      throw new HttpError(404, '지출 내역을 찾을 수 없습니다.');
+      throw new HttpError(404, '내역을 찾을 수 없습니다.');
     }
     const prevExp = profile.expenses[idx];
+    const prevEntryType = resolveEntryType(prevExp);
+    const prevPm = typeof prevExp.paymentMethod === 'string' ? prevExp.paymentMethod.trim() : '';
+
+    const rawNextC1 = category1 !== undefined ? category1 : prevExp.category1;
+    const rawNextC2 = category2 !== undefined ? category2 : prevExp.category2;
+    const nextEntryType = normalizeEntryType(entryType, rawNextC1, {
+      prevEntryType,
+      isUpdate: true
+    });
+
+    // When switching from expense -> transfer without explicitly specifying a category,
+    // default cleanly to general transfer ('이체' / '계좌이체').
+    const effectiveRawC1 =
+      nextEntryType === 'transfer' && category1 === undefined && prevEntryType !== 'transfer'
+        ? '이체'
+        : rawNextC1;
+    const effectiveRawC2 =
+      nextEntryType === 'transfer' &&
+      category2 === undefined &&
+      prevEntryType !== 'transfer' &&
+      String(effectiveRawC1 || '').trim() !== '저축'
+        ? '계좌이체'
+        : rawNextC2;
+
+    const { category1: finalC1, category2: finalC2 } = normalizeTransferCategories(
+      nextEntryType,
+      effectiveRawC1,
+      effectiveRawC2
+    );
+
+    if (nextEntryType === 'expense' && (!finalC1 || !finalC2)) {
+      throw new HttpError(400, '필수 항목(분류, 상세분류)을 입력해주세요.');
+    }
+
+    const nextTitle = title !== undefined ? String(title).trim() : String(prevExp.title || '').trim();
+    const nextAmount = amount !== undefined ? Number(amount) || 0 : Number(prevExp.amount) || 0;
+    const nextDatetime = datetime !== undefined ? String(datetime) : String(prevExp.datetime || '');
+    if (!nextTitle || !nextDatetime) {
+      throw new HttpError(400, '필수 항목(내역명, 일시)을 입력해주세요.');
+    }
+
     const resolvedPayment = resolvePaymentFields({
       db,
-      category1,
+      entryType: nextEntryType,
+      category1: finalC1,
       paymentMethod,
       cardId,
       prevExpense: prevExp,
       clearCardSnapshot: clearCardSnapshot === true,
       isUpdate: true
     });
+    const allowLegacyPay =
+      nextEntryType === 'expense' &&
+      prevEntryType === 'expense' &&
+      prevPm === 'pay' &&
+      resolvedPayment.paymentMethod === 'pay';
+
     const months = normalizeInstallmentMonths(
-      category1,
+      finalC1,
       installmentMonths !== undefined ? installmentMonths : prevExp.installmentMonths || 1,
-      resolvedPayment.paymentMethod
+      resolvedPayment.paymentMethod,
+      nextEntryType,
+      { prevPaymentMethod: prevPm, isUpdate: true }
     );
+
+    const savings = isSavingsTransfer(nextEntryType, finalC1);
+    const shouldEnsureCategory = nextEntryType === 'expense' || savings;
 
     if (prevExp.installmentGroupId || months > 1) {
       const oldGroupId = prevExp.installmentGroupId;
@@ -119,34 +197,41 @@ router.put(
       const updatedItems = createInstallmentExpenseItems({
         baseId: preservedBaseId,
         groupId: months > 1 ? oldGroupId : undefined,
-        title,
-        category1,
-        category2,
-        totalAmount: amount,
-        baseDatetime: datetime,
-        linkedAssetId,
+        entryType: nextEntryType,
+        title: nextTitle,
+        category1: finalC1,
+        category2: finalC2,
+        totalAmount: nextAmount,
+        baseDatetime: nextDatetime,
+        linkedAssetId: savings ? (linkedAssetId !== undefined ? linkedAssetId : prevExp.linkedAssetId) : '',
         place: place !== undefined ? place : prevExp.place || '',
-        memo,
+        memo: memo !== undefined ? memo : prevExp.memo || '',
         paymentMethod: resolvedPayment.paymentMethod,
         cardId: resolvedPayment.cardId,
         cardName: resolvedPayment.cardName,
-        months
+        months,
+        allowLegacyPay
       });
       profile.expenses.push(...updatedItems);
-      ensureCategoryPair(db, String(category1).trim(), String(category2).trim());
+      if (shouldEnsureCategory) {
+        ensureCategoryPair(db, finalC1, finalC2);
+      }
       return { expense: updatedItems[0], expenses: updatedItems };
     }
 
     const updated = {
       ...prevExp,
-      title: String(title).trim(),
-      category1: String(category1).trim(),
-      category2: String(category2).trim(),
-      amount: Number(amount) || 0,
-      datetime: String(datetime),
-      linkedAssetId: category1 === '저축' ? (linkedAssetId || '') : '',
+      entryType: nextEntryType,
+      title: nextTitle,
+      category1: finalC1,
+      category2: finalC2,
+      amount: nextAmount,
+      datetime: nextDatetime,
+      linkedAssetId: savings
+        ? (linkedAssetId !== undefined ? (linkedAssetId || '') : (prevExp.linkedAssetId || ''))
+        : '',
       place: place !== undefined ? String(place).trim() : (prevExp.place || ''),
-      memo: memo ? String(memo).trim() : '',
+      memo: memo !== undefined ? (memo ? String(memo).trim() : '') : (prevExp.memo || ''),
       paymentMethod: resolvedPayment.paymentMethod,
       cardId: resolvedPayment.cardId,
       cardName: resolvedPayment.cardName
@@ -161,7 +246,9 @@ router.put(
     delete updated.installmentGroupId;
 
     profile.expenses[idx] = updated;
-    ensureCategoryPair(db, updated.category1, updated.category2);
+    if (shouldEnsureCategory) {
+      ensureCategoryPair(db, updated.category1, updated.category2);
+    }
     return { expense: updated };
   })
 );

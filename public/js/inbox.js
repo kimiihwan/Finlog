@@ -84,7 +84,7 @@ function syncInboxBadges() {
   if (bannerEl) {
     if (pendingCount > 0) {
       if (bannerTextEl) {
-        bannerTextEl.innerHTML = `뱅크샐러드 가계부 내역 <strong>${pendingCount}건</strong>이 검수를 기다리고 있어요`;
+        bannerTextEl.textContent = '검수 대기 중인 뱅크샐러드 내역이 있어요';
       }
       bannerEl.classList.remove('hidden');
     } else {
@@ -856,7 +856,7 @@ function renderExpBanksaladOriginBanner(item) {
     </div>
     ${
       item.status === 'confirmed'
-        ? `<div class="inbox-origin-confirmed-note">확정됨 · 수정하려면 확정 취소 필요</div>`
+        ? `<div class="inbox-origin-confirmed-note">확정됨</div>`
         : ''
     }
   `;
@@ -903,33 +903,53 @@ window.openInboxExpenseEditModal = function (id) {
 
   const cat1Sel = document.getElementById('expCategory1');
   const cat1Keys = Object.keys(state.categories || {});
+  const itemEntryType =
+    item.entryType === 'transfer' || item.rawType === '이체' || item.category1 === '저축'
+      ? 'transfer'
+      : 'expense';
   const resolvedCat1 = cat1Keys.includes(item.category1) ? item.category1 : cat1Keys[0] || '';
   if (cat1Sel && resolvedCat1) {
     cat1Sel.value = resolvedCat1;
   }
   updateExpCategory2Options(item.category2 || '');
 
+  state.expModalContext = 'ledger';
+  state.editingTxType = itemEntryType;
+  state.expTxType = itemEntryType;
+  state.expTransferSub = itemEntryType === 'transfer' && item.category1 === '저축' ? 'saving' : 'normal';
+  if (typeof populateExpTransferCategorySelect === 'function') {
+    populateExpTransferCategorySelect(
+      itemEntryType === 'transfer' && item.category1 !== '저축'
+        ? item.category2 || ''
+        : getTransferCategoriesList()[0]
+    );
+  }
+
   const instMonths = Number(item.installmentMonths || 1);
   const instCheck = document.getElementById('expInstallmentCheck');
   const instSel = document.getElementById('expInstallmentMonths');
-  const isInst = instMonths > 1 && resolvedCat1 !== '저축';
+  const isInst = instMonths > 1 && itemEntryType === 'expense' && resolvedCat1 !== '저축';
   if (instCheck) instCheck.checked = isInst;
   if (instSel) instSel.value = String(isInst ? instMonths : 2);
 
   const inboxPm = typeof item.expensePaymentMethod === 'string' ? item.expensePaymentMethod : '';
   const hasInboxCardMaster = Boolean(item.cardId && typeof getCardById === 'function' && getCardById(item.cardId));
-  state.expPaymentMethod = resolvedCat1 === '저축' ? 'transfer' : inboxPm;
+  state.expLegacyRawPm = itemEntryType === 'expense' && (inboxPm === 'pay' || inboxPm === 'other') ? inboxPm : '';
+  state.expPaymentMethod = itemEntryType === 'transfer' ? 'transfer' : inboxPm;
   state.expDeletedCardSnapshotName = !hasInboxCardMaster && item.cardName ? item.cardName : '';
   state.expClearCardSnapshot = false;
 
+  if (typeof syncExpModalFieldsByType === 'function') {
+    syncExpModalFieldsByType({ isEdit: false, isInbox: true });
+  }
   toggleSavingLinkBanner();
-  if (resolvedCat1 !== '저축') {
+  if (itemEntryType === 'expense' && resolvedCat1 !== '저축') {
     if (instCheck) instCheck.checked = isInst;
     if (instSel) instSel.value = String(isInst ? instMonths : 2);
   }
 
   populateLinkedAssetSelect(item.linkedAssetId || '', targetLedgerId);
-  if (resolvedCat1 === '저축' && item.linkedAssetId) {
+  if (itemEntryType === 'transfer' && state.expTransferSub === 'saving' && item.linkedAssetId) {
     const linkedSel = document.getElementById('expLinkedAsset');
     if (linkedSel) linkedSel.value = item.linkedAssetId;
   }
@@ -956,6 +976,12 @@ window.openInboxExpenseEditModal = function (id) {
   document.getElementById('expenseFormTitle').textContent = isConfirmed
     ? '뱅크샐러드 내역 확인'
     : '뱅크샐러드 내역 편집';
+
+  // Disable income tab in inbox edit mode (allow expense <-> transfer)
+  document.querySelectorAll('#expTypeSwitcher [data-tx-type]').forEach((btn) => {
+    const isInc = btn.dataset.txType === 'income';
+    btn.disabled = isInc || isConfirmed;
+  });
 
   const draftBtn = document.getElementById('expenseInboxDraftBtn');
   if (draftBtn) {
@@ -984,17 +1010,27 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
 
   const targetLedgerId = document.getElementById('expTargetLedger')?.value || formEl?.dataset?.ownerKey || state.currentUser;
   const title = (document.getElementById('expTitle')?.value || '').trim();
-  const category1 = document.getElementById('expCategory1')?.value || '';
-  const category2 = document.getElementById('expCategory2')?.value || '';
-  const linkedAssetId = category1 === '저축' ? document.getElementById('expLinkedAsset')?.value || '' : '';
+  const isTransfer = state.expTxType === 'transfer';
+  const isSaving = isTransfer && state.expTransferSub === 'saving';
+  const category1 = isTransfer
+    ? isSaving
+      ? '저축'
+      : '이체'
+    : document.getElementById('expCategory1')?.value || '';
+  const category2 = isTransfer
+    ? isSaving
+      ? document.getElementById('expCategory2')?.value || '예금/비상금'
+      : document.getElementById('expTransferCategory')?.value || getTransferCategoriesList()[0]
+    : document.getElementById('expCategory2')?.value || '';
+  const linkedAssetId = isSaving ? document.getElementById('expLinkedAsset')?.value || '' : '';
   const amount = parseCommaNumber(document.getElementById('expAmount')?.value || '');
   const datetime = document.getElementById('expDatetime')?.value || '';
-  const place = (document.getElementById('expPlace')?.value || '').trim();
-  const installmentMonths = getSelectedInstallmentMonths();
+  const place = isTransfer ? '' : (document.getElementById('expPlace')?.value || '').trim();
+  const installmentMonths = isTransfer ? 1 : getSelectedInstallmentMonths();
   const memo = (document.getElementById('expMemo')?.value || '').trim();
 
   if (!title) {
-    showToast('지출 명을 입력해주세요.');
+    showToast('내용을 입력해주세요.');
     document.getElementById('expTitle')?.focus();
     return;
   }
@@ -1008,12 +1044,14 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
     return;
   }
 
-  const pmCardPayload =
-    typeof getSelectedExpCardPayload === 'function'
-      ? getSelectedExpCardPayload()
-      : { paymentMethod: '', cardId: '', clearCardSnapshot: false };
+  const pmCardPayload = isTransfer
+    ? { paymentMethod: 'transfer', cardId: '', clearCardSnapshot: true }
+    : typeof getSelectedExpCardPayload === 'function'
+    ? getSelectedExpCardPayload()
+    : { paymentMethod: '', cardId: '', clearCardSnapshot: false };
 
   const payload = {
+    entryType: isTransfer ? 'transfer' : 'expense',
     targetLedgerId,
     title,
     category1,

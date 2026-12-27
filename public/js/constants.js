@@ -580,3 +580,11 @@ const INCOME_CATEGORIES = [
   '기타수입'
 ];
 
+const TRANSFER_CATEGORIES_FALLBACK = [
+  '계좌이체',
+  '모임/정산',
+  '카드대금',
+  '용돈이체',
+  '기타이체'
+];
+

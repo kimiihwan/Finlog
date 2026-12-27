@@ -15032,3 +15032,509 @@ body[data-color-mode="dark"] .home-card-status-txt.is-near {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ============================================================
+   UNIFIED TRANSACTIONS · 2-WAY PAYMENT · ULTRA-COMPACT UI
+   ============================================================ */
+:root {
+  --transfer-color: #0284c7;
+  --transfer-text: #0369a1;
+  --transfer-soft: rgba(2, 132, 199, 0.12);
+  --transfer-border: rgba(2, 132, 199, 0.28);
+  --saving-transfer-color: #059669;
+  --saving-transfer-text: #047857;
+  --saving-transfer-soft: rgba(5, 150, 105, 0.12);
+}
+
+body[data-color-mode="dark"] {
+  --transfer-color: #38bdf8;
+  --transfer-text: #7dd3fc;
+  --transfer-soft: rgba(56, 189, 248, 0.16);
+  --transfer-border: rgba(56, 189, 248, 0.34);
+  --saving-transfer-color: #34d399;
+  --saving-transfer-text: #6ee7b7;
+  --saving-transfer-soft: rgba(52, 211, 153, 0.18);
+}
+
+/* 1) Unified #expenseModal: 3-segment switcher & lock badge */
+.exp-type-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  height: 36px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.exp-type-switcher .slide-pill-btn {
+  min-width: 0;
+  height: 30px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.exp-type-switcher .slide-pill-btn[data-tx-type="income"].active {
+  background: var(--income-color, #0d9488);
+  color: #ffffff;
+}
+
+.exp-type-switcher .slide-pill-btn[data-tx-type="transfer"].active {
+  background: var(--transfer-color);
+  color: #ffffff;
+}
+
+.exp-type-switcher .slide-pill-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tx-type-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.tx-type-lock-badge.is-expense {
+  background: var(--user-accent-soft, rgba(79, 70, 229, 0.1));
+  color: var(--user-accent-text, #4338ca);
+  border-color: var(--user-accent-border, rgba(79, 70, 229, 0.28));
+}
+
+.tx-type-lock-badge.is-income {
+  background: var(--income-soft, rgba(13, 148, 136, 0.12));
+  color: var(--income-text, #0f766e);
+  border-color: var(--income-border, rgba(13, 148, 136, 0.28));
+}
+
+.tx-type-lock-badge.is-transfer {
+  background: var(--transfer-soft);
+  color: var(--transfer-text);
+  border-color: var(--transfer-border);
+}
+
+.exp-transfer-sub-switcher {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  height: 32px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.exp-transfer-sub-switcher .slide-pill-btn {
+  min-width: 0;
+  height: 26px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.exp-transfer-sub-switcher .slide-pill-btn[data-transfer-sub="saving"].active {
+  background: var(--saving-transfer-color);
+  color: #ffffff;
+}
+
+.exp-transfer-sub-switcher .slide-pill-btn[data-transfer-sub="normal"].active {
+  background: var(--transfer-color);
+  color: #ffffff;
+}
+
+#expCategoryRow.is-single-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#expenseSubmitBtn.is-income {
+  background: var(--income-color, #0d9488);
+  border-color: var(--income-color, #0d9488);
+  color: #ffffff;
+}
+
+#expenseSubmitBtn.is-transfer {
+  background: var(--transfer-color);
+  border-color: var(--transfer-color);
+  color: #ffffff;
+}
+
+/* 2) Payment Method 2-way horizontal pill (카드 | 현금) */
+.payment-method-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.payment-method-btn {
+  flex-direction: row;
+  min-height: 38px;
+  height: 38px;
+  gap: 6px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+/* 3) Integrated Feed Summary Strip, Type Filter & Row Styles */
+.cf-strip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+}
+
+.cf-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.cf-strip-label {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.cf-strip-item.is-income strong {
+  color: var(--income-text, #0f766e);
+}
+
+.cf-strip-item.is-expense strong {
+  color: var(--text-primary);
+}
+
+.cf-strip-item.is-net.is-ok strong {
+  color: #059669;
+}
+
+body[data-color-mode="dark"] .cf-strip-item.is-net.is-ok strong {
+  color: #34d399;
+}
+
+.cf-strip-item.is-net.is-over strong {
+  color: #e11d48;
+}
+
+body[data-color-mode="dark"] .cf-strip-item.is-net.is-over strong {
+  color: #fb7185;
+}
+
+.cf-strip-item.is-saving strong {
+  color: var(--saving-transfer-text);
+}
+
+.cf-strip-item.is-transfer strong {
+  color: var(--transfer-text);
+}
+
+.tx-type-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 34px;
+  padding: 2px;
+  gap: 2px;
+  min-width: 210px;
+}
+
+.tx-type-filter-bar .slide-pill-btn {
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.expense-feed-item.is-income {
+  border-left: 3px solid var(--income-color, #0d9488);
+}
+
+.expense-feed-item.is-transfer {
+  border-left: 3px solid var(--transfer-color);
+}
+
+.expense-feed-item.is-saving-transfer {
+  border-left: 3px solid var(--saving-transfer-color);
+}
+
+.cat-svg-avatar.is-income-avatar {
+  background: var(--income-soft, rgba(13, 148, 136, 0.12));
+  color: var(--income-text, #0f766e);
+}
+
+.cat-svg-avatar.is-transfer-avatar {
+  background: var(--transfer-soft);
+  color: var(--transfer-text);
+}
+
+.cat-svg-avatar.is-saving-avatar {
+  background: var(--saving-transfer-soft);
+  color: var(--saving-transfer-text);
+}
+
+.transfer-badge-inline {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--transfer-soft);
+  color: var(--transfer-text);
+  border: 1px solid var(--transfer-border);
+  white-space: nowrap;
+}
+
+.transfer-badge-inline.is-saving {
+  background: var(--saving-transfer-soft);
+  color: var(--saving-transfer-text);
+  border-color: rgba(5, 150, 105, 0.28);
+}
+
+.feed-amount.is-income {
+  color: var(--income-text, #0f766e);
+}
+
+.feed-amount.is-transfer {
+  color: var(--transfer-text);
+}
+
+.day-sum-income {
+  color: var(--income-text, #0f766e);
+  font-weight: 700;
+}
+
+.day-sum-transfer {
+  color: var(--transfer-text);
+  font-weight: 700;
+}
+
+/* 4) Home & Card Manage 2-way Summary + Card Type Filter Switcher */
+.home-pm-summary-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.home-pm-chip.is-unspecified {
+  grid-column: 1 / -1;
+}
+
+.home-card-tracking-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-manage-toolbar-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.card-type-filter-switcher {
+  display: inline-grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: 30px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.card-type-filter-switcher .slide-pill-btn {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 5) Ultra-compact Density Overrides (Desktop + Mobile) */
+.app-shell,
+.home-shell {
+  padding: 12px 16px 48px;
+}
+
+.home-shell {
+  gap: 10px;
+}
+
+.top-header,
+.home-header {
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+}
+
+.brand-logo {
+  width: 30px;
+  height: 30px;
+}
+
+.brand-logo-img {
+  width: 30px;
+  height: 30px;
+}
+
+.brand-title {
+  font-size: 17px;
+}
+
+.main-tabs {
+  padding: 3px;
+  margin-bottom: 10px;
+}
+
+.tab-btn {
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.card {
+  padding: 13px 15px;
+  border-radius: 14px;
+}
+
+.mt-20 {
+  margin-top: 10px;
+}
+
+.home-kpi-card {
+  padding: 10px 12px;
+  gap: 3px;
+}
+
+.home-kpi-value {
+  font-size: 17px;
+}
+
+.home-kpi-value.is-primary {
+  font-size: 20px;
+}
+
+.home-ledger-card {
+  padding: 12px 13px;
+  gap: 8px;
+}
+
+.home-card-track-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.home-card-track-item {
+  padding: 10px 12px;
+  gap: 7px;
+}
+
+.expense-feed-list {
+  gap: 5px;
+}
+
+.expense-feed-item {
+  padding: 8px 11px;
+  gap: 10px;
+}
+
+.expense-feed-item .cat-svg-avatar {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+}
+
+.feed-title {
+  font-size: 13.5px;
+}
+
+.feed-amount {
+  font-size: 14px;
+}
+
+.cat-filter-chip {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.cat-filter-chip .chip-svg-wrap {
+  width: 18px;
+  height: 18px;
+}
+
+/* Single backdrop scroll guarantee */
+.modal-box,
+#expenseModal .modal-box,
+#expenseModal #expenseForm {
+  overflow: visible;
+  max-height: none;
+}
+
+#expenseModal .stack-form {
+  gap: 9px;
+}
+
+/* 6) 375px Mobile Responsive Safe */
+@media (max-width: 640px) {
+  .app-shell,
+  .home-shell {
+    padding: 8px 10px 44px;
+  }
+
+  .top-header,
+  .home-header {
+    padding: 8px 10px;
+  }
+
+  .card {
+    padding: 11px 12px;
+  }
+
+  .home-kpi-value {
+    font-size: 15px;
+  }
+
+  .home-kpi-value.is-primary {
+    font-size: 18px;
+  }
+
+  .home-card-track-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-card-tracking-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .home-card-tracking-controls {
+    justify-content: space-between;
+  }
+
+  .tx-type-filter-bar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .filter-bar {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .filter-bar > *,
+  .expense-top-bar > * {
+    min-width: 0;
+  }
+
+  .card-manage-toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

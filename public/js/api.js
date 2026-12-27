@@ -16,7 +16,15 @@ const state = {
   incomesByMonth: {},
   profileCounts: {},
   filterPaymentMethod: 'ALL',
+  filterTxType: 'ALL', // 'ALL' | 'expense' | 'income' | 'transfer'
   expPaymentMethod: 'card',
+  expLegacyRawPm: '',
+  expTxType: 'expense', // 'expense' | 'income' | 'transfer'
+  expTransferSub: 'saving', // 'saving' | 'normal'
+  expModalContext: 'ledger', // 'ledger' | 'home'
+  editingTxType: '', // '' | 'expense' | 'income' | 'transfer'
+  editingIncomeOrigTime: '09:00',
+  transferCategories: [],
   expDeletedCardSnapshotName: '',
   expClearCardSnapshot: false,
   expTitleSuggestIndex: -1,
@@ -53,6 +61,7 @@ const state = {
   // Home Dashboard state
   homeMonth: '',
   homeScope: 'default', // 'default' | 'all'
+  homeCardTypeFilter: 'ALL', // 'ALL' | 'credit' | 'check'
   homeDataLoaded: false,
   homeDataError: '',
   // Banksalad Inbox state
@@ -66,16 +75,11 @@ const state = {
   inboxSelectedIds: [],
   inboxTokenRevealed: false,
   editingInboxItemId: '',
-  // Income modal state
-  incomeModalContext: 'ledger', // 'home' | 'ledger'
-  incomeModalMonth: '',
-  editingIncomeId: '',
-  editingIncomeOwnerKey: '',
-  editingIncomeOrigTime: '09:00',
   // Card manage modal state
   cardFormOpen: false,
   editingCardId: '',
-  cardEditColor: '#2563eb'
+  cardEditColor: '#2563eb',
+  cardManageTypeFilter: 'ALL' // 'ALL' | 'credit' | 'check'
 };
 
 let cat1PieChartInstance = null;
@@ -143,6 +147,7 @@ function recomputeActiveProfileData() {
   state.expenses = (state.rawExpenses || []).map((e) => {
     const item = {
       ...e,
+      entryType: resolveEntryType(e),
       _ownerKey: state.currentUser,
       _ownerLabel: ownerLabel
     };
@@ -171,10 +176,15 @@ function recomputeActiveProfileData() {
   state.incomesByMonth = incByMonth;
 }
 
-function applyServerState(db) {
+function applyServerState(db, { preserveCurrentUser = false } = {}) {
   state.ledgers = Array.isArray(db.ledgers) && db.ledgers.length ? db.ledgers : DEFAULT_LEDGERS_FALLBACK;
   state.cards = Array.isArray(db.cards) ? db.cards : [];
-  if (db.user) {
+  if (Array.isArray(db.transferCategories) && db.transferCategories.length > 0) {
+    state.transferCategories = db.transferCategories;
+  } else if (!Array.isArray(state.transferCategories) || state.transferCategories.length === 0) {
+    state.transferCategories = [...TRANSFER_CATEGORIES_FALLBACK];
+  }
+  if (!preserveCurrentUser && db.user) {
     state.currentUser = db.user;
   }
   if (typeof readAuthSession === 'function' && typeof saveAuthSession === 'function') {
@@ -207,9 +217,6 @@ function applyServerState(db) {
   }
   if (typeof renderCardManageModalIfOpen === 'function') {
     renderCardManageModalIfOpen();
-  }
-  if (typeof renderIncomeModalIfOpen === 'function') {
-    renderIncomeModalIfOpen();
   }
   if (typeof syncExpenseModalLedgerBadge === 'function') {
     syncExpenseModalLedgerBadge();

@@ -32,7 +32,7 @@ function getAccountAccumulationMap(upToYm = state.selectedMonth) {
   });
 
   state.expenses
-    .filter((e) => e.category1 === '저축')
+    .filter((e) => isSavingTransfer(e))
     .forEach((e) => {
       const expYm = (e.datetime || '').slice(0, 7);
       if (upToYm && expYm > upToYm) return;
@@ -53,7 +53,7 @@ function getAccountAccumulationMap(upToYm = state.selectedMonth) {
 // 4. Assets Accumulation Tab (Account-by-Account Accumulation & Share %)
 function renderAssetsTab() {
   const allSavingExpenses = state.expenses
-    .filter((e) => e.category1 === '저축')
+    .filter((e) => isSavingTransfer(e))
     .sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
 
   const savingExpenses = allSavingExpenses.filter(

@@ -105,9 +105,6 @@ function applyColorTheme(mode, shouldRender = true) {
     if (document.body.classList.contains('is-home-view') && typeof renderHomeDashboard === 'function') {
       renderHomeDashboard();
     }
-    if (typeof renderIncomeModalIfOpen === 'function') {
-      renderIncomeModalIfOpen();
-    }
     if (typeof renderCardManageModalIfOpen === 'function') {
       renderCardManageModalIfOpen();
     }
@@ -259,13 +256,13 @@ const CUSTOM_SELECT_IDS = [
   'expTargetLedger',
   'expCategory1',
   'expCategory2',
+  'expIncomeCategory',
+  'expTransferCategory',
   'expLinkedAsset',
   'expCardId',
   'expInstallmentMonths',
   'cardType',
   'cardOwnerLedger',
-  'incomeCategory',
-  'incomeTargetLedger',
   'inboxFilterMonth',
   'inboxFilterType',
   'inboxFilterLedger',
@@ -275,10 +272,10 @@ const CUSTOM_SELECT_IDS = [
 const SINGLE_COL_SELECT_IDS = new Set([
   'expLinkedAsset',
   'expCardId',
+  'expIncomeCategory',
+  'expTransferCategory',
   'cardType',
   'cardOwnerLedger',
-  'incomeCategory',
-  'incomeTargetLedger',
   'filterPaymentMethod'
 ]);
 
@@ -370,9 +367,16 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     };
   }
 
-  if (selectId === 'incomeCategory') {
+  if (selectId === 'expIncomeCategory') {
     return {
-      iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(13,148,136,0.12); color:#0d9488;">${ACTION_SVGS.income}</span>`,
+      iconHtml: `<span class="finlog-trigger-icon" style="background:var(--income-soft, rgba(13,148,136,0.12)); color:var(--income-text, #0f766e);">${ACTION_SVGS.income}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (selectId === 'expTransferCategory') {
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:var(--transfer-soft, rgba(2,132,199,0.12)); color:var(--transfer-text, #0369a1);">${ACTION_SVGS.transfer}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
     };
   }
@@ -394,21 +398,21 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
+    if (optValue === 'CARDTYPE:credit') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(79,70,229,0.14); color:#4f46e5; width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue === 'CARDTYPE:check') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(5,150,105,0.14); color:#059669; width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
     if (optValue === 'PM:cash') {
       return {
         iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(217,119,6,0.14); color:#b45309; width:20px; height:20px;">${ACTION_SVGS.cash}</span>`,
-        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
-      };
-    }
-    if (optValue === 'PM:transfer') {
-      return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(2,132,199,0.14); color:#0369a1; width:20px; height:20px;">${ACTION_SVGS.transfer}</span>`,
-        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
-      };
-    }
-    if (optValue === 'PM:pay') {
-      return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(124,58,237,0.14); color:#6d28d9; width:20px; height:20px;">${ACTION_SVGS.pay}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
@@ -438,7 +442,6 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
   if (
     selectId === 'expTargetLedger' ||
     selectId === 'cardOwnerLedger' ||
-    selectId === 'incomeTargetLedger' ||
     selectId === 'inboxFilterLedger' ||
     selectId === 'inboxBulkLedgerSelect'
   ) {
@@ -641,7 +644,7 @@ function renderMonthPopover() {
         ${
           isBlockedFuture
             ? 'disabled title="미래 월은 선택할 수 없습니다"'
-            : `onclick="selectMonthFromPopover('${ymVal}')" title="${hasScheduledInst ? `예정된 할부 ${monthInstCountMap[ymVal]}건 조회` : `${m}월 조회`}"`
+            : `onclick="selectMonthFromPopover('${ymVal}')" title="${hasScheduledInst ? '예정 할부 조회' : `${m}월 조회`}"`
         }
       >
         <span>${m}월</span>

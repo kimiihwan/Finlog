@@ -48,7 +48,7 @@ function renderLedgerManageRowHtml(ledger) {
             ${isCurrent ? `<span class="ledger-current-pill">사용 중</span>` : ''}
           </div>
           <p class="ledger-manage-desc">${escapeHtml(desc)}</p>
-          <span class="ledger-manage-stats">계좌 ${Number(info.assets || 0)}개 · 지출 ${Number(info.expenses || 0)}건</span>
+          <span class="ledger-manage-stats">계좌 ${Number(info.assets || 0)}개</span>
         </div>
       </div>
       <div class="ledger-manage-actions">
