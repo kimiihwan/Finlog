@@ -64,31 +64,15 @@
 
   <!-- HOME DASHBOARD SHELL (Independent from #landingGate & #appShell) -->
   <div id="homeShell" class="home-shell hidden">
-    <header class="home-header top-header">
+    <!-- Layer 1: Slim Header -->
+    <header class="home-header">
       <div class="home-brand-area">
         <button type="button" id="homeBrandBtn" class="brand-home-btn" title="우리 가계 홈 상단으로 이동" aria-label="우리 가계 홈 상단으로 이동">
           <span class="brand-logo">
-            <img class="brand-logo-img" src="/assets/finlog-logo.png" alt="" width="38" height="38" />
+            <img class="brand-logo-img" src="/assets/finlog-logo.png" alt="" width="34" height="34" />
           </span>
           <span class="brand-title">Fin<span class="brand-title-log">Log</span></span>
         </button>
-        <span class="home-brand-sub-pill">우리 가계 홈</span>
-      </div>
-
-      <!-- Slim Month Stepper (state.homeMonth) -->
-      <div class="home-month-bar" role="group" aria-label="홈 현황 기준 월">
-        <button type="button" id="homePrevMonthBtn" class="icon-btn" title="이전 달" aria-label="이전 달">
-          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <span id="homeMonthLabel" class="home-month-label">2026년 12월</span>
-        <button type="button" id="homeNextMonthBtn" class="icon-btn" title="다음 달" aria-label="다음 달">
-          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-            <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-        <button type="button" id="homeCurrMonthBtn" class="btn btn-ghost btn-sm hidden">이번 달</button>
       </div>
 
       <div class="header-actions home-header-actions">
@@ -118,70 +102,70 @@
       </div>
     </header>
 
-    <!-- Conditional Banksalad Pending Strip -->
-    <div id="homeInboxPendingStrip" class="inbox-pending-strip home-inbox-strip hidden" role="status">
-      <div class="inbox-pending-strip-left">
-        <span class="inbox-pending-strip-icon" aria-hidden="true">
-          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor" fill-opacity="0.14"/>
-            <path d="M3 9.5h18M9 9.5V20M15 9.5V20M3 14.75h18"/>
-          </svg>
-        </span>
-        <span id="homeInboxPendingText" class="inbox-pending-strip-text">검수 대기 중인 뱅크샐러드 내역이 있어요</span>
-      </div>
-      <button type="button" id="homeOpenInboxFromStripBtn" class="btn btn-primary btn-xs inline-svg-link"><span>검수하기</span><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
-    </div>
-
-    <!-- Monthly Household Summary Hero -->
-    <section class="card home-hero-card" aria-labelledby="homeHeroTitle">
-      <div class="home-hero-head">
-        <div class="home-hero-title-group">
-          <h1 id="homeHeroTitle" class="home-hero-title">우리 가계 현황</h1>
-          <span id="homeHeroCountBadge" class="count-pill">기본 3개</span>
-        </div>
+    <!-- Layer 2: Home Intro Bar -->
+    <section class="home-intro-bar" aria-label="홈 기준 월 및 합산 범위">
+      <div class="home-intro-left">
+        <h1 id="homeHeroTitle" class="home-hero-title">우리 가계</h1>
         <div id="homeScopeSwitcher" class="slide-view-switcher home-scope-switcher hidden" role="group" aria-label="합산 범위">
           <button type="button" class="slide-pill-btn active" data-home-scope="default">기본</button>
           <button type="button" class="slide-pill-btn" data-home-scope="all">전체</button>
         </div>
       </div>
 
+      <div class="home-month-bar" role="group" aria-label="홈 현황 기준 월">
+        <button type="button" id="homePrevMonthBtn" class="icon-btn" title="이전 달" aria-label="이전 달">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M15 18l-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <span id="homeMonthLabel" class="home-month-label">2026년 12월</span>
+        <button type="button" id="homeNextMonthBtn" class="icon-btn" title="다음 달" aria-label="다음 달">
+          <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button type="button" id="homeCurrMonthBtn" class="btn btn-ghost btn-sm hidden">이번 달</button>
+      </div>
+    </section>
+
+    <!-- Layer 3: Signature Monthly Hero Card -->
+    <section class="card home-hero-card" aria-labelledby="homeHeroTitle">
       <div id="homeErrorState" class="home-error-state hidden" role="alert"></div>
-      <div id="homeCashflowStrip" class="home-cashflow-strip hidden"></div>
-      <div id="homeKpiGrid" class="home-kpi-grid"></div>
-      <div id="homeLedgerShareSection" class="total-share-bar-section home-share-section"></div>
+      <div id="homeHeroContent" class="home-hero-content"></div>
       <div id="homeInstallmentChip" class="home-installment-chip hidden"></div>
     </section>
 
-    <!-- Ledger Selection Hub -->
-    <section class="home-hub-section" aria-label="가계부 선택">
+    <!-- Layer 4: Quick Action 4-Slot Dock -->
+    <section id="homeQuickActions" class="home-quick-actions" aria-label="빠른 작업"></section>
+
+    <!-- Layer 5: Ledger Launcher Hub -->
+    <section class="home-hub-section" aria-label="내 가계부">
       <div class="home-section-head">
-        <h2 class="home-section-title">가계부 열기</h2>
-        <span id="homeLedgerHubMeta" class="home-section-sub"></span>
+        <h2 class="home-section-title">내 가계부</h2>
+        <button type="button" id="homeCreateLedgerHeaderBtn" class="home-section-add-btn">+ 새 가계부</button>
       </div>
       <div id="homeDefaultLedgerGrid" class="home-default-ledger-grid"></div>
-      <div id="homeCustomLedgerSection" class="home-custom-ledger-section">
+      <div id="homeCustomLedgerSection" class="home-custom-ledger-section hidden">
         <div id="homeCustomLedgerGrid" class="home-custom-ledger-grid"></div>
       </div>
-      <div id="homeBanksaladSlot" class="home-banksalad-slot"></div>
     </section>
 
-    <!-- Card & Payment Method Tracking Section -->
+    <!-- Layer 6: Card & Payment Method Accordion (Collapsed by default) -->
     <section id="homeCardTrackingSection" class="card home-card-tracking-section" aria-label="카드 및 결제수단 현황"></section>
 
-    <!-- Bottom 2-Column Insights -->
+    <!-- Layer 7: Bottom 2-Column Insights (Recent Expenses | TOP 3 Categories) -->
     <section class="home-insights-grid" aria-label="이번 달 지출 인사이트">
       <div class="card home-insight-card">
         <div class="home-insight-head">
-          <h2>TOP 카테고리</h2>
+          <h2>최근 지출</h2>
         </div>
-        <div id="homeTopCategoriesList" class="home-top-cat-list"></div>
+        <div id="homeRecentExpensesList" class="home-recent-exp-list"></div>
       </div>
       <div class="card home-insight-card">
         <div class="home-insight-head">
-          <h2>최근 지출 내역</h2>
-          <span id="homeRecentExpensesSub" class="home-insight-sub hidden"></span>
+          <h2>TOP 3 카테고리</h2>
         </div>
-        <div id="homeRecentExpensesList" class="home-recent-exp-list"></div>
+        <div id="homeTopCategoriesList" class="home-top-cat-list"></div>
       </div>
     </section>
   </div>

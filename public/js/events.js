@@ -187,10 +187,8 @@ function bindAuthEvents() {
   document.getElementById('homeThemeToggleBtn')?.addEventListener('click', () => toggleColorTheme());
   document.getElementById('homeManageLedgerBtn')?.addEventListener('click', openLedgerManageModal);
   document.getElementById('homeLockBtn')?.addEventListener('click', lockToQuizGate);
-  document.getElementById('homeOpenInboxFromStripBtn')?.addEventListener('click', () => {
-    if (typeof window.openBanksaladFromLanding === 'function') {
-      window.openBanksaladFromLanding();
-    }
+  document.getElementById('homeCreateLedgerHeaderBtn')?.addEventListener('click', () => {
+    openCreateLedgerModal({ fromLanding: true });
   });
   document.querySelectorAll('#homeScopeSwitcher [data-home-scope]').forEach((btn) => {
     btn.addEventListener('click', () => {

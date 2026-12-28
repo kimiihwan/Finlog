@@ -62,6 +62,8 @@ const state = {
   homeMonth: '',
   homeScope: 'default', // 'default' | 'all'
   homeCardTypeFilter: 'ALL', // 'ALL' | 'credit' | 'check'
+  homeCardExpanded: false,
+  homeRecentExpanded: false,
   homeDataLoaded: false,
   homeDataError: '',
   // Banksalad Inbox state
