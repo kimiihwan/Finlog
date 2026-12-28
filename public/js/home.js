@@ -397,9 +397,24 @@ function buildHomeHeroHtml(m, ym) {
     `;
   }
 
+  const monthNum = Number(String(ym || '').split('-')[1] || 0);
+  const savingPeriodCaption =
+    ym === m.currYm
+      ? '현재 누적'
+      : ym < m.currYm
+      ? `${monthNum}월 말 기준`
+      : `${monthNum}월 예정`;
+  const accountPillText =
+    m.totalAccountsCount > 0 ? `${m.totalAccountsCount}계좌` : '계좌 미등록';
+  const scopeLabel = m.effectiveScope === 'all' ? '전체' : '기본';
+  const savingSubmetaText =
+    m.totalAccountsCount === 0 && m.totalSavingAsset === 0
+      ? '등록된 계좌 없음'
+      : `${scopeLabel} ${m.includedLedgers.length}개 가계부 합산`;
+
   const hasIncome = m.currIncome > 0;
   const incomeValueHtml = hasIncome
-    ? `<strong class="home-hero-metric-val is-income">${formatKRW(m.currIncome)}</strong>`
+    ? `<strong class="home-hero-metric-val">${formatKRW(m.currIncome)}</strong>`
     : `<strong class="home-hero-metric-val is-muted">미등록</strong>`;
   const netTone = m.netConsume >= 0 ? 'is-ok' : 'is-over';
   const incomeSubHtml = hasIncome
@@ -415,18 +430,40 @@ function buildHomeHeroHtml(m, ym) {
     savingSub = '적립 중';
   }
 
+  const savingValueText = m.currSaving > 0 ? `+${formatKRW(m.currSaving)}` : formatKRW(0);
+
   return `
-    <div class="home-hero-top">
-      <div class="home-hero-label-row">
-        <span class="home-hero-label">이달 순수 소비</span>
-        ${momPillHtml}
+    <div class="home-hero-dual">
+      <div class="home-hero-pane is-spend">
+        <div class="home-hero-top">
+          <div class="home-hero-label-row">
+            <span class="home-hero-label">이달 순수 소비</span>
+            ${momPillHtml}
+          </div>
+          <span class="home-hero-caption">${escapeHtml(dailyText)}</span>
+        </div>
+        <div class="home-hero-amount-wrap">
+          <strong class="home-hero-amount">${formatKRW(m.currConsume)}</strong>
+        </div>
+        ${budgetHtml}
       </div>
-      <span class="home-hero-daily">${escapeHtml(dailyText)}</span>
+      <div class="home-hero-pane is-saving">
+        <div class="home-hero-top">
+          <div class="home-hero-label-row">
+            <span class="home-hero-label-dot" aria-hidden="true"></span>
+            <span class="home-hero-label">누적 저축</span>
+            <span class="home-hero-meta-pill">${escapeHtml(accountPillText)}</span>
+          </div>
+          <span class="home-hero-caption">${escapeHtml(savingPeriodCaption)}</span>
+        </div>
+        <div class="home-hero-amount-wrap">
+          <strong class="home-hero-amount is-saving-total">${formatKRW(m.totalSavingAsset)}</strong>
+        </div>
+        <div class="home-hero-submeta">
+          <span>${escapeHtml(savingSubmetaText)}</span>
+        </div>
+      </div>
     </div>
-    <div class="home-hero-amount-wrap">
-      <strong class="home-hero-amount">${formatKRW(m.currConsume)}</strong>
-    </div>
-    ${budgetHtml}
     <div class="home-hero-metrics">
       <button type="button" class="home-hero-metric is-clickable" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${escapeJsArg(ym)}' })">
         <span class="home-hero-metric-label">이달 수입</span>
@@ -435,14 +472,9 @@ function buildHomeHeroHtml(m, ym) {
       </button>
       <button type="button" class="home-hero-metric is-clickable" onclick="openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${escapeJsArg(ym)}' })">
         <span class="home-hero-metric-label">이달 저축</span>
-        <strong class="home-hero-metric-val is-saving">+${formatKRW(m.currSaving)}</strong>
+        <strong class="home-hero-metric-val">${escapeHtml(savingValueText)}</strong>
         <span class="home-hero-metric-sub">${escapeHtml(savingSub)}</span>
       </button>
-      <div class="home-hero-metric">
-        <span class="home-hero-metric-label">총 저축 자산</span>
-        <strong class="home-hero-metric-val">${formatKRW(m.totalSavingAsset)}</strong>
-        <span class="home-hero-metric-sub">${m.totalAccountsCount}계좌</span>
-      </div>
     </div>
   `;
 }
@@ -767,17 +799,31 @@ function buildHomeCardTrackingHtml(m, ym, isDark) {
 function buildHomeSkeletonHtml() {
   return {
     hero: `
-      <div class="home-hero-top">
-        <span class="home-skeleton-shimmer home-skel-label" style="width:120px;"></span>
-        <span class="home-skeleton-shimmer home-skel-sub" style="width:90px;"></span>
-      </div>
-      <div class="home-hero-amount-wrap">
-        <span class="home-skeleton-shimmer home-skel-val-lg" style="width:200px; height:36px;"></span>
+      <div class="home-hero-dual is-skeleton">
+        <div class="home-hero-pane is-spend">
+          <div class="home-hero-top">
+            <span class="home-skeleton-shimmer home-skel-label" style="width:120px;"></span>
+            <span class="home-skeleton-shimmer home-skel-sub" style="width:84px;"></span>
+          </div>
+          <div class="home-hero-amount-wrap">
+            <span class="home-skeleton-shimmer home-skel-val-lg" style="width:190px; height:34px;"></span>
+          </div>
+          <span class="home-skeleton-shimmer home-skel-sub" style="width:160px;"></span>
+        </div>
+        <div class="home-hero-pane is-saving">
+          <div class="home-hero-top">
+            <span class="home-skeleton-shimmer home-skel-label" style="width:112px;"></span>
+            <span class="home-skeleton-shimmer home-skel-sub" style="width:72px;"></span>
+          </div>
+          <div class="home-hero-amount-wrap">
+            <span class="home-skeleton-shimmer home-skel-val-lg" style="width:180px; height:34px;"></span>
+          </div>
+          <span class="home-skeleton-shimmer home-skel-sub" style="width:130px;"></span>
+        </div>
       </div>
       <div class="home-hero-metrics is-skeleton">
-        <div class="home-hero-metric"><span class="home-skeleton-shimmer home-skel-sub" style="width:52px;"></span><span class="home-skeleton-shimmer home-skel-val" style="width:84px; height:18px;"></span></div>
-        <div class="home-hero-metric"><span class="home-skeleton-shimmer home-skel-sub" style="width:52px;"></span><span class="home-skeleton-shimmer home-skel-val" style="width:84px; height:18px;"></span></div>
-        <div class="home-hero-metric"><span class="home-skeleton-shimmer home-skel-sub" style="width:60px;"></span><span class="home-skeleton-shimmer home-skel-val" style="width:92px; height:18px;"></span></div>
+        <div class="home-hero-metric"><span class="home-skeleton-shimmer home-skel-sub" style="width:52px;"></span><span class="home-skeleton-shimmer home-skel-val" style="width:92px; height:18px;"></span><span class="home-skeleton-shimmer home-skel-sub" style="width:76px;"></span></div>
+        <div class="home-hero-metric"><span class="home-skeleton-shimmer home-skel-sub" style="width:52px;"></span><span class="home-skeleton-shimmer home-skel-val" style="width:92px; height:18px;"></span><span class="home-skeleton-shimmer home-skel-sub" style="width:68px;"></span></div>
       </div>
     `,
     categories: Array.from({ length: 3 })

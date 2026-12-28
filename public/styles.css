@@ -12623,13 +12623,14 @@ body.is-home-view #fabAddExpenseBtn {
   font-weight: 700;
 }
 
-/* Layer 3: Signature Monthly Hero Card */
+/* Layer 3: Signature Monthly Dual Hero Card */
 #homeShell .home-hero-card {
   display: flex;
   flex-direction: column;
   gap: 14px;
   background:
-    linear-gradient(180deg, var(--user-ambient-1, rgba(79, 70, 229, 0.055)) 0%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(60% 85% at 15% 0%, var(--user-ambient-1, rgba(79, 70, 229, 0.06)) 0%, transparent 72%),
+    radial-gradient(60% 85% at 85% 0%, rgba(5, 150, 105, 0.055) 0%, transparent 72%),
     var(--bg-card);
   border: 1px solid var(--border-color);
   box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.14);
@@ -12640,6 +12641,29 @@ body.is-home-view #fabAddExpenseBtn {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+
+.home-hero-dual {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  min-width: 0;
+}
+
+.home-hero-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.home-hero-pane.is-spend {
+  padding-right: 22px;
+}
+
+.home-hero-pane.is-saving {
+  padding-left: 22px;
+  border-left: 1px solid var(--border-color);
 }
 
 .home-hero-top {
@@ -12665,8 +12689,30 @@ body.is-home-view #fabAddExpenseBtn {
   color: var(--text-secondary);
 }
 
-.home-hero-daily {
-  font-size: 12.5px;
+.home-hero-label-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #059669;
+  flex-shrink: 0;
+}
+
+.home-hero-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: rgba(5, 150, 105, 0.1);
+  color: #047857;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.home-hero-daily,
+.home-hero-caption {
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -12680,13 +12726,25 @@ body.is-home-view #fabAddExpenseBtn {
 }
 
 .home-hero-amount {
-  font-size: 34px;
+  font-size: clamp(24px, 2.8vw, 31px);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.15;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   word-break: keep-all;
+}
+
+.home-hero-amount.is-saving-total {
+  color: #065f46;
+}
+
+.home-hero-submeta {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  line-height: 1.35;
 }
 
 .home-hero-budget {
@@ -12734,11 +12792,11 @@ body.is-home-view #fabAddExpenseBtn {
   color: var(--border-color);
 }
 
-/* Inline 3-Column Metrics inside Hero */
+/* Inline 2-Column Symmetric Metrics inside Hero */
 .home-hero-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 24px;
   padding-top: 14px;
   margin-top: 2px;
   border-top: 1px solid var(--border-color);
@@ -13819,10 +13877,48 @@ body.is-home-view #fabAddExpenseBtn {
 /* Dark Mode Overrides */
 body[data-color-mode="dark"] #homeShell .home-hero-card {
   background:
-    linear-gradient(180deg, rgba(99, 102, 241, 0.14) 0%, rgba(19, 28, 49, 0) 60%),
+    radial-gradient(60% 85% at 15% 0%, rgba(99, 102, 241, 0.14) 0%, transparent 72%),
+    radial-gradient(60% 85% at 85% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 72%),
     #131c31;
   border-color: #263554;
   box-shadow: 0 12px 32px -18px rgba(0, 0, 0, 0.55);
+}
+
+body[data-color-mode="dark"] .home-hero-amount.is-saving-total {
+  color: #6ee7b7;
+}
+
+body[data-color-mode="dark"] .home-hero-label-dot {
+  background: #34d399;
+}
+
+body[data-color-mode="dark"] .home-hero-meta-pill {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+body[data-color-mode="dark"] #homeShell .glance-status-pill.ok {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+body[data-color-mode="dark"] #homeShell .glance-status-pill.warn {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+body[data-color-mode="dark"] #homeShell .glance-status-pill.over {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+body[data-color-mode="dark"] #homeShell .glance-status-pill.same {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.3);
 }
 
 body[data-color-mode="dark"] .home-month-bar {
@@ -13939,6 +14035,24 @@ body[data-color-mode="dark"] .home-skeleton-shimmer {
   }
 }
 
+@media (max-width: 720px) {
+  .home-hero-dual {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-hero-pane.is-spend {
+    padding-right: 0;
+    padding-bottom: 13px;
+  }
+
+  .home-hero-pane.is-saving {
+    padding-left: 0;
+    padding-top: 13px;
+    border-left: 0;
+    border-top: 1px solid var(--border-color);
+  }
+}
+
 @media (max-width: 640px) {
   .home-shell {
     padding: 10px 14px 52px;
@@ -13988,12 +14102,16 @@ body[data-color-mode="dark"] .home-skeleton-shimmer {
     min-width: 0;
   }
 
+  .home-hero-pane {
+    gap: 7px;
+  }
+
   .home-hero-amount {
-    font-size: 28px;
+    font-size: clamp(22px, 6.8vw, 26px);
   }
 
   .home-hero-metrics {
-    gap: 8px;
+    gap: 10px;
     padding-top: 12px;
   }
 
@@ -14003,7 +14121,7 @@ body[data-color-mode="dark"] .home-skeleton-shimmer {
   }
 
   .home-hero-metric-val {
-    font-size: 13.5px;
+    font-size: 15px;
   }
 
   .home-hero-metric-sub {
