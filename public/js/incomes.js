@@ -98,7 +98,11 @@ function renderExpenseIncomeStrip(ym = state.selectedMonth) {
   const strip = document.getElementById('expenseIncomeStrip');
   if (!strip) return;
 
-  const incSummary = getIncomeSummaryForLedgers(ym, [state.currentUser || 'heehwan']);
+  const targetIds =
+    typeof isAllLedgersMode === 'function' && isAllLedgersMode()
+      ? getLedgersList().map((l) => l.id)
+      : [state.currentUser || 'heehwan'];
+  const incSummary = getIncomeSummaryForLedgers(ym, targetIds);
   const currAll = getMonthExpenses(ym);
   const expenseTotal = currAll
     .filter((e) => isPureExpense(e))
@@ -115,10 +119,11 @@ function renderExpenseIncomeStrip(ym = state.selectedMonth) {
 
   strip.classList.remove('hidden');
 
+  const netTip = typeof helpTipHtml === 'function' ? helpTipHtml('수입 − 순수 지출') : '';
   const parts = [
     `<span class="cf-strip-item is-income"><span class="cf-strip-label">수입</span><strong>+${formatKRW(incSummary.currTotal)}</strong></span>`,
     `<span class="cf-strip-item is-expense"><span class="cf-strip-label">지출</span><strong>-${formatKRW(expenseTotal)}</strong></span>`,
-    `<span class="cf-strip-item is-net ${netTone}"><span class="cf-strip-label">순수지</span><strong>${formatSignedKRW(netVal)}</strong></span>`
+    `<span class="cf-strip-item is-net ${netTone}"><span class="cf-strip-label">순수지</span>${netTip}<strong>${formatSignedKRW(netVal)}</strong></span>`
   ];
   if (savingTotal > 0) {
     parts.push(`<span class="cf-strip-item is-saving"><span class="cf-strip-label">저축</span><strong>+${formatKRW(savingTotal)}</strong></span>`);

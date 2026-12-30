@@ -240,12 +240,13 @@ window.openBanksaladFromLanding = function () {
 
 function syncHeaderUserBadge() {
   const u = state.currentUser || 'heehwan';
-  const ledger = getLedgerById(u);
-  const label = ledger?.name || getLedgerLabel(u);
+  const isAll = typeof isAllLedgersMode === 'function' && isAllLedgersMode(u);
+  const ledger = isAll ? null : getLedgerById(u);
+  const label = isAll ? '전체 합산' : ledger?.name || getLedgerLabel(u);
   const ledgers = getLedgersList();
   const isInbox = document.body.classList.contains('is-inbox-view');
 
-  document.body.dataset.userTheme = u;
+  document.body.dataset.userTheme = isAll ? 'all' : u;
   applyActiveLedgerTheme();
 
   const pill = document.getElementById('headerUserSwitchBtn');
@@ -253,16 +254,41 @@ function syncHeaderUserBadge() {
   const nameEl = document.getElementById('headerUserNameLabel');
   if (pill) {
     pill.classList.toggle('is-banksalad', isInbox);
+    pill.classList.toggle('is-all-ledgers', !isInbox && isAll);
     pill.title = isInbox
       ? '뱅크샐러드 가계부 · 클릭하여 가계부 빠른 전환'
       : `${label} · 클릭하여 가계부 빠른 전환`;
   }
   if (iconEl) {
-    iconEl.innerHTML = isInbox ? ACTION_SVGS.banksalad : getLedgerIconSvg(ledger?.iconKey);
+    iconEl.innerHTML = isInbox
+      ? ACTION_SVGS.banksalad
+      : isAll
+      ? ACTION_SVGS.layers
+      : getLedgerIconSvg(ledger?.iconKey);
   }
   if (nameEl) {
     nameEl.textContent = isInbox ? '뱅크샐러드' : label;
     nameEl.title = isInbox ? '뱅크샐러드 가계부' : label;
+  }
+
+  const allTipEl = document.getElementById('headerAllLedgersHelpTip');
+  const ledgerNames = ledgers.map((l) => l.name).filter(Boolean).join('·');
+  const allTipText = ledgerNames
+    ? `${ledgerNames} 가계부를 모두 합산해 표시 중입니다. 개별 거래·계좌·목표는 가계부를 지정해 관리합니다.`
+    : '등록된 모든 가계부를 합산해 표시 중입니다.';
+  if (allTipEl) {
+    allTipEl.classList.toggle('hidden', isInbox || !isAll);
+    allTipEl.setAttribute('data-help', allTipText);
+  }
+
+  const donutTipEl = document.getElementById('donutHeroHelpTip');
+  if (donutTipEl) {
+    donutTipEl.setAttribute(
+      'data-help',
+      isAll && ledgerNames
+        ? `${ledgerNames} 가계부를 합산한 거래 요약입니다.`
+        : '선택 월의 수입·지출·저축 요약입니다.'
+    );
   }
 
   const settingsMeta = document.getElementById('settingsLedgerCountMeta');
@@ -320,7 +346,34 @@ function renderHeaderUserPopover() {
     `;
   };
 
-  let html = '';
+  const isAllCurrent = !isInbox && typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const allPal = computeLedgerPalette('#4f46e5', isDark);
+  const allCountMeta = `${ledgers.length}개 가계부 통합`;
+
+  let html = `
+    <div class="user-popover-group-label">통합</div>
+    <button
+      type="button"
+      class="user-popover-item user-popover-item-all ${isAllCurrent ? 'active' : ''}"
+      style="--ledger-accent:${allPal.accent}; --ledger-text:${allPal.text}; --ledger-soft:${allPal.soft}; --ledger-border:${allPal.border};"
+      onclick="quickSwitchFinlogUser('${ALL_LEDGERS_KEY}')"
+    >
+      <span class="user-popover-left">
+        <span class="user-popover-dot is-all-dot" style="background:${allPal.soft}; color:${allPal.text}; border-color:${allPal.border};">
+          ${ACTION_SVGS.layers}
+        </span>
+        <span class="user-popover-texts">
+          <span class="user-popover-title-row">
+            <strong>전체 합산</strong>
+            <span class="user-popover-type-badge">통합</span>
+          </span>
+          <small>${escapeHtml(allCountMeta)}</small>
+        </span>
+      </span>
+      ${isAllCurrent ? CHECK_OPT_SVG : ''}
+    </button>
+    <div class="user-popover-divider"></div>
+  `;
   if (defaultLedgers.length > 0) {
     html += `<div class="user-popover-group-label">기본</div>`;
     html += defaultLedgers.map(buildItemHtml).join('');
@@ -333,10 +386,18 @@ function renderHeaderUserPopover() {
   const isCountLoaded =
     Boolean(state.inboxData) || (Array.isArray(state.ledgers) && state.ledgers.length > 0);
   const pendingCount = Number(state.inboxData?.counts?.pending ?? state.inboxPendingCount ?? 0);
+  const hasInboxCounts = Boolean(state.inboxData?.counts);
+  const totalCount = hasInboxCounts
+    ? Number(state.inboxData.counts.total ?? (pendingCount + Number(state.inboxData.counts.confirmed || 0) + Number(state.inboxData.counts.excluded || 0)))
+    : null;
   const banksaladMeta = !isCountLoaded
     ? '연동됨'
     : pendingCount > 0
     ? '검수 대기'
+    : totalCount === 0
+    ? '내역 없음'
+    : totalCount === null
+    ? '연동됨'
     : '모두 확정됨';
 
   html += `
@@ -363,7 +424,7 @@ function renderHeaderUserPopover() {
     </button>
   `;
   listEl.innerHTML = html;
-  const totalPopoverItems = ledgers.length + 1;
+  const totalPopoverItems = ledgers.length + 2;
   const isWideGrid = totalPopoverItems >= 7;
   listEl.classList.toggle('is-wide-grid', isWideGrid);
   const popEl = document.getElementById('headerUserPopover');
@@ -501,7 +562,9 @@ window.selectFinlogUser = async function (userKey, options = {}) {
   if (targetMonth) {
     state.selectedMonth = targetMonth;
   }
-  saveAuthSession('app', validKey);
+  if (typeof saveAuthSession === 'function') {
+    saveAuthSession('app', validKey);
+  }
 
   try {
     const db = await apiCall(`/api/state?user=${encodeURIComponent(validKey)}`);

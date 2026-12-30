@@ -285,12 +285,13 @@ function populateExpCardSelect(selectedCardId = '', ledgerId = '', deletedSnapsh
   const sel = document.getElementById('expCardId');
   if (!sel) return;
 
-  const formEl = document.getElementById('expenseForm');
+  const isAllPassed = typeof isAllLedgersMode === 'function' && isAllLedgersMode(ledgerId);
   const resolvedLedgerId =
-    ledgerId ||
-    (formEl?.dataset?.inboxItemId
-      ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
-      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser);
+    ledgerId && !isAllPassed
+      ? ledgerId
+      : typeof getActiveExpenseModalLedgerId === 'function'
+      ? getActiveExpenseModalLedgerId()
+      : getLedgersList()[0]?.id || 'heehwan';
   const pm = typeof getSelectedExpPaymentMethod === 'function' ? getSelectedExpPaymentMethod() : state.expPaymentMethod || 'card';
   const sortedCards = getSortedCardsForLedger(resolvedLedgerId);
   const prevVal = selectedCardId !== '' ? selectedCardId : sel.value;
@@ -376,10 +377,14 @@ async function saveQuickNewCard() {
     return;
   }
 
-  const formEl = document.getElementById('expenseForm');
-  const ownerLedgerId = formEl?.dataset?.inboxItemId
-    ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || ''
-    : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser || '';
+  const rawOwner =
+    typeof getActiveExpenseModalLedgerId === 'function'
+      ? getActiveExpenseModalLedgerId(getLedgersList()[0]?.id || '')
+      : state.currentUser || '';
+  const ownerLedgerId =
+    typeof isAllLedgersMode === 'function' && isAllLedgersMode(rawOwner)
+      ? getLedgersList()[0]?.id || ''
+      : rawOwner;
 
   await withButtonLoading(btn, async () => {
     try {

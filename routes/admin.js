@@ -1,8 +1,8 @@
 const express = require('express');
-const { CARD_TYPES, MAX_CARDS } = require('../lib/constants');
+const { ALL_LEDGERS_KEY, CARD_TYPES, MAX_CARDS } = require('../lib/constants');
 const { getSampleProfileData } = require('../lib/seed');
 const { readDb, buildClientState, ensureCategoryPair, cleanBudgetsMap, getValidLedgerIds } = require('../lib/db');
-const { HttpError, getUserKey, withDb } = require('../lib/http');
+const { HttpError, getRawUserParam, getUserKey, withDb } = require('../lib/http');
 
 const router = express.Router();
 
@@ -10,8 +10,9 @@ const router = express.Router();
 router.get('/state', (req, res) => {
   try {
     const db = readDb();
+    const rawUser = getRawUserParam(req);
     const userKey = getUserKey(req, db);
-    res.json(buildClientState(db, userKey));
+    res.json(buildClientState(db, rawUser === ALL_LEDGERS_KEY ? ALL_LEDGERS_KEY : userKey));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

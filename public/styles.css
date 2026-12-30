@@ -17257,3 +17257,499 @@ body[data-color-mode="dark"] .expense-ledger-badge {
     padding-bottom: 120px;
   }
 }
+
+/* =====================================================================
+   PHASE 3: Global Help Tooltip Portal (?), All-Ledgers (__all__) View,
+            Empty States Refinement & Ultra-Compact Dashboard Density
+   ===================================================================== */
+
+:root {
+  --fl-card-pad: 16px 18px;
+  --fl-section-gap: 12px;
+  --fl-radius-card: 18px;
+}
+
+/* 1. Global Question Mark (?) Help Tooltip System */
+.help-tip-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  min-height: 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(100, 116, 139, 0.34);
+  background: rgba(148, 163, 184, 0.14);
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  vertical-align: middle;
+  flex-shrink: 0;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+
+.help-tip-btn::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.help-tip-btn:hover,
+.help-tip-btn:focus-visible,
+.help-tip-btn.is-open {
+  background: var(--user-accent-soft, rgba(79, 70, 229, 0.14));
+  border-color: var(--user-accent-border, rgba(79, 70, 229, 0.42));
+  color: var(--user-accent-text, #4f46e5);
+  outline: none;
+  transform: scale(1.06);
+}
+
+body[data-color-mode="dark"] .help-tip-btn {
+  border-color: rgba(148, 163, 184, 0.34);
+  background: rgba(148, 163, 184, 0.16);
+  color: #94a3b8;
+}
+
+body[data-color-mode="dark"] .help-tip-btn:hover,
+body[data-color-mode="dark"] .help-tip-btn:focus-visible,
+body[data-color-mode="dark"] .help-tip-btn.is-open {
+  background: var(--user-accent-soft, rgba(99, 102, 241, 0.24));
+  border-color: var(--user-accent-border, rgba(129, 140, 248, 0.5));
+  color: var(--user-accent-text, #c7d2fe);
+}
+
+.help-tip-btn.switcher-help-tip {
+  align-self: center;
+  margin-left: 2px;
+  margin-right: 4px;
+}
+
+.help-label-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.compare-mode-wrap,
+.report-scope-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.inst-checkbox-head-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.header-user-switcher-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.header-all-help-tip {
+  margin-left: 1px;
+}
+
+.finlog-tooltip-popover {
+  position: fixed;
+  z-index: 2500;
+  max-width: min(280px, calc(100vw - 24px));
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.48;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.14);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+  --tip-arrow-x: 50%;
+}
+
+.finlog-tooltip-popover.is-bottom {
+  transform: translateY(-3px);
+}
+
+.finlog-tooltip-popover.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.finlog-tooltip-popover::after {
+  content: '';
+  position: absolute;
+  left: var(--tip-arrow-x, 50%);
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  background: #0f172a;
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 1px;
+}
+
+.finlog-tooltip-popover.is-bottom::after {
+  bottom: auto;
+  top: -5px;
+}
+
+body[data-color-mode="dark"] .finlog-tooltip-popover,
+body[data-color-mode="dark"] .finlog-tooltip-popover::after {
+  background: #1e293b;
+}
+
+body[data-color-mode="dark"] .finlog-tooltip-popover {
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: #f1f5f9;
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.56);
+}
+
+body[data-color-mode="dark"] .finlog-tooltip-popover::after {
+  border-right: 1px solid rgba(148, 163, 184, 0.24);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+body[data-color-mode="dark"] .finlog-tooltip-popover.is-bottom::after {
+  border-right: none;
+  border-bottom: none;
+  border-left: 1px solid rgba(148, 163, 184, 0.24);
+  border-top: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+/* 2. Home Hero Clickable Affordance & All-Ledgers (__all__) Visuals */
+.home-hero-pane.is-nav-clickable {
+  cursor: pointer;
+  border-radius: 14px;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  transition: background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.home-hero-pane.is-nav-clickable:hover {
+  background: rgba(79, 70, 229, 0.055);
+}
+
+.home-hero-pane.is-saving.is-nav-clickable:hover {
+  background: rgba(5, 150, 105, 0.06);
+}
+
+.home-hero-pane.is-nav-clickable:focus-visible {
+  outline: 2px solid var(--user-accent, #4f46e5);
+  outline-offset: 2px;
+}
+
+.home-hero-pane.is-nav-clickable:active {
+  transform: scale(0.992);
+}
+
+body[data-color-mode="dark"] .home-hero-pane.is-nav-clickable:hover {
+  background: rgba(129, 140, 248, 0.1);
+}
+
+body[data-color-mode="dark"] .home-hero-pane.is-saving.is-nav-clickable:hover {
+  background: rgba(52, 211, 153, 0.1);
+}
+
+.home-hero-pane .home-hero-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.home-hero-nav-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  color: var(--text-muted, #94a3b8);
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.home-hero-pane.is-nav-clickable:hover .home-hero-nav-arrow {
+  color: var(--user-accent-text, #4f46e5);
+  transform: translateX(2px);
+}
+
+.home-hero-pane.is-saving.is-nav-clickable:hover .home-hero-nav-arrow {
+  color: #059669;
+}
+
+.home-hero-metric-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.home-hero-metric-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.13);
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-hero-metric.is-clickable:hover .home-hero-metric-plus {
+  background: rgba(79, 70, 229, 0.14);
+  color: #4f46e5;
+}
+
+body[data-color-mode="dark"] .home-hero-metric-plus {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+#headerUserSwitchBtn.is-all-ledgers {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.12), rgba(124, 58, 237, 0.12));
+  border-color: rgba(79, 70, 229, 0.34);
+  color: #4338ca;
+}
+
+body[data-color-mode="dark"] #headerUserSwitchBtn.is-all-ledgers {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.24), rgba(139, 92, 246, 0.22));
+  border-color: rgba(129, 140, 248, 0.48);
+  color: #e0e7ff;
+}
+
+.user-popover-dot.is-all-dot {
+  border-width: 1px;
+  border-style: solid;
+}
+
+.ledger-origin-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-secondary, #475569);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+body[data-color-mode="dark"] .ledger-origin-tag {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+.ledger-origin-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.saving-row-sub-with-origin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.budget-target-ledger-row,
+.asset-owner-ledger-row {
+  margin-bottom: 4px;
+}
+
+/* 3. Empty States Refinement */
+.empty-feed-state.empty-one-line {
+  padding: 18px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted, #64748b);
+  flex-direction: row;
+  justify-content: center;
+}
+
+.empty-feed-state.asset-empty-compact {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px 16px;
+  flex-wrap: wrap;
+}
+
+.asset-empty-text {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-secondary, #475569);
+}
+
+.inbox-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+
+.breakdown-sub-base:empty {
+  display: none;
+}
+
+.breakdown-item-foot:has(.breakdown-sub-base:empty) {
+  justify-content: flex-end;
+}
+
+/* 4. Ultra-Compact Dashboard Density Adjustments */
+#homeShell {
+  padding: 14px 20px 44px;
+  gap: 12px;
+}
+
+#homeShell .home-hero-card {
+  padding: 16px 18px;
+}
+
+#homeShell .home-hero-amount {
+  font-size: clamp(22px, 2.5vw, 28px);
+}
+
+#homeShell .home-hero-metrics {
+  padding-top: 10px;
+}
+
+#homeShell .home-qa-btn {
+  height: 42px;
+}
+
+#homeShell .home-ledger-card {
+  padding: 14px 16px;
+}
+
+#homeShell .home-card-accordion-head {
+  padding: 12px 16px;
+}
+
+#homeShell .home-recent-exp-row {
+  padding: 9px 6px;
+}
+
+#homeShell .home-top-cat-list {
+  gap: 10px;
+}
+
+#homeShell .home-empty-box {
+  padding: 14px 12px;
+  flex-direction: row;
+  gap: 8px;
+}
+
+#appShell {
+  padding: 12px 20px 64px;
+}
+
+#appShell .top-header {
+  margin-bottom: 10px;
+}
+
+#appShell .main-tabs.main-gnb-bar {
+  margin-bottom: 12px;
+}
+
+#appShell .tab-btn {
+  padding: 7px 12px;
+}
+
+#appShell .card {
+  border-radius: var(--fl-radius-card);
+}
+
+#appShell .mt-20 {
+  margin-top: var(--fl-section-gap);
+}
+
+.donut-hero-header {
+  margin-bottom: 10px;
+}
+
+.expense-income-strip {
+  padding: 7px 11px;
+}
+
+@media (min-width: 861px) {
+  .exp-donut-hero-split {
+    grid-template-columns: minmax(208px, 224px) minmax(0, 1fr);
+  }
+}
+
+.breakdown-item.clickable {
+  padding: 7px 9px;
+}
+
+.expense-day-header {
+  padding: 10px 4px 5px;
+}
+
+.expense-feed-item {
+  padding: 9px 6px;
+}
+
+.period-summary-card,
+.comp-box {
+  padding: 11px 12px;
+}
+
+.account-card-rich {
+  padding: 14px 16px;
+}
+
+#tab-assets .asset-donut-stage {
+  height: 175px !important;
+}
+
+#tab-assets .bar-chart-wrap {
+  height: 170px !important;
+}
+
+.account-total-highlight {
+  margin-top: 2px;
+}
+
+@media (max-width: 640px) {
+  #homeShell {
+    padding: 8px 12px 44px;
+    gap: 10px;
+  }
+
+  #homeShell .home-qa-btn {
+    height: 54px;
+  }
+
+  #appShell,
+  .app-shell {
+    padding: 8px 12px 76px;
+  }
+
+  .header-user-switcher-wrap {
+    gap: 4px;
+  }
+}

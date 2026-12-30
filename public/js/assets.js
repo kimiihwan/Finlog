@@ -80,6 +80,7 @@ function renderAssetsTab() {
     }
   });
 
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
   const shareEntries = state.assets.map((a, idx) => {
     const info = accMap[a.id];
     const amt = info.totalAmount;
@@ -92,6 +93,8 @@ function renderAssetsTab() {
       type: a.type,
       memo: a.memo,
       ownerKey: a._ownerKey || state.currentUser,
+      ownerLabel: a._ownerLabel || getLedgerLabel(a._ownerKey || state.currentUser),
+      ownerColor: a._ownerColor || getLedgerById(a._ownerKey || state.currentUser)?.color || '#4f46e5',
       initialAmount: info.initialAmount,
       savingSum: info.savingSum,
       amount: amt,
@@ -111,6 +114,8 @@ function renderAssetsTab() {
       type: '미지정',
       memo: '',
       ownerKey: state.currentUser,
+      ownerLabel: '',
+      ownerColor: '#94a3b8',
       initialAmount: 0,
       savingSum: unlinkedSavingSum,
       amount: unlinkedSavingSum,
@@ -120,11 +125,22 @@ function renderAssetsTab() {
     });
   }
 
+  // Case A vs Case B empty state visibility
+  const isCaseAEmpty = state.assets.length === 0 && savingExpenses.length === 0;
+  const nonZeroEntries = [...shareEntries].filter((e) => e.amount > 0).sort((a, b) => b.amount - a.amount);
+  const shareBarSection = document.querySelector('#tab-assets .total-share-bar-section');
+  const analyticsGridEl = document.querySelector('#tab-assets .analytics-grid-2');
+
+  if (shareBarSection) {
+    shareBarSection.classList.toggle('hidden', isCaseAEmpty || nonZeroEntries.length <= 1);
+  }
+  if (analyticsGridEl) {
+    analyticsGridEl.classList.toggle('hidden', isCaseAEmpty);
+  }
+
   // Render Top Hero Multi-Account Share Bar & Legend
   const shareBarEl = document.getElementById('heroAccountShareBar');
   const shareLegendEl = document.getElementById('heroAccountShareLegend');
-
-  const nonZeroEntries = [...shareEntries].filter((e) => e.amount > 0).sort((a, b) => b.amount - a.amount);
 
   if (nonZeroEntries.length === 0) {
     shareBarEl.innerHTML = `<div class="hero-share-seg" style="width:100%; background:#e2e8f0;"></div>`;
@@ -157,6 +173,14 @@ function renderAssetsTab() {
     .map((item) => {
       const isSelected = state.selectedAccountFilter === item.id;
       const isUnlinked = item.id === 'UNLINKED';
+      const unlinkedTip =
+        isUnlinked && typeof helpTipHtml === 'function'
+          ? helpTipHtml('연결 계좌가 없는 기존 저축 내역입니다. 계좌 추가 후 아래 내역을 눌러 연결하세요.')
+          : '';
+      const ownerTagHtml =
+        isAllMode && !isUnlinked
+          ? `<span class="ledger-origin-tag"><span class="ledger-origin-dot" style="background:${escapeHtml(item.ownerColor)};" aria-hidden="true"></span><span>${escapeHtml(item.ownerLabel)}</span></span>`
+          : '';
 
       return `
         <div class="account-card-rich ${isSelected ? 'selected' : ''}" style="${isUnlinked ? 'border-style:dashed;' : ''}" onclick="selectAccountFilter('${escapeJsArg(item.id)}')">
@@ -166,9 +190,11 @@ function renderAssetsTab() {
                 ${getAssetTypeSvg(item.type)}
               </div>
               <div>
-                <div style="display:flex; align-items:center; gap:6px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   <span class="asset-item-name">${escapeHtml(item.name)}</span>
+                  ${unlinkedTip}
                   <span class="kpi-badge">${escapeHtml(item.type)}</span>
+                  ${ownerTagHtml}
                 </div>
                 ${item.memo ? `<p class="asset-item-memo">${escapeHtml(item.memo)}</p>` : ''}
               </div>
@@ -188,7 +214,6 @@ function renderAssetsTab() {
           </div>
 
           <div class="account-total-highlight">
-            <span class="account-total-label">현재 계좌 총액</span>
             <strong class="account-total-value">${formatKRW(item.amount)}</strong>
           </div>
 
@@ -224,20 +249,22 @@ function renderAssetsTab() {
 
   if (!cardsHtml) {
     cardsHtml = `
-      <div class="empty-feed-state" style="grid-column: 1 / -1; padding: 32px 20px;">
-        <div class="cat-svg-avatar" style="background:var(--user-accent-soft, #eef2ff); color:var(--user-accent, #4f46e5); margin:0 auto 10px;">
+      <div class="empty-feed-state asset-empty-compact" style="grid-column: 1 / -1;">
+        <div class="cat-svg-avatar sm" style="background:var(--user-accent-soft, #eef2ff); color:var(--user-accent, #4f46e5);">
           ${ACTION_SVGS.bank}
         </div>
-        <div style="font-weight:700; color:var(--text-main); margin-bottom:4px;">등록된 저축 계좌가 없습니다</div>
-        <div style="font-size:12.5px; color:var(--text-muted);">우측 상단의 <strong>+ 새 계좌 추가</strong> 버튼을 눌러 예·적금이나 투자 계좌를 등록해보세요.</div>
+        <div class="asset-empty-text">등록된 저축 계좌 없음</div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('toggleAssetFormBtn')?.click()">+ 계좌 추가</button>
       </div>
     `;
   }
   cardsContainer.innerHTML = cardsHtml;
 
-  renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavingSum, totalSavingAsset);
-  renderAccountSharePieChart(shareEntries, totalSavingAsset);
-  renderAssetGrowthChart(allSavingExpenses, totalInitialAsset);
+  if (!isCaseAEmpty) {
+    renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavingSum, totalSavingAsset);
+    renderAccountSharePieChart(shareEntries, totalSavingAsset);
+    renderAssetGrowthChart(allSavingExpenses, totalInitialAsset);
+  }
 }
 
 window.selectAccountFilter = function (filterVal) {
@@ -269,13 +296,15 @@ function renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavin
     </button>
   `;
 
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
   state.assets.forEach((a) => {
     const info = accMap[a.id];
     const pct = totalSavingAsset > 0 ? Math.round((info.totalAmount / totalSavingAsset) * 1000) / 10 : 0;
     const active = state.selectedAccountFilter === a.id;
+    const ownerPrefix = isAllMode && a._ownerLabel ? `${escapeHtml(a._ownerLabel)} · ` : '';
     pillsHtml += `
       <button type="button" class="acc-pill-btn ${active ? 'active' : ''}" onclick="selectAccountFilter('${escapeJsArg(a.id)}')">
-        ${escapeHtml(a.name)} (${pct}%)
+        ${ownerPrefix}${escapeHtml(a.name)} (${pct}%)
       </button>
     `;
   });
@@ -331,12 +360,15 @@ function renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavin
           ? assetTypeMap.get(e.linkedAssetId)
           : '';
         const ownerKeyArg = escapeJsArg(e._ownerKey || state.currentUser);
+        const ownerTagHtml = isAllMode
+          ? `<span class="ledger-origin-tag"><span class="ledger-origin-dot" style="background:${escapeHtml(e._ownerColor || getLedgerById(e._ownerKey)?.color || '#4f46e5')};" aria-hidden="true"></span><span>${escapeHtml(e._ownerLabel || getLedgerLabel(e._ownerKey))}</span></span>`
+          : '';
         return `
           <tr class="clickable-row" style="cursor:pointer;" onclick="startEditExpense('${escapeJsArg(e.id)}', '${ownerKeyArg}')" title="클릭하여 저축 내역 수정">
             <td class="saving-row-date">${escapeHtml(formatShortDatetime(e.datetime))}</td>
             <td>
               <div class="saving-row-title">${escapeHtml(e.title)}</div>
-              <div class="saving-row-sub">${escapeHtml(e.category2)}</div>
+              <div class="saving-row-sub saving-row-sub-with-origin">${ownerTagHtml}<span>${escapeHtml(e.category2)}</span></div>
             </td>
             <td><span class="account-badge-inline">${getAssetTypeSvg(linkedType)}<span>${escapeHtml(linkedName)}</span></span></td>
             <td class="text-right saving-row-amount">+${formatKRW(e.amount)}</td>
@@ -363,10 +395,18 @@ function renderAccountSharePieChart(shareEntries, totalSavingAsset) {
     if (centerValueEl) centerValueEl.textContent = formatKRW(selectedEntry.amount);
     if (centerPctEl) centerPctEl.textContent = `비중 ${selectedEntry.pct}%`;
   } else {
-    const activeCount = sorted.filter((s) => s.amount > 0).length;
-    if (centerLabelEl) centerLabelEl.textContent = '전체 저축';
+    const activeEntries = sorted.filter((s) => s.amount > 0);
+    const activeRealAccounts = activeEntries.filter((s) => s.id !== 'UNLINKED');
+    const isUnlinkedOnly = activeRealAccounts.length === 0 && activeEntries.length === 1 && activeEntries[0].id === 'UNLINKED';
+    if (centerLabelEl) centerLabelEl.textContent = isUnlinkedOnly ? '미지정 저축' : '전체 저축';
     if (centerValueEl) centerValueEl.textContent = formatKRW(totalSavingAsset);
-    if (centerPctEl) centerPctEl.textContent = activeCount > 0 ? `${activeCount}계좌 · 100%` : '0%';
+    if (centerPctEl) {
+      centerPctEl.textContent = isUnlinkedOnly
+        ? '미지정 · 100%'
+        : activeEntries.length > 0
+        ? `${activeEntries.length}계좌 · 100%`
+        : '0%';
+    }
   }
 
   if (sorted.length === 0 || totalSavingAsset === 0) {
@@ -585,12 +625,18 @@ function renderAssetGrowthChart(savingExpenses, totalInitialAsset = 0) {
 
 
 window.startEditAsset = function (id, ownerKey = state.currentUser) {
-  const asset = state.assets.find((a) => a.id === id);
+  const asset = state.assets.find(
+    (a) => a.id === id && (!ownerKey || ownerKey === ALL_LEDGERS_KEY || a._ownerKey === ownerKey)
+  );
   if (!asset) return;
 
   const formEl = document.getElementById('assetForm');
+  const exactOwner = asset._ownerKey || ownerKey || state.currentUser;
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
   formEl.classList.remove('hidden');
-  formEl.dataset.ownerKey = asset._ownerKey || ownerKey || state.currentUser;
+  formEl.dataset.ownerKey = exactOwner;
+  const ownerRow = document.getElementById('assetOwnerLedgerRow');
+  if (ownerRow) ownerRow.classList.add('hidden');
   document.getElementById('assetId').value = asset.id;
   document.getElementById('assetName').value = asset.rawName || asset.name;
   document.getElementById('assetType').value = asset.type;
@@ -603,15 +649,30 @@ window.startEditAsset = function (id, ownerKey = state.currentUser) {
   document.getElementById('assetMemo').value = asset.memo || '';
   syncAllCustomSelects();
 
-  document.getElementById('assetFormTitle').textContent = '계좌 수정';
+  const ownerSuffix = isAllMode ? ` · ${asset._ownerLabel || getLedgerLabel(exactOwner)}` : '';
+  document.getElementById('assetFormTitle').textContent = `계좌 수정${ownerSuffix}`;
   document.getElementById('assetSubmitBtn').textContent = '저장';
   document.getElementById('assetName').focus();
 };
 
 function resetAssetForm() {
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const ledgers = getLedgersList();
+  const defaultOwner = isAllMode ? ledgers[0]?.id || 'heehwan' : state.currentUser;
   const formEl = document.getElementById('assetForm');
   if (formEl) {
-    formEl.dataset.ownerKey = state.currentUser;
+    formEl.dataset.ownerKey = defaultOwner;
+  }
+  const ownerRow = document.getElementById('assetOwnerLedgerRow');
+  const ownerSel = document.getElementById('assetOwnerLedger');
+  if (ownerSel) {
+    ownerSel.innerHTML = ledgers
+      .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
+      .join('');
+    ownerSel.value = defaultOwner;
+  }
+  if (ownerRow) {
+    ownerRow.classList.toggle('hidden', !isAllMode);
   }
   document.getElementById('assetId').value = '';
   document.getElementById('assetName').value = '';
@@ -630,14 +691,16 @@ function resetAssetForm() {
 }
 
 window.deleteAsset = async function (id, ownerKey = state.currentUser) {
-  const asset = state.assets.find((a) => a.id === id);
+  const asset = state.assets.find(
+    (a) => a.id === id && (!ownerKey || ownerKey === ALL_LEDGERS_KEY || a._ownerKey === ownerKey)
+  );
   const confirmed = await showConfirmModal({
     title: '저축 계좌 삭제',
     message: `'${asset?.rawName || asset?.name || '이 계좌'}'를 삭제하시겠습니까?\n계좌에 연동된 저축 지출 내역은 삭제되지 않고 유지됩니다.`,
     confirmText: '계좌 삭제'
   });
   if (!confirmed) return;
-  const targetUser = ownerKey || state.currentUser;
+  const targetUser = asset?._ownerKey || ownerKey || state.currentUser;
   try {
     const res = await apiCall(`/api/assets/${id}`, {
       method: 'DELETE',

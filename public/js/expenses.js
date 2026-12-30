@@ -90,9 +90,17 @@ function syncExpPaymentMethodUI({ preserveInstallment = false } = {}) {
 
   if (typeof populateExpCardSelect === 'function' && showCardBox) {
     const formEl = document.getElementById('expenseForm');
-    const activeLedgerId = formEl?.dataset?.inboxItemId || state.expModalContext === 'home'
-      ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
-      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser;
+    const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+    const isNewPicker =
+      Boolean(formEl?.dataset?.inboxItemId) ||
+      state.expModalContext === 'home' ||
+      (!document.getElementById('expenseId')?.value && isAllMode);
+    const activeLedgerId = isNewPicker
+      ? document.getElementById('expTargetLedger')?.value ||
+        formEl?.dataset?.ownerKey ||
+        (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser)
+      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) ||
+        (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser);
     const rawCardSel = document.getElementById('expCardId')?.value || '';
     const keepId = rawCardSel === '__DELETED_SNAPSHOT__' ? '' : rawCardSel;
     populateExpCardSelect(
@@ -137,9 +145,17 @@ function toggleSavingLinkBanner() {
   const instCheck = document.getElementById('expInstallmentCheck');
   const instSel = document.getElementById('expInstallmentMonths');
   const formEl = document.getElementById('expenseForm');
-  const activeLedgerId = formEl?.dataset?.inboxItemId || state.expModalContext === 'home'
-    ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
-    : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser;
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const isNewPicker =
+    Boolean(formEl?.dataset?.inboxItemId) ||
+    state.expModalContext === 'home' ||
+    (!document.getElementById('expenseId')?.value && isAllMode);
+  const activeLedgerId = isNewPicker
+    ? document.getElementById('expTargetLedger')?.value ||
+      formEl?.dataset?.ownerKey ||
+      (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser)
+    : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) ||
+      (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser);
 
   if (box) {
     if (isSaving) {
@@ -432,7 +448,7 @@ function updateInstallmentPreview() {
 }
 
 function getLedgerAssetTotalMap(ledgerId) {
-  if (!ledgerId || ledgerId === state.currentUser) {
+  if (!ledgerId || (ledgerId === state.currentUser && !(typeof isAllLedgersMode === 'function' && isAllLedgersMode()))) {
     return getAccountAccumulationMap();
   }
   const profile = state.allProfiles?.[ledgerId];
@@ -456,11 +472,19 @@ function populateLinkedAssetSelect(selectedId = '', ledgerId = '') {
   const sel = document.getElementById('expLinkedAsset');
   if (!sel) return;
   const formEl = document.getElementById('expenseForm');
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const isNewPicker =
+    Boolean(formEl?.dataset?.inboxItemId) ||
+    state.expModalContext === 'home' ||
+    (!document.getElementById('expenseId')?.value && isAllMode);
   const resolvedLedgerId =
     ledgerId ||
-    (formEl?.dataset?.inboxItemId
-      ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
-      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser);
+    (isNewPicker
+      ? document.getElementById('expTargetLedger')?.value ||
+        formEl?.dataset?.ownerKey ||
+        (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser)
+      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) ||
+        (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser));
   const ledgerAssets =
     typeof getAssetsForLedger === 'function' ? getAssetsForLedger(resolvedLedgerId) : state.assets || [];
   const prev = selectedId !== undefined && selectedId !== '' ? selectedId : sel.value;
@@ -851,11 +875,22 @@ window.openBudgetModal = function (focusCat1 = '') {
 };
 
 
+function buildLedgerOriginTagHtml(item) {
+  if (!(typeof isAllLedgersMode === 'function' && isAllLedgersMode())) return '';
+  const ownerKey = item?._ownerKey || '';
+  const ledger = ownerKey ? getLedgerById(ownerKey) : null;
+  const label = item?._ownerLabel || ledger?.name || getLedgerLabel(ownerKey);
+  const color = item?._ownerColor || ledger?.color || '#4f46e5';
+  return `<span class="ledger-origin-tag"><span class="ledger-origin-dot" style="background:${escapeHtml(color)};" aria-hidden="true"></span><span>${escapeHtml(label)}</span></span>`;
+}
+
 // Render a single unified transaction feed item card (expense / income / transfer)
 function buildExpenseFeedItemHtml(e, assetMap) {
   const txType = e._txType || resolveEntryType(e);
   const ownerKeyArg = escapeJsArg(e._ownerKey || state.currentUser);
   const itemIdArg = escapeJsArg(e.id);
+  const originTagHtml = buildLedgerOriginTagHtml(e);
+  const originSep = originTagHtml ? `<span class="feed-meta-sep">·</span>` : '';
 
   if (txType === 'income') {
     const catLabel = e.category || '기타수입';
@@ -873,7 +908,7 @@ function buildExpenseFeedItemHtml(e, assetMap) {
               <span class="income-cat-chip">${escapeHtml(catLabel)}</span>
             </div>
             <div class="feed-sub-row">
-              <span class="feed-datetime-txt">${escapeHtml(formatShortDatetime(e.datetime))}</span>
+              ${originTagHtml}${originSep}<span class="feed-datetime-txt">${escapeHtml(formatShortDatetime(e.datetime))}</span>
               ${e.memo ? `<span class="feed-meta-sep">·</span><span class="feed-memo" title="${escapeHtml(e.memo)}">${escapeHtml(e.memo)}</span>` : ''}
             </div>
           </div>
@@ -920,7 +955,7 @@ function buildExpenseFeedItemHtml(e, assetMap) {
               }
             </div>
             <div class="feed-sub-row">
-              <span class="feed-datetime-txt">${escapeHtml(formatShortDatetime(e.datetime))}</span>
+              ${originTagHtml}${originSep}<span class="feed-datetime-txt">${escapeHtml(formatShortDatetime(e.datetime))}</span>
               ${e.memo ? `<span class="feed-meta-sep">·</span><span class="feed-memo" title="${escapeHtml(e.memo)}">${escapeHtml(e.memo)}</span>` : ''}
             </div>
           </div>
@@ -967,7 +1002,7 @@ function buildExpenseFeedItemHtml(e, assetMap) {
             }
           </div>
           <div class="feed-sub-row">
-            <span class="feed-cat-tag">${escapeHtml(e.category1)} · ${escapeHtml(e.category2)}</span>
+            ${originTagHtml}<span class="feed-cat-tag">${escapeHtml(e.category1)} · ${escapeHtml(e.category2)}</span>
             ${pmBadgeHtml}
             <span class="feed-meta-sep">·</span>
             <span class="feed-datetime-txt">${escapeHtml(formatShortDatetime(e.datetime))}</span>
@@ -1502,6 +1537,8 @@ function openNewExpenseModal({ txType = 'expense', context = 'ledger', month = '
   resetExpenseForm();
 
   const resolvedCtx = context === 'home' ? 'home' : 'ledger';
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const showTargetLedgerPicker = resolvedCtx === 'home' || isAllMode;
   const resolvedType = txType === 'income' || txType === 'transfer' ? txType : 'expense';
   const resolvedMonth =
     month && /^\d{4}-\d{2}$/.test(month)
@@ -1514,23 +1551,27 @@ function openNewExpenseModal({ txType = 'expense', context = 'ledger', month = '
   state.expTxType = resolvedType;
   state.expTransferSub = 'saving';
 
+  const ledgers = getLedgersList();
+  const defaultTargetLedger = ledgers.some((l) => l.id === state.currentUser)
+    ? state.currentUser
+    : ledgers[0]?.id || 'heehwan';
+
   const formEl = document.getElementById('expenseForm');
   if (formEl) {
     formEl.dataset.context = resolvedCtx;
-    formEl.dataset.ownerKey = state.currentUser;
+    formEl.dataset.ownerKey = defaultTargetLedger;
     formEl.dataset.inboxItemId = '';
     formEl.dataset.editingInstallment = 'false';
   }
 
-  // Show target ledger selector when invoked from Home Dashboard
+  // Show target ledger selector when invoked from Home Dashboard or All-Ledgers (__all__) view
   const targetLedgerGroup = document.getElementById('expTargetLedgerGroup');
   const targetLedgerSel = document.getElementById('expTargetLedger');
-  if (resolvedCtx === 'home' && targetLedgerSel) {
-    const ledgers = getLedgersList();
+  if (showTargetLedgerPicker && targetLedgerSel) {
     targetLedgerSel.innerHTML = ledgers
       .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
       .join('');
-    targetLedgerSel.value = ledgers.some((l) => l.id === state.currentUser) ? state.currentUser : ledgers[0]?.id || 'heehwan';
+    targetLedgerSel.value = defaultTargetLedger;
     targetLedgerSel.disabled = false;
     if (targetLedgerGroup) targetLedgerGroup.classList.remove('hidden');
   } else if (targetLedgerGroup) {
@@ -1546,7 +1587,7 @@ function openNewExpenseModal({ txType = 'expense', context = 'ledger', month = '
   }
 
   if (typeof syncExpenseModalLedgerBadge === 'function') syncExpenseModalLedgerBadge();
-  populateLinkedAssetSelect();
+  populateLinkedAssetSelect('', defaultTargetLedger);
   syncExpModalFieldsByType({ isEdit: false, isInbox: false });
   syncAllCustomSelects();
   document.getElementById('expenseModal').classList.remove('hidden');
@@ -1578,9 +1619,9 @@ function closeExpenseModal() {
 }
 
 window.startEditExpense = function (id, ownerKey = state.currentUser) {
-  const exp = state.expenses.find((e) => e.id === id);
+  const exp = state.expenses.find((e) => e.id === id && (!ownerKey || ownerKey === ALL_LEDGERS_KEY || e._ownerKey === ownerKey));
   const t = exp ? resolveEntryType(exp) : 'expense';
-  window.startEditTransaction(id, t, ownerKey);
+  window.startEditTransaction(id, t, exp?._ownerKey || ownerKey);
 };
 
 window.startEditTransaction = function (id, txType = 'expense', ownerKey = state.currentUser) {
@@ -1635,8 +1676,11 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
     return;
   }
 
-  const exp = state.expenses.find((e) => e.id === id);
+  const exp = state.expenses.find(
+    (e) => e.id === id && (!resolvedOwner || resolvedOwner === ALL_LEDGERS_KEY || e._ownerKey === resolvedOwner)
+  );
   if (!exp) return;
+  const exactOwner = exp._ownerKey || resolvedOwner;
 
   const entryType = resolveEntryType(exp);
   const isTransfer = entryType === 'transfer';
@@ -1650,7 +1694,7 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
   state.expTransferSub = isSaving ? 'saving' : 'normal';
 
   if (formEl) {
-    formEl.dataset.ownerKey = exp._ownerKey || resolvedOwner;
+    formEl.dataset.ownerKey = exactOwner;
     formEl.dataset.context = 'ledger';
     formEl.dataset.editingInstallment = !isTransfer && instMonths > 1 ? 'true' : 'false';
     formEl.dataset.inboxItemId = '';
@@ -1665,7 +1709,10 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
   let baseDt = exp.datetime;
   if (isInst && exp.installmentGroupId) {
     const firstItem = state.expenses.find(
-      (e) => e.installmentGroupId === exp.installmentGroupId && Number(e.installmentCurrent || 1) === 1
+      (e) =>
+        e._ownerKey === exactOwner &&
+        e.installmentGroupId === exp.installmentGroupId &&
+        Number(e.installmentCurrent || 1) === 1
     );
     if (firstItem && firstItem.datetime) {
       baseDt = firstItem.datetime;
@@ -1820,7 +1867,9 @@ function resetExpenseForm() {
 }
 
 window.deleteExpense = async function (id, ownerKey = state.currentUser) {
-  const exp = state.expenses.find((e) => e.id === id);
+  const exp = state.expenses.find(
+    (e) => e.id === id && (!ownerKey || ownerKey === ALL_LEDGERS_KEY || e._ownerKey === ownerKey)
+  );
   if (!exp) return;
   const instMonths = Number(exp.installmentMonths || 1);
   const instCurr = Number(exp.installmentCurrent || 1);
@@ -1829,7 +1878,10 @@ window.deleteExpense = async function (id, ownerKey = state.currentUser) {
   let backupBaseDt = exp.datetime;
   if (instMonths > 1 && exp.installmentGroupId) {
     const firstItem = state.expenses.find(
-      (e) => e.installmentGroupId === exp.installmentGroupId && Number(e.installmentCurrent || 1) === 1
+      (e) =>
+        e._ownerKey === targetUser &&
+        e.installmentGroupId === exp.installmentGroupId &&
+        Number(e.installmentCurrent || 1) === 1
     );
     if (firstItem && firstItem.datetime) {
       backupBaseDt = firstItem.datetime;
@@ -1922,7 +1974,11 @@ window.deleteExpense = async function (id, ownerKey = state.currentUser) {
 window.duplicateCurrentExpenseToToday = async function () {
   const formEl = document.getElementById('expenseForm');
   const id = document.getElementById('expenseId').value;
-  const targetUser = (id && formEl?.dataset?.ownerKey) || state.currentUser;
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const targetUser =
+    (id && formEl?.dataset?.ownerKey) ||
+    document.getElementById('expTargetLedger')?.value ||
+    (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser);
   const isTransfer = state.expTxType === 'transfer';
   const isSaving = isTransfer && state.expTransferSub === 'saving';
   const category1 = isTransfer

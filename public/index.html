@@ -109,6 +109,7 @@
         <div id="homeScopeSwitcher" class="slide-view-switcher home-scope-switcher hidden" role="group" aria-label="합산 범위">
           <button type="button" class="slide-pill-btn active" data-home-scope="default">기본</button>
           <button type="button" class="slide-pill-btn" data-home-scope="all">전체</button>
+          <span class="help-tip-btn switcher-help-tip" role="button" tabindex="0" data-help="기본은 희환·우담·공통, 전체는 목적별 가계부까지 포함해 합산합니다." aria-label="도움말">?</span>
         </div>
       </div>
 
@@ -188,6 +189,7 @@
               <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
+          <span id="headerAllLedgersHelpTip" class="help-tip-btn header-all-help-tip hidden" role="button" tabindex="0" data-help="" aria-label="전체 합산 도움말">?</span>
 
           <!-- Quick In-Place Profile Switcher Popover -->
           <div id="headerUserPopover" class="finlog-user-popover hidden" role="menu" aria-label="가계부 빠른 전환">
@@ -336,6 +338,7 @@
             </div>
             <div class="donut-hero-heading-row">
               <h2 class="card-title"><span class="month-text-inline">2026년 10월</span> 거래 요약</h2>
+              <span id="donutHeroHelpTip" class="help-tip-btn" role="button" tabindex="0" data-help="선택 월의 수입·지출·저축 요약입니다." aria-label="도움말">?</span>
               <span class="count-pill" id="donutHeroSummaryBadge">0원</span>
             </div>
           </div>
@@ -357,9 +360,12 @@
 
         <!-- 단일 템플릿 콤팩트 비교 바 (전월 비교 ⇄ 목표 대비 전환) -->
         <section class="compact-compare-strip" id="expCompactCompareBar">
-          <div class="slide-view-switcher compare-mode-switcher" role="tablist" aria-label="비교 기준 선택">
-            <button type="button" id="expCompMomBtn" class="slide-pill-btn active" onclick="switchExpCompareMode('mom')">전월 비교</button>
-            <button type="button" id="expCompTargetBtn" class="slide-pill-btn" onclick="switchExpCompareMode('target')">목표 대비</button>
+          <div class="compare-mode-wrap">
+            <div class="slide-view-switcher compare-mode-switcher" role="tablist" aria-label="비교 기준 선택">
+              <button type="button" id="expCompMomBtn" class="slide-pill-btn active" onclick="switchExpCompareMode('mom')">전월 비교</button>
+              <button type="button" id="expCompTargetBtn" class="slide-pill-btn" onclick="switchExpCompareMode('target')">목표 대비</button>
+            </div>
+            <span class="help-tip-btn" role="button" tabindex="0" data-help="80% 이상 주의(주황), 100% 초과 경고(빨강) 기준으로 표시됩니다." aria-label="도움말">?</span>
           </div>
 
           <div class="compact-compare-metrics" id="compactCompareMetricsArea">
@@ -469,6 +475,7 @@
         <div class="report-gen-badge">
           <span class="report-gen-pulse-dot"></span>
           <span id="reportGenStatusBadgeText">결산 집계 중</span>
+          <span class="help-tip-btn" role="button" tabindex="0" data-help="해당 월이 끝나면 매월 1일 00:00에 월간 결산이 자동 발행됩니다." aria-label="도움말">?</span>
         </div>
         <div class="report-gen-icon-circle">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -514,9 +521,12 @@
             <span class="vs-pill">기준: <span id="prevMonthTextInline">2026년 8월</span></span>
             <button type="button" id="exitReportPreviewBtn" class="btn btn-ghost btn-xs hidden">집계 화면으로</button>
           </div>
-          <div class="segmented-control slide-view-switcher" role="group" aria-label="결산 리포트 범위">
-            <button type="button" class="seg-btn slide-pill-btn active" data-scope="all">전체</button>
-            <button type="button" class="seg-btn slide-pill-btn" data-scope="consume">소비만</button>
+          <div class="report-scope-wrap">
+            <div class="segmented-control slide-view-switcher" role="group" aria-label="결산 리포트 범위">
+              <button type="button" class="seg-btn slide-pill-btn active" data-scope="all">전체</button>
+              <button type="button" class="seg-btn slide-pill-btn" data-scope="consume">소비만</button>
+            </div>
+            <span class="help-tip-btn" role="button" tabindex="0" data-help="전체는 저축 포함, 소비만은 저축 제외 순수 소비 기준입니다." aria-label="도움말">?</span>
           </div>
         </div>
 
@@ -529,6 +539,7 @@
                 <path d="M16 2v4M8 2v4M3 10h18" stroke-linecap="round"/>
               </svg>
               <h3 class="card-title">기간별 비교 요약</h3>
+              <span class="help-tip-btn" role="button" tabindex="0" data-help="분기·반기는 월평균, 전년은 동월 대비 기준으로 비교합니다." aria-label="도움말">?</span>
             </div>
           </div>
 
@@ -560,6 +571,7 @@
           <div class="report-bridge-wrap mt-20">
             <div class="section-mini-head" style="margin-bottom: 10px;">
               <h4 class="report-sub-heading" id="bridgeSectionSubTitle">구간별 구성 비중 비교</h4>
+              <span class="help-tip-btn" role="button" tabindex="0" data-help="항목을 클릭하면 거래 내역으로 필터링되어 이동합니다." aria-label="도움말">?</span>
             </div>
             <div id="stackedBridgeContainer" class="stacked-bridge-container"></div>
           </div>
@@ -603,14 +615,14 @@
               </svg>
             </div>
             <div>
-              <span class="hero-mini-label">총 저축 자산</span>
+              <span class="hero-mini-label help-label-inline">총 저축 자산 <span class="help-tip-btn" role="button" tabindex="0" data-help="시작 전 보유액과 누적 저축 거래의 합계입니다." aria-label="도움말">?</span></span>
               <h2 class="asset-hero-title"><span id="assetHeroTotal" class="text-indigo">0원</span></h2>
             </div>
           </div>
 
           <div class="asset-hero-stats">
             <div class="stat-chip indigo">
-              <span>시작 전 보유액</span>
+              <span class="help-label-inline">시작 전 보유액 <span class="help-tip-btn" role="button" tabindex="0" data-help="가계부 시작 전 이미 보유하던 계좌 잔액입니다." aria-label="도움말">?</span></span>
               <strong id="assetHeroInitialSum">0원</strong>
             </div>
             <div class="stat-chip emerald">
@@ -653,6 +665,10 @@
             </button>
           </div>
           <input type="hidden" id="assetId" value="" />
+          <div id="assetOwnerLedgerRow" class="form-group asset-owner-ledger-row hidden">
+            <label for="assetOwnerLedger">소속 가계부 <span class="req">*</span></label>
+            <select id="assetOwnerLedger"></select>
+          </div>
           <div class="form-row-5 asset-form-grid">
             <div class="form-group">
               <label for="assetName">계좌명 <span class="req">*</span></label>
@@ -763,6 +779,7 @@
             <div>
               <div class="inbox-hero-heading-row">
                 <h2 class="card-title">뱅크샐러드 가계부</h2>
+                <span class="help-tip-btn" role="button" tabindex="0" data-help="엑셀 업로드 또는 Gmail 연동 내역을 검수한 뒤 가계부에 반영합니다." aria-label="도움말">?</span>
                 <span class="count-pill" id="inboxPendingSummaryPill">대기 0건</span>
               </div>
             </div>
@@ -807,6 +824,7 @@
                 <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
               </svg>
               <span>기본 비밀번호 0000</span>
+              <span class="help-tip-btn" role="button" tabindex="0" data-help="뱅크샐러드 기본 암호입니다. 다른 암호가 설정된 파일은 체크 후 입력하세요." aria-label="도움말">?</span>
             </span>
             <label class="inbox-custom-pwd-label" for="inboxCustomPasswordCheck">
               <input type="checkbox" id="inboxCustomPasswordCheck" />
@@ -1032,6 +1050,7 @@
         <div id="expTransferSubSwitcher" class="slide-view-switcher exp-transfer-sub-switcher hidden" role="group" aria-label="이체 종류">
           <button type="button" class="slide-pill-btn active" data-transfer-sub="saving">저축 적립</button>
           <button type="button" class="slide-pill-btn" data-transfer-sub="normal">일반 이체</button>
+          <span class="help-tip-btn switcher-help-tip" role="button" tabindex="0" data-help="저축 적립은 저축 자산에 합산되며, 일반 이체는 소비·저축에서 제외됩니다." aria-label="도움말">?</span>
         </div>
 
         <!-- 뱅크샐러드 가계부 편집 시 원본 내역 요약 배너 -->
@@ -1173,11 +1192,14 @@
         <!-- 5. 할부 유무 및 할부 개월수 선택 (한 줄 처리: 체크박스 클릭 시 드롭박스 입력창 활성화) -->
         <div class="form-group exp-installment-group" id="expInstallmentGroup">
           <div class="inst-check-control-box" id="expInstallmentBox">
-            <label class="inst-checkbox-label" for="expInstallmentCheck">
-              <input type="checkbox" id="expInstallmentCheck" class="inst-checkbox-input" />
-              <span class="inst-checkbox-text">할부 결제</span>
-              <span class="inst-mode-state-pill" id="expInstallmentModePill">일시불</span>
-            </label>
+            <div class="inst-checkbox-head-wrap">
+              <label class="inst-checkbox-label" for="expInstallmentCheck">
+                <input type="checkbox" id="expInstallmentCheck" class="inst-checkbox-input" />
+                <span class="inst-checkbox-text">할부 결제</span>
+                <span class="inst-mode-state-pill" id="expInstallmentModePill">일시불</span>
+              </label>
+              <span class="help-tip-btn" role="button" tabindex="0" data-help="총 금액을 개월 수로 균등 분할해 각 월에 반영합니다." aria-label="도움말">?</span>
+            </div>
 
             <div class="inst-select-input-area disabled" id="expInstallmentInputArea">
               <select id="expInstallmentMonths" disabled>
@@ -1316,6 +1338,10 @@
       </div>
 
       <form id="budgetForm" class="stack-form">
+        <div id="budgetTargetLedgerRow" class="form-group budget-target-ledger-row hidden">
+          <label for="budgetTargetLedgerSelect">대상 가계부</label>
+          <select id="budgetTargetLedgerSelect"></select>
+        </div>
         <div class="budget-modal-summary-bar">
           <div>
             <span class="budget-summary-label">월 목표 합계</span>
@@ -1439,7 +1465,7 @@
         </div>
 
         <div class="settings-section-card">
-          <div class="settings-sec-title">데이터 내보내기 및 백업</div>
+          <div class="settings-sec-title help-label-inline">데이터 내보내기 및 백업 <span class="help-tip-btn" role="button" tabindex="0" data-help="CSV는 거래 내보내기, JSON은 전체 백업/복원용입니다. 전체 합산 모드에서는 CSV 내보내기만 지원합니다." aria-label="도움말">?</span></div>
           <div class="btn-row">
             <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm">
               <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -1448,25 +1474,25 @@
               </svg>
               <span>CSV 내보내기</span>
             </button>
-            <button type="button" id="exportJsonBtn" class="btn btn-primary btn-sm">JSON 백업</button>
-            <label class="btn btn-outline btn-sm" style="cursor: pointer;">
+            <button type="button" id="exportJsonBtn" class="btn btn-primary btn-sm" data-single-ledger-only="true">JSON 백업</button>
+            <label class="btn btn-outline btn-sm" style="cursor: pointer;" data-single-ledger-only="true">
               JSON 복원
               <input type="file" id="importJsonInput" accept=".json" class="hidden" />
             </label>
           </div>
         </div>
 
-        <div class="settings-section-card">
+        <div class="settings-section-card" data-single-ledger-only="true">
           <div class="settings-sec-title">월별 데이터 삭제 (지출)</div>
           <div id="monthlyDeleteList" class="monthly-delete-list"></div>
         </div>
 
-        <div class="settings-section-card">
+        <div class="settings-section-card" data-single-ledger-only="true">
           <div class="settings-sec-title">월별 데이터 삭제 (수입)</div>
           <div id="monthlyIncomeDeleteList" class="monthly-delete-list"></div>
         </div>
 
-        <div class="settings-section-card">
+        <div class="settings-section-card" data-single-ledger-only="true">
           <div class="settings-sec-title">전체 데이터 초기화</div>
           <div class="btn-row">
             <button type="button" id="resetSampleBtn" class="btn btn-outline btn-sm">샘플 복원</button>
@@ -1722,7 +1748,7 @@
             <select id="cardOwnerLedger"></select>
           </div>
           <div class="form-group">
-            <label for="cardMonthlyTarget">월 실적 목표 (원) <span class="opt-label">(선택)</span></label>
+            <label for="cardMonthlyTarget" class="help-label-inline">월 실적 목표 (원) <span class="opt-label">(선택)</span> <span class="help-tip-btn" role="button" tabindex="0" data-help="설정한 목표 대비 당월 사용액과 달성률을 추적합니다." aria-label="도움말">?</span></label>
             <input type="text" inputmode="numeric" id="cardMonthlyTarget" placeholder="미설정 (예: 300,000)" autocomplete="off" />
           </div>
         </div>
@@ -1772,6 +1798,8 @@
 
   <!-- Toast notification -->
   <div id="toastContainer" class="toast-container"></div>
+  <!-- Global Help Tooltip Portal -->
+  <div id="finlogTooltipPopover" class="finlog-tooltip-popover hidden" role="tooltip"></div>
 
   <script defer src="/js/constants.js"></script>
   <script defer src="/js/utils.js"></script>

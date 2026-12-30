@@ -56,10 +56,10 @@ function updateExpCategory2Options(selectedCat2 = '') {
   }
 
   if (c1 === '저축') {
-    const formEl = document.getElementById('expenseForm');
-    const activeLedgerId = formEl?.dataset?.inboxItemId
-      ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
-      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser;
+    const activeLedgerId =
+      typeof getActiveExpenseModalLedgerId === 'function'
+        ? getActiveExpenseModalLedgerId()
+        : getLedgersList()[0]?.id || 'heehwan';
     autoMatchAccountBySubcategory(expCat2.value, activeLedgerId);
   }
   syncAllCustomSelects();
@@ -68,12 +68,13 @@ function updateExpCategory2Options(selectedCat2 = '') {
 function autoMatchAccountBySubcategory(subcat, ledgerId = '') {
   const sel = document.getElementById('expLinkedAsset');
   if (!sel) return;
-  const formEl = document.getElementById('expenseForm');
+  const isAllPassed = typeof isAllLedgersMode === 'function' && isAllLedgersMode(ledgerId);
   const resolvedLedgerId =
-    ledgerId ||
-    (formEl?.dataset?.inboxItemId
-      ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
-      : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser);
+    ledgerId && !isAllPassed
+      ? ledgerId
+      : typeof getActiveExpenseModalLedgerId === 'function'
+      ? getActiveExpenseModalLedgerId()
+      : getLedgersList()[0]?.id || 'heehwan';
   const ledgerAssets =
     typeof getAssetsForLedger === 'function' ? getAssetsForLedger(resolvedLedgerId) : state.assets || [];
   if (ledgerAssets.length === 0) return;
@@ -116,12 +117,63 @@ function closeBudgetModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-function renderBudgetModalInputs(focusCat1 = '') {
+function getBudgetTargetLedgerId() {
+  const isAll = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  if (!isAll) return state.currentUser || 'heehwan';
+  const sel = document.getElementById('budgetTargetLedgerSelect');
+  const ledgers = getLedgersList();
+  if (sel && sel.value && ledgers.some((l) => l.id === sel.value)) {
+    return sel.value;
+  }
+  return ledgers[0]?.id || 'heehwan';
+}
+
+function getLedgerMonthExpenses(ledgerId, ym) {
+  const prof = state.allProfiles?.[ledgerId];
+  const list = Array.isArray(prof?.expenses) ? prof.expenses : [];
+  return list.filter((e) => String(e.datetime || '').slice(0, 7) === ym);
+}
+
+function renderBudgetModalInputs(focusCat1 = '', targetLedgerOverride = '') {
   const listEl = document.getElementById('budgetCategoryInputsList');
   if (!listEl) return;
 
-  const currExps = getMonthExpenses(state.selectedMonth);
-  const prevExps = getMonthExpenses(getPrevMonth(state.selectedMonth));
+  const isAll = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const targetRow = document.getElementById('budgetTargetLedgerRow');
+  const targetSel = document.getElementById('budgetTargetLedgerSelect');
+  const ledgers = getLedgersList();
+
+  let targetLedgerId = state.currentUser || 'heehwan';
+  if (isAll) {
+    if (targetRow) targetRow.classList.remove('hidden');
+    if (targetSel) {
+      targetSel.innerHTML = ledgers
+        .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
+        .join('');
+      const chosen =
+        targetLedgerOverride && ledgers.some((l) => l.id === targetLedgerOverride)
+          ? targetLedgerOverride
+          : targetSel.value && ledgers.some((l) => l.id === targetSel.value)
+          ? targetSel.value
+          : ledgers[0]?.id || 'heehwan';
+      targetSel.value = chosen;
+      targetLedgerId = chosen;
+      if (typeof renderCustomSelectVisual === 'function') {
+        renderCustomSelectVisual('budgetTargetLedgerSelect');
+      }
+    } else {
+      targetLedgerId = ledgers[0]?.id || 'heehwan';
+    }
+  } else if (targetRow) {
+    targetRow.classList.add('hidden');
+  }
+
+  const currExps = isAll
+    ? getLedgerMonthExpenses(targetLedgerId, state.selectedMonth)
+    : getMonthExpenses(state.selectedMonth);
+  const prevExps = isAll
+    ? getLedgerMonthExpenses(targetLedgerId, getPrevMonth(state.selectedMonth))
+    : getMonthExpenses(getPrevMonth(state.selectedMonth));
 
   const currMap = {};
   currExps.forEach((e) => {
@@ -134,7 +186,9 @@ function renderBudgetModalInputs(focusCat1 = '') {
   });
 
   const catKeys = Object.keys(state.categories || {});
-  const budgets = state.budgets || {};
+  const budgets = isAll
+    ? state.allProfiles?.[targetLedgerId]?.budgets || {}
+    : state.budgets || {};
 
   listEl.innerHTML = catKeys
     .map((cat1, idx) => {
@@ -219,7 +273,10 @@ window.adjustBudgetInput = function (inputId, delta, isClear = false) {
 };
 
 function fillPrevMonthBudgets() {
-  const prevExps = getMonthExpenses(getPrevMonth(state.selectedMonth));
+  const isAll = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const prevExps = isAll
+    ? getLedgerMonthExpenses(getBudgetTargetLedgerId(), getPrevMonth(state.selectedMonth))
+    : getMonthExpenses(getPrevMonth(state.selectedMonth));
   const prevMap = {};
   prevExps.forEach((e) => {
     prevMap[e.category1] = (prevMap[e.category1] || 0) + Number(e.amount || 0);

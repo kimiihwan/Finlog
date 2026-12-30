@@ -405,12 +405,7 @@ function buildHomeHeroHtml(m, ym) {
       ? `${monthNum}월 말 기준`
       : `${monthNum}월 예정`;
   const accountPillText =
-    m.totalAccountsCount > 0 ? `${m.totalAccountsCount}계좌` : '계좌 미등록';
-  const scopeLabel = m.effectiveScope === 'all' ? '전체' : '기본';
-  const savingSubmetaText =
-    m.totalAccountsCount === 0 && m.totalSavingAsset === 0
-      ? '등록된 계좌 없음'
-      : `${scopeLabel} ${m.includedLedgers.length}개 가계부 합산`;
+    m.totalAccountsCount > 0 ? `${m.totalAccountsCount}계좌` : '계좌 없음';
 
   const hasIncome = m.currIncome > 0;
   const incomeValueHtml = hasIncome
@@ -419,7 +414,7 @@ function buildHomeHeroHtml(m, ym) {
   const netTone = m.netConsume >= 0 ? 'is-ok' : 'is-over';
   const incomeSubHtml = hasIncome
     ? `<span class="home-hero-metric-sub ${netTone}">순수지 ${formatSignedKRW(m.netConsume)}</span>`
-    : `<span class="home-hero-metric-sub">탭하여 기록</span>`;
+    : `<span class="home-hero-metric-sub">+ 기록</span>`;
 
   let savingSub = '적립 대기';
   if (m.prevSaving > 0) {
@@ -431,47 +426,71 @@ function buildHomeHeroHtml(m, ym) {
   }
 
   const savingValueText = m.currSaving > 0 ? `+${formatKRW(m.currSaving)}` : formatKRW(0);
+  const safeYm = escapeJsArg(ym);
+  const spendTip = helpTipHtml('저축·일반 이체를 제외한 순수 소비 합계입니다. 클릭하면 모든 가계부 합산 거래 내역으로 이동합니다.');
+  const savingTip = helpTipHtml('시작 전 보유액과 선택 월까지 누적 저축의 합계입니다. 클릭하면 모든 가계부 합산 자산 현황으로 이동합니다.');
+  const incomeTip = helpTipHtml('선택 월에 기록된 수입 합계입니다.');
+  const monthSavingTip = helpTipHtml('선택 월에 저축으로 이체된 금액 합계입니다.');
 
   return `
     <div class="home-hero-dual">
-      <div class="home-hero-pane is-spend">
+      <div
+        class="home-hero-pane is-spend is-nav-clickable"
+        role="button"
+        tabindex="0"
+        onclick="openAllLedgersFromHome('${safeYm}', 'tab-expenses')"
+        onkeydown="handleHomeHeroPaneKeydown(event, '${safeYm}', 'tab-expenses')"
+        aria-label="전체 합산 거래 내역 보기"
+      >
         <div class="home-hero-top">
           <div class="home-hero-label-row">
             <span class="home-hero-label">이달 순수 소비</span>
+            ${spendTip}
             ${momPillHtml}
           </div>
-          <span class="home-hero-caption">${escapeHtml(dailyText)}</span>
+          <span class="home-hero-caption">
+            <span>${escapeHtml(dailyText)}</span>
+            <span class="home-hero-nav-arrow" aria-hidden="true">${ACTION_SVGS.chevronRight}</span>
+          </span>
         </div>
         <div class="home-hero-amount-wrap">
           <strong class="home-hero-amount">${formatKRW(m.currConsume)}</strong>
         </div>
         ${budgetHtml}
       </div>
-      <div class="home-hero-pane is-saving">
+      <div
+        class="home-hero-pane is-saving is-nav-clickable"
+        role="button"
+        tabindex="0"
+        onclick="openAllLedgersFromHome('${safeYm}', 'tab-assets')"
+        onkeydown="handleHomeHeroPaneKeydown(event, '${safeYm}', 'tab-assets')"
+        aria-label="전체 합산 자산 현황 보기"
+      >
         <div class="home-hero-top">
           <div class="home-hero-label-row">
             <span class="home-hero-label-dot" aria-hidden="true"></span>
             <span class="home-hero-label">누적 저축</span>
+            ${savingTip}
             <span class="home-hero-meta-pill">${escapeHtml(accountPillText)}</span>
           </div>
-          <span class="home-hero-caption">${escapeHtml(savingPeriodCaption)}</span>
+          <span class="home-hero-caption">
+            <span>${escapeHtml(savingPeriodCaption)}</span>
+            <span class="home-hero-nav-arrow" aria-hidden="true">${ACTION_SVGS.chevronRight}</span>
+          </span>
         </div>
         <div class="home-hero-amount-wrap">
           <strong class="home-hero-amount is-saving-total">${formatKRW(m.totalSavingAsset)}</strong>
         </div>
-        <div class="home-hero-submeta">
-          <span>${escapeHtml(savingSubmetaText)}</span>
-        </div>
       </div>
     </div>
     <div class="home-hero-metrics">
-      <button type="button" class="home-hero-metric is-clickable" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${escapeJsArg(ym)}' })">
-        <span class="home-hero-metric-label">이달 수입</span>
+      <button type="button" class="home-hero-metric is-clickable" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' })">
+        <span class="home-hero-metric-label"><span>이달 수입</span>${incomeTip}<span class="home-hero-metric-plus" aria-hidden="true">+</span></span>
         ${incomeValueHtml}
         ${incomeSubHtml}
       </button>
-      <button type="button" class="home-hero-metric is-clickable" onclick="openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${escapeJsArg(ym)}' })">
-        <span class="home-hero-metric-label">이달 저축</span>
+      <button type="button" class="home-hero-metric is-clickable" onclick="openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' })">
+        <span class="home-hero-metric-label"><span>이달 저축</span>${monthSavingTip}<span class="home-hero-metric-plus" aria-hidden="true">+</span></span>
         <strong class="home-hero-metric-val">${escapeHtml(savingValueText)}</strong>
         <span class="home-hero-metric-sub">${escapeHtml(savingSub)}</span>
       </button>
@@ -585,6 +604,7 @@ function buildHomeCardTrackingHtml(m, ym, isDark) {
   const ps = ct.paymentSummary || {};
   const registeredCardsCount = getCardsList().length;
 
+  const cardTip = helpTipHtml('등록된 카드와 결제수단별 당월 지출 현황입니다.');
   // Empty state: no registered cards & no tracked items
   if (registeredCardsCount === 0 && ct.cardItems.length === 0) {
     return `
@@ -592,6 +612,7 @@ function buildHomeCardTrackingHtml(m, ym, isDark) {
         <div class="home-card-empty-slim-left">
           <span class="home-card-tracking-icon">${ACTION_SVGS.cardSm}</span>
           <span class="home-card-empty-slim-title">카드 · 결제수단</span>
+          ${cardTip}
           <span class="home-card-empty-slim-sub">등록된 카드 없음</span>
         </div>
         <button type="button" class="btn btn-outline btn-sm" onclick="openCardManageModal({ openForm: true })">+ 카드 등록</button>
@@ -782,6 +803,7 @@ function buildHomeCardTrackingHtml(m, ym, isDark) {
         <span class="home-card-accordion-text">
           <span class="home-card-accordion-title-row">
             <strong class="home-card-accordion-title">카드 · 결제수단</strong>
+            ${cardTip}
             ${statusChips.join('')}
           </span>
           <span class="home-card-accordion-summary">카드 ${formatKRW(cardAmt)}(${cardPct}%) · 현금 ${formatKRW(cashAmt)}(${cashPct}%)</span>
@@ -1147,6 +1169,24 @@ window.openLedgerFromHome = async function (ledgerId, targetMonth = '', targetTa
     month: resolvedMonth,
     tab: targetTab || 'tab-expenses'
   });
+};
+
+window.openAllLedgersFromHome = async function (targetMonth = '', targetTab = 'tab-expenses') {
+  const resolvedMonth =
+    targetMonth && /^\d{4}-\d{2}$/.test(targetMonth)
+      ? targetMonth
+      : getHomeMonth();
+  await window.selectFinlogUser(ALL_LEDGERS_KEY, {
+    month: resolvedMonth,
+    tab: targetTab || 'tab-expenses'
+  });
+};
+
+window.handleHomeHeroPaneKeydown = function (e, targetMonth = '', targetTab = 'tab-expenses') {
+  if (!e || (e.key !== 'Enter' && e.key !== ' ')) return;
+  if (e.target && e.target.closest?.('.help-tip-btn')) return;
+  e.preventDefault();
+  window.openAllLedgersFromHome(targetMonth, targetTab);
 };
 
 window.retryLoadHomeState = async function () {

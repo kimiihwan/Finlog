@@ -493,14 +493,29 @@ window.deleteCustomLedger = async function (ledgerId) {
   }
 };
 
+function getActiveExpenseModalLedgerId(fallbackId = '') {
+  const formEl = document.getElementById('expenseForm');
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const useTargetSel =
+    Boolean(formEl?.dataset?.inboxItemId) ||
+    state.expModalContext === 'home' ||
+    (!document.getElementById('expenseId')?.value && isAllMode);
+  const defaultRealLedger = fallbackId || getLedgersList()[0]?.id || 'heehwan';
+  const rawId = useTargetSel
+    ? document.getElementById('expTargetLedger')?.value ||
+      formEl?.dataset?.ownerKey ||
+      (isAllMode ? defaultRealLedger : state.currentUser)
+    : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) ||
+      (isAllMode ? defaultRealLedger : state.currentUser);
+  return typeof isAllLedgersMode === 'function' && isAllLedgersMode(rawId)
+    ? defaultRealLedger
+    : rawId || defaultRealLedger;
+}
+
 function syncExpenseModalLedgerBadge() {
   const badgeEl = document.getElementById('expenseModalLedgerBadge');
   if (!badgeEl) return;
-  const formEl = document.getElementById('expenseForm');
-  const isInboxEdit = Boolean(formEl?.dataset?.inboxItemId);
-  const ownerKey = isInboxEdit
-    ? document.getElementById('expTargetLedger')?.value || formEl?.dataset?.ownerKey || state.currentUser || 'heehwan'
-    : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser || 'heehwan';
+  const ownerKey = getActiveExpenseModalLedgerId();
   const ledger = getLedgerById(ownerKey);
   const pal = computeLedgerPalette(ledger?.color, isDarkModeActive());
   badgeEl.style.background = pal.soft;

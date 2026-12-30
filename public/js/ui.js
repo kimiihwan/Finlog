@@ -253,7 +253,9 @@ const CUSTOM_SELECT_IDS = [
   'filterCategory2',
   'filterPaymentMethod',
   'assetType',
+  'assetOwnerLedger',
   'expTargetLedger',
+  'budgetTargetLedgerSelect',
   'expCategory1',
   'expCategory2',
   'expIncomeCategory',
@@ -274,6 +276,8 @@ const SINGLE_COL_SELECT_IDS = new Set([
   'expCardId',
   'expIncomeCategory',
   'expTransferCategory',
+  'assetOwnerLedger',
+  'budgetTargetLedgerSelect',
   'cardType',
   'cardOwnerLedger',
   'filterPaymentMethod'
@@ -441,6 +445,8 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
 
   if (
     selectId === 'expTargetLedger' ||
+    selectId === 'assetOwnerLedger' ||
+    selectId === 'budgetTargetLedgerSelect' ||
     selectId === 'cardOwnerLedger' ||
     selectId === 'inboxFilterLedger' ||
     selectId === 'inboxBulkLedgerSelect'
@@ -828,5 +834,190 @@ function toggleDtPopover() {
 function closeDtPopover() {
   document.getElementById('dtPickerPopover').classList.add('hidden');
   document.getElementById('dtPickerTriggerBtn').classList.remove('open');
+}
+
+// === Global Help Tooltip Portal System (`?`) ===
+function helpTipHtml(text, extraClass = '') {
+  const safe = escapeHtml(text || '');
+  return `<span class="help-tip-btn${extraClass ? ` ${extraClass}` : ''}" role="button" tabindex="0" data-help="${safe}" aria-label="도움말">?</span>`;
+}
+window.helpTipHtml = helpTipHtml;
+
+let helpTooltipsInitialized = false;
+
+function initHelpTooltips() {
+  if (helpTooltipsInitialized) return;
+  helpTooltipsInitialized = true;
+
+  const getPopover = () => document.getElementById('finlogTooltipPopover');
+  let hoverTimer = null;
+  let activeTrigger = null;
+  let isPinned = false;
+
+  const clearHoverTimer = () => {
+    if (hoverTimer) {
+      clearTimeout(hoverTimer);
+      hoverTimer = null;
+    }
+  };
+
+  const hideTooltip = () => {
+    clearHoverTimer();
+    const pop = getPopover();
+    if (pop) {
+      pop.classList.add('hidden');
+      pop.classList.remove('is-bottom', 'is-visible');
+      pop.textContent = '';
+    }
+    if (activeTrigger) {
+      activeTrigger.classList.remove('is-open');
+      activeTrigger.setAttribute('aria-expanded', 'false');
+    }
+    activeTrigger = null;
+    isPinned = false;
+  };
+
+  const positionTooltip = (trigger, pop) => {
+    const rect = trigger.getBoundingClientRect();
+    const popW = pop.offsetWidth || 220;
+    const popH = pop.offsetHeight || 40;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+
+    let isBottom = rect.top < popH + 12;
+    let top = isBottom ? rect.bottom + 8 : rect.top - popH - 8;
+    if (isBottom && top + popH > vh - 12 && rect.top > vh - rect.bottom) {
+      isBottom = false;
+      top = Math.max(12, rect.top - popH - 8);
+    }
+
+    const centerX = rect.left + rect.width / 2;
+    const minLeft = 12;
+    const maxLeft = Math.max(minLeft, vw - popW - 12);
+    const left = Math.min(maxLeft, Math.max(minLeft, centerX - popW / 2));
+    const arrowX = Math.min(popW - 14, Math.max(14, centerX - left));
+
+    pop.classList.toggle('is-bottom', isBottom);
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+    pop.style.setProperty('--tip-arrow-x', `${Math.round(arrowX)}px`);
+  };
+
+  const showTooltip = (trigger, pinned = false) => {
+    const pop = getPopover();
+    if (!pop || !trigger) return;
+    const helpText = trigger.getAttribute('data-help') || '';
+    if (!helpText.trim()) return;
+    if (trigger.offsetParent === null) return;
+
+    if (activeTrigger && activeTrigger !== trigger) {
+      activeTrigger.classList.remove('is-open');
+      activeTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    activeTrigger = trigger;
+    isPinned = pinned;
+    trigger.classList.add('is-open');
+    trigger.setAttribute('aria-expanded', 'true');
+
+    pop.textContent = helpText;
+    pop.classList.remove('hidden', 'is-bottom', 'is-visible');
+    pop.style.left = '-9999px';
+    pop.style.top = '-9999px';
+    positionTooltip(trigger, pop);
+    requestAnimationFrame(() => {
+      if (activeTrigger === trigger) {
+        pop.classList.add('is-visible');
+      }
+    });
+  };
+
+  document.addEventListener('mouseover', (e) => {
+    const btn = e.target.closest?.('.help-tip-btn[data-help]');
+    if (!btn) return;
+    if (isPinned && activeTrigger === btn) return;
+    if (isPinned && activeTrigger !== btn) return;
+    clearHoverTimer();
+    hoverTimer = setTimeout(() => {
+      showTooltip(btn, false);
+    }, 110);
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    const btn = e.target.closest?.('.help-tip-btn[data-help]');
+    if (!btn) return;
+    if (e.relatedTarget && btn.contains(e.relatedTarget)) return;
+    clearHoverTimer();
+    if (!isPinned && activeTrigger === btn) {
+      hideTooltip();
+    }
+  });
+
+  document.addEventListener('focusin', (e) => {
+    const btn = e.target.closest?.('.help-tip-btn[data-help]');
+    if (!btn) return;
+    if (isPinned) return;
+    clearHoverTimer();
+    hoverTimer = setTimeout(() => {
+      showTooltip(btn, false);
+    }, 110);
+  });
+
+  document.addEventListener('focusout', (e) => {
+    const btn = e.target.closest?.('.help-tip-btn[data-help]');
+    if (!btn) return;
+    clearHoverTimer();
+    if (!isPinned && activeTrigger === btn) {
+      hideTooltip();
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest?.('.help-tip-btn[data-help]');
+    if (btn) {
+      e.stopPropagation();
+      e.preventDefault();
+      clearHoverTimer();
+      if (activeTrigger === btn && isPinned) {
+        hideTooltip();
+      } else {
+        showTooltip(btn, true);
+      }
+      return;
+    }
+    const pop = getPopover();
+    if (pop && pop.contains(e.target)) return;
+    if (activeTrigger) {
+      hideTooltip();
+    }
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    const btn = e.target.closest?.('.help-tip-btn[data-help]');
+    if (btn && (e.key === 'Enter' || e.key === ' ')) {
+      e.stopPropagation();
+      e.preventDefault();
+      clearHoverTimer();
+      if (activeTrigger === btn && isPinned) {
+        hideTooltip();
+      } else {
+        showTooltip(btn, true);
+      }
+      return;
+    }
+    if (e.key === 'Escape' && activeTrigger) {
+      hideTooltip();
+    }
+  }, true);
+
+  window.addEventListener('scroll', () => {
+    if (activeTrigger) hideTooltip();
+  }, { capture: true, passive: true });
+
+  window.addEventListener('resize', () => {
+    if (activeTrigger) hideTooltip();
+  }, { passive: true });
+
+  window.hideFinlogHelpTooltip = hideTooltip;
 }
 

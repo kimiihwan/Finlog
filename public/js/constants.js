@@ -47,7 +47,8 @@ const ACTION_SVGS = {
   transfer: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>`,
   pay: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5" fill="currentColor" fill-opacity="0.14"/><path d="M12 18h.01"/><path d="M9.5 8.5l2.5 2.5 3-3.5"/></svg>`,
   income: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4"/><path d="m6 10 6-6 6 6"/></svg>`,
-  cardSm: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.14"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>`
+  cardSm: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.14"/><line x1="2" y1="10" x2="22" y2="10"/><line x1="6" y1="15" x2="10" y2="15"/></svg>`,
+  layers: `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2" fill="currentColor" fill-opacity="0.18"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`
 };
 
 // Curated Duotone-Accented Household Ledger SVG Icons
@@ -303,6 +304,12 @@ function renderCatAvatarHtml(cat1, sizeClass = '') {
   return `<div class="cat-svg-avatar ${sizeClass}" style="background:${theme.softBg}; color:${theme.color}; --cat-color:${theme.color};">${theme.svg}</div>`;
 }
 
+const ALL_LEDGERS_KEY = '__all__';
+
+function isAllLedgersMode(key = typeof state !== 'undefined' ? state.currentUser : '') {
+  return key === ALL_LEDGERS_KEY;
+}
+
 const USER_LABELS = {
   woodam: '우담',
   heehwan: '희환',
@@ -393,6 +400,7 @@ function getLedgerById(id) {
 }
 
 function getLedgerLabel(id) {
+  if (id === ALL_LEDGERS_KEY) return '전체 합산';
   const list = getLedgersList();
   const exact = list.find((l) => l.id === id);
   if (exact && exact.name) return exact.name;
@@ -523,6 +531,7 @@ function computeLedgerPalette(hex, isDark = false) {
 
 function getCurrentUserAccentHex() {
   const u = (typeof state !== 'undefined' && state.currentUser) || 'heehwan';
+  if (isAllLedgersMode(u)) return '#4f46e5';
   const ledger = getLedgerById(u);
   if (ledger && ledger.color) return ledger.color;
   return USER_ACCENT_HEX[u] || '#4f46e5';

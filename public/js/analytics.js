@@ -325,12 +325,8 @@ function renderStackedBridgeComparison(currExps, baseline, ym) {
 
   if (items.length === 0) {
     container.innerHTML = `
-      <div class="empty-feed-state" style="padding: 40px 20px;">
-        <div class="cat-svg-avatar" style="background:var(--user-accent-soft, #eef2ff); color:var(--user-accent, #4f46e5); margin:0 auto 10px;">
-          ${FINLOG_ICON_MAP.chart}
-        </div>
-        <div style="font-weight:700; color:var(--text-main); margin-bottom:4px;">비교할 지출 데이터가 없습니다</div>
-        <div style="font-size:12.5px; color:var(--text-muted);">기준 기간 또는 당월에 지출 내역이 기록되면 증감 흐름을 자동으로 분석해 드립니다.</div>
+      <div class="empty-feed-state empty-one-line">
+        <span>비교 데이터 없음</span>
       </div>
     `;
     return;
@@ -452,9 +448,6 @@ function renderStackedBridgeComparison(currExps, baseline, ym) {
         <strong style="color: ${totalDiff > 0 ? '#e11d48' : totalDiff < 0 ? '#059669' : '#475569'};">
           ${formatSignedKRW(totalDiff)} (${totalDiff > 0 ? '+' : ''}${totalDiffPct}%)
         </strong>
-      </span>
-      <span style="font-size:12px; color:#64748b;">
-        기준: ${escapeHtml(baseline.detailLabel)} vs ${escapeHtml(formatMonthLabel(ym))}
       </span>
     </div>
   `;
@@ -808,7 +801,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
             toneCls = 'same';
             barWidth = item.amount > 0 ? Math.min(100, Math.max(4, item.pct)) : 0;
             modeBadgeText = '미설정';
-            subLeftText = '목표 미설정';
+            subLeftText = '';
             subRightHtml = `<span class="cat-glance-mom same">당월 비중 ${item.pct}%</span>`;
           }
         }
@@ -1592,12 +1585,8 @@ function renderMonthComparisonChartAndTable(currExps, baseline) {
 
   if (rows.length === 0) {
     boardEl.innerHTML = `
-      <div class="empty-feed-state" style="padding: 36px 20px;">
-        <div class="cat-svg-avatar" style="background:var(--user-accent-soft, #eef2ff); color:var(--user-accent, #4f46e5); margin:0 auto 10px;">
-          ${FINLOG_ICON_MAP.chart}
-        </div>
-        <div style="font-weight:700; color:var(--text-main); margin-bottom:4px;">비교할 지출 데이터가 없습니다</div>
-        <div style="font-size:12.5px; color:var(--text-muted);">선택한 비교 기간과 당월에 기록된 내역이 있으면 상세 막대 비교가 표시됩니다.</div>
+      <div class="empty-feed-state empty-one-line">
+        <span>비교 데이터 없음</span>
       </div>
     `;
     return;

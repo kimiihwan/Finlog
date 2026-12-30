@@ -108,11 +108,25 @@ function getMaxNavigableYearMonth() {
 // API helper (automatically sends active user & viewer headers)
 async function apiCall(url, options = {}) {
   const viewerUser = state.currentUser || 'heehwan';
+  const providedHeaders = options.headers || {};
+  const hasExplicitUserHeader = Object.keys(providedHeaders).some(
+    (k) => k.toLowerCase() === 'x-finlog-user'
+  );
+  let targetUser = viewerUser;
+  if (
+    !hasExplicitUserHeader &&
+    typeof isAllLedgersMode === 'function' &&
+    isAllLedgersMode(viewerUser) &&
+    /^\/api\/(categories|cards|ledgers|inbox)(\/|\?|$)/.test(String(url || ''))
+  ) {
+    targetUser =
+      (typeof getLedgersList === 'function' && getLedgersList()[0]?.id) || 'heehwan';
+  }
   const mergedHeaders = {
     'Content-Type': 'application/json',
-    'X-Finlog-User': viewerUser,
+    'X-Finlog-User': targetUser,
     'X-Finlog-Viewer': viewerUser,
-    ...(options.headers || {})
+    ...providedHeaders
   };
   let res;
   try {
@@ -138,20 +152,97 @@ async function apiCall(url, options = {}) {
 
 
 function recomputeActiveProfileData() {
+  const byMonth = {};
+  const incByMonth = {};
+
+  if (typeof isAllLedgersMode === 'function' && isAllLedgersMode()) {
+    const ledgers = getLedgersList();
+    const mergedAssets = [];
+    const mergedExpenses = [];
+    const mergedIncomes = [];
+    const mergedBudgets = {};
+
+    ledgers.forEach((ledger) => {
+      const prof = state.allProfiles?.[ledger.id] || {};
+      const ownerLabel = ledger.name || getLedgerLabel(ledger.id);
+      const ownerColor = ledger.color || '#4f46e5';
+
+      (Array.isArray(prof.assets) ? prof.assets : []).forEach((a) => {
+        mergedAssets.push({
+          ...a,
+          rawName: a.name,
+          _ownerKey: ledger.id,
+          _ownerLabel: ownerLabel,
+          _ownerColor: ownerColor
+        });
+      });
+
+      (Array.isArray(prof.expenses) ? prof.expenses : []).forEach((e) => {
+        const item = {
+          ...e,
+          entryType: resolveEntryType(e),
+          _ownerKey: ledger.id,
+          _ownerLabel: ownerLabel,
+          _ownerColor: ownerColor
+        };
+        mergedExpenses.push(item);
+        const ym = (item.datetime || '').slice(0, 7);
+        if (ym) {
+          if (!byMonth[ym]) byMonth[ym] = [];
+          byMonth[ym].push(item);
+        }
+      });
+
+      (Array.isArray(prof.incomes) ? prof.incomes : []).forEach((inc) => {
+        const item = {
+          ...inc,
+          _ownerKey: ledger.id,
+          _ownerLabel: ownerLabel,
+          _ownerColor: ownerColor
+        };
+        mergedIncomes.push(item);
+        const ym = String(item.datetime || '').slice(0, 7);
+        if (ym) {
+          if (!incByMonth[ym]) incByMonth[ym] = [];
+          incByMonth[ym].push(item);
+        }
+      });
+
+      const profBudgets = prof.budgets && typeof prof.budgets === 'object' ? prof.budgets : {};
+      Object.entries(profBudgets).forEach(([cat1, rawVal]) => {
+        const amt = Math.round(Number(rawVal) || 0);
+        if (amt > 0) {
+          mergedBudgets[cat1] = (mergedBudgets[cat1] || 0) + amt;
+        }
+      });
+    });
+
+    state.assets = mergedAssets;
+    state.expenses = mergedExpenses;
+    state.expensesByMonth = byMonth;
+    state.incomes = mergedIncomes;
+    state.incomesByMonth = incByMonth;
+    state.budgets = mergedBudgets;
+    return;
+  }
+
+  const activeLedger = typeof getLedgerById === 'function' ? getLedgerById(state.currentUser) : null;
   const ownerLabel = getLedgerLabel(state.currentUser);
+  const ownerColor = activeLedger?.color || '#4f46e5';
   state.assets = (state.rawAssets || []).map((a) => ({
     ...a,
     rawName: a.name,
     _ownerKey: state.currentUser,
-    _ownerLabel: ownerLabel
+    _ownerLabel: ownerLabel,
+    _ownerColor: ownerColor
   }));
-  const byMonth = {};
   state.expenses = (state.rawExpenses || []).map((e) => {
     const item = {
       ...e,
       entryType: resolveEntryType(e),
       _ownerKey: state.currentUser,
-      _ownerLabel: ownerLabel
+      _ownerLabel: ownerLabel,
+      _ownerColor: ownerColor
     };
     const ym = (item.datetime || '').slice(0, 7);
     if (ym) {
@@ -161,12 +252,12 @@ function recomputeActiveProfileData() {
     return item;
   });
   state.expensesByMonth = byMonth;
-  const incByMonth = {};
   state.incomes = (state.rawIncomes || []).map((inc) => {
     const item = {
       ...inc,
       _ownerKey: state.currentUser,
-      _ownerLabel: ownerLabel
+      _ownerLabel: ownerLabel,
+      _ownerColor: ownerColor
     };
     const ym = String(item.datetime || '').slice(0, 7);
     if (ym) {
@@ -187,7 +278,7 @@ function applyServerState(db, { preserveCurrentUser = false } = {}) {
     state.transferCategories = [...TRANSFER_CATEGORIES_FALLBACK];
   }
   if (!preserveCurrentUser && db.user) {
-    state.currentUser = db.user;
+    state.currentUser = db.user === ALL_LEDGERS_KEY ? ALL_LEDGERS_KEY : db.user;
   }
   if (typeof readAuthSession === 'function' && typeof saveAuthSession === 'function') {
     const activeSession = readAuthSession();
@@ -197,12 +288,19 @@ function applyServerState(db, { preserveCurrentUser = false } = {}) {
   }
   state.categories = db.categories || {};
   state.categoryMeta = db.categoryMeta || {};
-  const activeProfile = db.allProfiles?.[state.currentUser];
-  state.budgets = activeProfile?.budgets || db.budgets || {};
-  state.rawAssets = activeProfile?.assets || db.assets || [];
-  state.rawExpenses = activeProfile?.expenses || db.expenses || [];
-  state.rawIncomes = activeProfile?.incomes || db.incomes || [];
   state.allProfiles = db.allProfiles || {};
+  if (typeof isAllLedgersMode === 'function' && isAllLedgersMode()) {
+    state.budgets = {};
+    state.rawAssets = [];
+    state.rawExpenses = [];
+    state.rawIncomes = [];
+  } else {
+    const activeProfile = db.allProfiles?.[state.currentUser];
+    state.budgets = activeProfile?.budgets || db.budgets || {};
+    state.rawAssets = activeProfile?.assets || db.assets || [];
+    state.rawExpenses = activeProfile?.expenses || db.expenses || [];
+    state.rawIncomes = activeProfile?.incomes || db.incomes || [];
+  }
   if (db.profileCounts) {
     state.profileCounts = db.profileCounts;
   }

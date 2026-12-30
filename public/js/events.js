@@ -459,10 +459,22 @@ function bindExpenseEvents() {
   if (clearAllBudgetsBtn) {
     clearAllBudgetsBtn.addEventListener('click', clearAllBudgets);
   }
+  const budgetTargetSel = document.getElementById('budgetTargetLedgerSelect');
+  if (budgetTargetSel) {
+    budgetTargetSel.addEventListener('change', () => {
+      if (typeof renderBudgetModalInputs === 'function') {
+        renderBudgetModalInputs('', budgetTargetSel.value);
+      }
+    });
+  }
   const budgetFormEl = document.getElementById('budgetForm');
   if (budgetFormEl) {
     budgetFormEl.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const targetLedgerId =
+        typeof getBudgetTargetLedgerId === 'function'
+          ? getBudgetTargetLedgerId()
+          : state.currentUser || 'heehwan';
       const nextBudgets = {};
       document.querySelectorAll('#budgetCategoryInputsList .budget-cat-input').forEach((inp) => {
         const c1 = inp.dataset.cat1;
@@ -475,11 +487,16 @@ function bindExpenseEvents() {
         try {
           const res = await apiCall('/api/budgets', {
             method: 'PUT',
+            headers: { 'X-Finlog-User': targetLedgerId },
             body: JSON.stringify({ budgets: nextBudgets })
           });
           closeBudgetModal();
           applyServerState(res.state);
-          showToast('월별 목표 지출이 저장되었습니다.');
+          showToast(
+            typeof isAllLedgersMode === 'function' && isAllLedgersMode()
+              ? `'${getLedgerLabel(targetLedgerId)}' 월별 목표 지출이 저장되었습니다.`
+              : '월별 목표 지출이 저장되었습니다.'
+          );
         } catch (err) {
           showToast(err.message);
         }
@@ -528,9 +545,18 @@ function bindExpenseEvents() {
   document.getElementById('expCategory2').addEventListener('change', (e) => {
     if (state.expTxType === 'transfer' && state.expTransferSub === 'saving') {
       const formEl = document.getElementById('expenseForm');
-      const activeLedgerId = formEl?.dataset?.inboxItemId || state.expModalContext === 'home'
-        ? document.getElementById('expTargetLedger')?.value || formEl.dataset.ownerKey || state.currentUser
-        : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) || state.currentUser;
+      const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+      const useTargetSel =
+        Boolean(formEl?.dataset?.inboxItemId) ||
+        state.expModalContext === 'home' ||
+        (!document.getElementById('expenseId')?.value && isAllMode);
+      const activeLedgerId = useTargetSel
+        ? document.getElementById('expTargetLedger')?.value ||
+          formEl?.dataset?.ownerKey ||
+          getLedgersList()[0]?.id ||
+          'heehwan'
+        : (document.getElementById('expenseId')?.value && formEl?.dataset?.ownerKey) ||
+          (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser);
       autoMatchAccountBySubcategory(e.target.value, activeLedgerId);
     }
   });
@@ -556,10 +582,18 @@ function bindExpenseEvents() {
     }
     const formEl = document.getElementById('expenseForm');
     const expId = document.getElementById('expenseId').value;
-    const isScopedEdit = Boolean(formEl?.dataset?.inboxItemId) || state.expModalContext === 'home';
+    const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+    const isScopedEdit =
+      Boolean(formEl?.dataset?.inboxItemId) ||
+      state.expModalContext === 'home' ||
+      (!expId && isAllMode);
     const targetLedgerId = isScopedEdit
-      ? document.getElementById('expTargetLedger')?.value || formEl?.dataset?.ownerKey || state.currentUser
-      : (expId && formEl?.dataset?.ownerKey) || state.currentUser;
+      ? document.getElementById('expTargetLedger')?.value ||
+        formEl?.dataset?.ownerKey ||
+        getLedgersList()[0]?.id ||
+        'heehwan'
+      : (expId && formEl?.dataset?.ownerKey) ||
+        (isAllMode ? getLedgersList()[0]?.id || 'heehwan' : state.currentUser);
 
     await withButtonLoading(document.getElementById('saveQuickAssetBtn'), async () => {
       try {
@@ -698,10 +732,12 @@ function bindExpenseEvents() {
     const id = document.getElementById('expenseId').value;
     const txType = state.expTxType || 'expense';
     const isHomeCtx = state.expModalContext === 'home';
+    const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+    const fallbackLedgerId = getLedgersList()[0]?.id || 'heehwan';
     const targetUser = id
-      ? formEl?.dataset?.ownerKey || state.currentUser
-      : isHomeCtx
-      ? document.getElementById('expTargetLedger')?.value || state.currentUser
+      ? formEl?.dataset?.ownerKey || fallbackLedgerId
+      : isHomeCtx || isAllMode
+      ? document.getElementById('expTargetLedger')?.value || fallbackLedgerId
       : state.currentUser;
     const title = document.getElementById('expTitle').value.trim();
     const amount = parseCommaNumber(document.getElementById('expAmount').value);
@@ -964,12 +1000,26 @@ function bindAssetEvents() {
     }
   });
 
+  // Account Form Owner Ledger Sync
+  document.getElementById('assetOwnerLedger')?.addEventListener('change', (e) => {
+    const formEl = document.getElementById('assetForm');
+    if (formEl && !document.getElementById('assetId')?.value) {
+      formEl.dataset.ownerKey = e.target.value || getLedgersList()[0]?.id || 'heehwan';
+    }
+  });
+
   // Account Form Submit
   document.getElementById('assetForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const formEl = document.getElementById('assetForm');
     const id = document.getElementById('assetId').value;
-    const targetUser = (id && formEl?.dataset?.ownerKey) || state.currentUser;
+    const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+    const fallbackLedgerId = getLedgersList()[0]?.id || 'heehwan';
+    const targetUser = id
+      ? formEl?.dataset?.ownerKey || fallbackLedgerId
+      : isAllMode
+      ? document.getElementById('assetOwnerLedger')?.value || fallbackLedgerId
+      : state.currentUser;
     const payload = {
       name: document.getElementById('assetName').value,
       type: document.getElementById('assetType').value,
@@ -1108,11 +1158,17 @@ function bindCategoryAndSettingsEvents() {
   });
 
   document.getElementById('openDataModalBtn').addEventListener('click', () => {
+    const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+    dataModal.querySelectorAll('[data-single-ledger-only="true"]').forEach((el) => {
+      el.classList.toggle('hidden', isAllMode);
+    });
     const cardMeta = document.getElementById('settingsCardCountMeta');
     if (cardMeta && typeof getCardsList === 'function') {
       cardMeta.textContent = `${getCardsList().length}장`;
     }
-    renderMonthlyDeleteList();
+    if (!isAllMode) {
+      renderMonthlyDeleteList();
+    }
     dataModal.classList.remove('hidden');
   });
   document.getElementById('closeDataModalBtn').addEventListener('click', () => {
@@ -1138,34 +1194,39 @@ function bindCategoryAndSettingsEvents() {
 
   // CSV Download
   document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
     const assetNameMap = new Map(state.assets.map((a) => [a.id, a.name]));
-    const rows = [
-      [
-        '일시',
-        '유형',
-        '내용',
-        '사용장소',
-        '분류',
-        '상세분류',
-        '결제수단',
-        '카드명',
-        '저축입금계좌',
-        '금액(원)',
-        '할부여부',
-        '할부회차',
-        '할부원금(원)',
-        '메모'
-      ]
+    const headerRow = [
+      '일시',
+      ...(isAllMode ? ['가계부'] : []),
+      '유형',
+      '내용',
+      '사용장소',
+      '분류',
+      '상세분류',
+      '결제수단',
+      '카드명',
+      '저축입금계좌',
+      '금액(원)',
+      '할부여부',
+      '할부회차',
+      '할부원금(원)',
+      '메모'
     ];
+    const rows = [headerRow];
     const combined = [
       ...(state.expenses || []).map((e) => ({ ...e, _csvType: resolveEntryType(e) })),
       ...(state.incomes || []).map((inc) => ({ ...inc, _csvType: 'income' }))
     ].sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
 
     combined.forEach((e) => {
+      const ownerCol = isAllMode
+        ? [`"${String(e._ownerLabel || getLedgerLabel(e._ownerKey)).replace(/"/g, '""')}"`]
+        : [];
       if (e._csvType === 'income') {
         rows.push([
           e.datetime || '',
+          ...ownerCol,
           '수입',
           `"${String(e.title || '').replace(/"/g, '""')}"`,
           '',
@@ -1201,6 +1262,7 @@ function bindCategoryAndSettingsEvents() {
       const instTotal = isInst ? Number(e.installmentTotalAmount || e.amount * instMonths) : Number(e.amount || 0);
       rows.push([
         e.datetime || '',
+        ...ownerCol,
         isTransfer ? (isSaving ? '이체(저축)' : '이체') : '지출',
         `"${String(e.title || '').replace(/"/g, '""')}"`,
         `"${String(e.place || '').replace(/"/g, '""')}"`,

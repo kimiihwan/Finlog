@@ -112,10 +112,7 @@ function syncInboxBadges() {
     renderHomeDashboard();
   }
   if (typeof renderHeaderUserPopover === 'function') {
-    const pop = document.getElementById('headerUserPopover');
-    if (pop && !pop.classList.contains('hidden')) {
-      renderHeaderUserPopover();
-    }
+    renderHeaderUserPopover();
   }
 }
 
@@ -267,7 +264,8 @@ function syncInboxBulkBar(filteredItems) {
   const bulkBar = document.getElementById('inboxBulkBar');
   if (!bulkBar) return;
 
-  if (state.inboxStatusTab === 'confirmed') {
+  const totalCount = Number(state.inboxData?.counts?.total ?? 0);
+  if (state.inboxStatusTab === 'confirmed' || totalCount === 0 || !filteredItems || filteredItems.length === 0) {
     bulkBar.classList.add('hidden');
     bulkBar.classList.remove('has-selection');
     return;
@@ -468,12 +466,18 @@ function renderInboxExcelRowHtml(item) {
 
 function renderInboxView() {
   const counts = state.inboxData?.counts || { pending: 0, confirmed: 0, excluded: 0, total: 0 };
+  const totalCount = Number(counts.total ?? (Number(counts.pending || 0) + Number(counts.confirmed || 0) + Number(counts.excluded || 0)));
   const elPending = document.getElementById('inboxCountPending');
   const elConfirmed = document.getElementById('inboxCountConfirmed');
   const elExcluded = document.getElementById('inboxCountExcluded');
   if (elPending) elPending.textContent = String(counts.pending || 0);
   if (elConfirmed) elConfirmed.textContent = String(counts.confirmed || 0);
   if (elExcluded) elExcluded.textContent = String(counts.excluded || 0);
+
+  const filterBar = document.querySelector('#tab-inbox .inbox-filter-bar');
+  if (filterBar) {
+    filterBar.classList.toggle('hidden', totalCount === 0);
+  }
 
   document.querySelectorAll('#inboxStatusTabs .inbox-status-tab').forEach((btn) => {
     const active = btn.dataset.status === state.inboxStatusTab;
@@ -510,10 +514,18 @@ function renderInboxView() {
       confirmed: '확정 내역 없음',
       excluded: '제외 내역 없음'
     };
+    const pendingActionsHtml =
+      state.inboxStatusTab === 'pending'
+        ? `<div class="inbox-empty-actions">
+            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('toggleInboxUploadBtn')?.click()">엑셀 올리기</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('openGmailSyncModalBtn')?.click()">Gmail 연동</button>
+          </div>`
+        : '';
     listEl.innerHTML = `
       <div class="inbox-empty-state">
         <div class="inbox-empty-icon">${state.inboxStatusTab === 'pending' ? ACTION_SVGS.sparkle : ACTION_SVGS.folderEmpty}</div>
         <strong>${escapeHtml(emptyMsgMap[state.inboxStatusTab] || '내역 없음')}</strong>
+        ${pendingActionsHtml}
       </div>
     `;
     return;
