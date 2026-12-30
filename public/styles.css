@@ -7574,14 +7574,14 @@ body[data-color-mode="dark"] .modal-box,
 body[data-color-mode="dark"] .settings-section,
 body[data-color-mode="dark"] .settings-tile,
 body[data-color-mode="dark"] .cat-group-card {
-  background: #131c31 !important;
-  border-color: #23304a !important;
+  background: #131c31;
+  border-color: #23304a;
   color: #f1f5f9;
 }
 
 body[data-color-mode="dark"] .asset-hero-card {
-  background: linear-gradient(135deg, #131c31 0%, #172340 55%, #0f2926 100%) !important;
-  border-color: #263859 !important;
+  background: linear-gradient(135deg, #131c31 0%, #172340 55%, #0f2926 100%);
+  border-color: #263859;
 }
 
 body[data-color-mode="dark"] .expense-day-header {
@@ -7597,16 +7597,16 @@ body[data-color-mode="dark"] .stacked-bar-col,
 body[data-color-mode="dark"] .account-total-highlight,
 body[data-color-mode="dark"] .account-goal-box,
 body[data-color-mode="dark"] .empty-feed-state {
-  background: #17223b !important;
-  border-color: #263554 !important;
+  background: #17223b;
+  border-color: #263554;
   color: #f1f5f9;
 }
 
 body[data-color-mode="dark"] .expense-feed-item.clickable-row:hover,
 body[data-color-mode="dark"] .breakdown-item.clickable:hover,
 body[data-color-mode="dark"] .settings-tile:hover {
-  background: #1e2d4d !important;
-  border-color: var(--user-accent-border) !important;
+  background: #1e2d4d;
+  border-color: var(--user-accent-border);
 }
 
 body[data-color-mode="dark"] .expense-title,
@@ -8312,9 +8312,9 @@ body[data-color-mode="dark"] .user-popover-divider {
 /* Dark Mode Overrides for Main Hero Donut & Ranked Bar Chart */
 body[data-color-mode="dark"] .compact-compare-strip,
 body[data-color-mode="dark"] .exp-donut-hero-stage {
-  background: #0f172a !important;
-  border-color: #23304a !important;
-  box-shadow: none !important;
+  background: #0f172a;
+  border-color: #23304a;
+  box-shadow: none;
 }
 
 body[data-color-mode="dark"] .exp-donut-hero-stage .donut-center-count,
@@ -9580,45 +9580,46 @@ body[data-color-mode="dark"] .brand-logo {
 
 /* Dark Mode & Responsive Adjustments */
 body[data-color-mode="dark"] .app-shell::before {
-  background: #0b1120;
+  display: none;
+  content: none;
 }
 
 body[data-color-mode="dark"] .top-header {
-  background: linear-gradient(135deg, rgba(19, 28, 49, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%) !important;
-  border-color: #263554 !important;
-  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 body[data-color-mode="dark"] .month-selector-bar {
-  background: #0f172a !important;
-  border-color: #23304a !important;
+  background: #131c31;
+  border-color: #263554;
 }
 
 body[data-color-mode="dark"] .month-selector-bar > .icon-btn {
-  background: transparent !important;
-  border-color: transparent !important;
-  color: #94a3b8 !important;
+  background: transparent;
+  border-color: transparent;
+  color: #94a3b8;
 }
 
 body[data-color-mode="dark"] .month-selector-bar > .icon-btn:hover:not(:disabled) {
-  background: #1e293b !important;
-  color: #f8fafc !important;
+  background: #1e293b;
+  color: #f8fafc;
 }
 
 body[data-color-mode="dark"] .month-trigger-btn {
-  background: #17223b !important;
-  border-color: #293856 !important;
+  background: transparent;
+  border-color: transparent;
 }
 
 body[data-color-mode="dark"] #currentMonthBtn {
-  background: var(--user-accent-soft) !important;
-  color: var(--user-accent-text, #c7d2fe) !important;
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, #c7d2fe);
 }
 
 body[data-color-mode="dark"] .action-pill-btn {
-  background: #17223b !important;
-  border-color: #293856 !important;
-  color: #cbd5e1 !important;
+  background: #131c31;
+  border-color: #263554;
+  color: #cbd5e1;
 }
 
 body[data-color-mode="dark"] .feed-meta-sep {
@@ -9626,9 +9627,9 @@ body[data-color-mode="dark"] .feed-meta-sep {
 }
 
 body[data-color-mode="dark"] .exp-donut-hero-stage {
-  background: radial-gradient(circle at 50% 42%, #18233c 0%, #0f172a 78%) !important;
-  border-color: rgba(99, 102, 241, 0.42) !important;
-  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.55) !important;
+  background: #0f172a;
+  border-color: #263554;
+  box-shadow: none;
 }
 
 body[data-color-mode="dark"] .donut-stage-head {
@@ -11890,12 +11891,9 @@ body.is-inbox-view .top-header {
 
 /* Dark Mode Overrides for Banksalad Inbox */
 body[data-color-mode="dark"].is-inbox-view .top-header {
-  background: linear-gradient(135deg, rgba(6, 78, 59, 0.42) 0%, rgba(15, 23, 42, 0.96) 100%) !important;
-  border-color: rgba(52, 211, 153, 0.38) !important;
-  box-shadow:
-    0 12px 30px -8px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(16, 185, 129, 0.14),
-    inset 0 1px 0 rgba(52, 211, 153, 0.08) !important;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 body[data-color-mode="dark"] .inbox-pending-strip {
@@ -15689,83 +15687,6 @@ body[data-color-mode="dark"] .cf-strip-item.is-net.is-over strong {
   white-space: nowrap;
 }
 
-/* 5) Ultra-compact Density Overrides (#appShell only — #homeShell keeps its own rhythm) */
-.app-shell {
-  padding: 12px 16px 48px;
-}
-
-.top-header {
-  padding: 8px 14px;
-  margin-bottom: 10px;
-  border-radius: 14px;
-}
-
-.app-shell .brand-logo {
-  width: 30px;
-  height: 30px;
-}
-
-.app-shell .brand-logo-img {
-  width: 30px;
-  height: 30px;
-}
-
-.app-shell .brand-title {
-  font-size: 17px;
-}
-
-.main-tabs {
-  padding: 3px;
-  margin-bottom: 10px;
-}
-
-.tab-btn {
-  padding: 7px 14px;
-  font-size: 13px;
-}
-
-.app-shell .card {
-  padding: 13px 15px;
-  border-radius: 14px;
-}
-
-.mt-20 {
-  margin-top: 10px;
-}
-
-.expense-feed-list {
-  gap: 5px;
-}
-
-.expense-feed-item {
-  padding: 8px 11px;
-  gap: 10px;
-}
-
-.expense-feed-item .cat-svg-avatar {
-  width: 32px;
-  height: 32px;
-  min-width: 32px;
-}
-
-.feed-title {
-  font-size: 13.5px;
-}
-
-.feed-amount {
-  font-size: 14px;
-}
-
-.cat-filter-chip {
-  padding: 4px 9px;
-  font-size: 12px;
-}
-
-.cat-filter-chip .chip-svg-wrap {
-  width: 18px;
-  height: 18px;
-}
-
 /* Single backdrop scroll guarantee */
 .modal-box,
 #expenseModal .modal-box,
@@ -15778,20 +15699,8 @@ body[data-color-mode="dark"] .cf-strip-item.is-net.is-over strong {
   gap: 9px;
 }
 
-/* 6) 375px Mobile Responsive Safe (#appShell only for density rules) */
+/* 6) 375px Mobile Filter & Toolbar Safety */
 @media (max-width: 640px) {
-  .app-shell {
-    padding: 8px 10px 44px;
-  }
-
-  .top-header {
-    padding: 8px 10px;
-  }
-
-  .app-shell .card {
-    padding: 11px 12px;
-  }
-
   .tx-type-filter-bar {
     width: 100%;
     min-width: 0;
@@ -15810,5 +15719,1541 @@ body[data-color-mode="dark"] .cf-strip-item.is-net.is-over strong {
   .card-manage-toolbar {
     flex-wrap: wrap;
     gap: 8px;
+  }
+}
+
+/* ============================================================
+   DETAIL-TO-HOME HARMONIZATION LAYER (Calm & Scannable v2)
+   ============================================================ */
+
+/* A. Common Tokens, Cards & Controls */
+:root {
+  --fl-shell-max: 980px;
+  --fl-inbox-max: 1120px;
+  --fl-radius-card: 20px;
+  --fl-radius-inner: 16px;
+  --fl-radius-control: 12px;
+  --fl-radius-pill: 999px;
+  --fl-card-pad: 20px 22px;
+  --fl-section-gap: 18px;
+  --fl-shadow-card: 0 4px 16px -12px rgba(15, 23, 42, 0.14);
+  --fl-shadow-hero: 0 10px 30px -18px rgba(15, 23, 42, 0.14);
+  --fl-shadow-modal: 0 24px 60px -16px rgba(15, 23, 42, 0.24);
+  --fl-track-h: 6px;
+  --fl-track-bg: rgba(148, 163, 184, 0.22);
+}
+
+#appShell .card {
+  padding: var(--fl-card-pad);
+  border-radius: var(--fl-radius-card);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  box-shadow: var(--fl-shadow-card);
+}
+
+.app-shell .mt-20 {
+  margin-top: var(--fl-section-gap);
+}
+
+#appShell .btn-primary,
+.modal-box .btn-primary {
+  background: var(--user-accent);
+  border-color: var(--user-accent);
+  color: #ffffff;
+}
+
+#appShell .btn-primary:hover:not(:disabled),
+.modal-box .btn-primary:hover:not(:disabled) {
+  background: var(--user-accent-hover);
+  border-color: var(--user-accent-hover);
+}
+
+#appShell .count-pill,
+.modal-box .count-pill {
+  border-radius: var(--fl-radius-pill);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+#appShell .empty-feed-state,
+.modal-box .empty-feed-state {
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+#appShell input[type="text"],
+#appShell input[type="search"],
+#appShell input[type="number"],
+#appShell input[type="date"],
+#appShell select,
+#appShell .finlog-select-trigger,
+.modal-box input[type="text"],
+.modal-box input[type="search"],
+.modal-box input[type="number"],
+.modal-box input[type="date"],
+.modal-box select,
+.modal-box textarea,
+.modal-box .finlog-select-trigger {
+  border-radius: var(--fl-radius-control);
+}
+
+/* B. Shared App Shell (#appShell, .top-header, .month-selector-bar, .main-gnb-bar, .fab-add-expense-btn) */
+#appShell,
+.app-shell {
+  width: 100%;
+  max-width: var(--fl-shell-max);
+  margin: 0 auto;
+  padding: 18px 24px 80px;
+}
+
+body.is-inbox-view #appShell,
+body.is-inbox-view .app-shell {
+  max-width: var(--fl-inbox-max);
+}
+
+.app-shell::before {
+  display: none !important;
+  content: none;
+}
+
+.top-header,
+body.is-inbox-view .top-header {
+  position: static;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 2px;
+  margin-bottom: 14px;
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.app-shell .brand-logo,
+.app-shell .brand-logo-img {
+  width: 34px;
+  height: 34px;
+}
+
+.app-shell .brand-title {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.app-shell .header-actions .action-pill-btn {
+  height: 36px;
+  border-radius: var(--fl-radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+}
+
+.app-shell .header-actions .action-pill-btn.theme-toggle-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.month-selector-bar {
+  padding: 3px 5px;
+  border-radius: var(--fl-radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+  gap: 4px;
+}
+
+.month-selector-bar .month-trigger-btn {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 4px 10px;
+  border-radius: var(--fl-radius-pill);
+}
+
+.month-selector-bar .month-trigger-btn:hover,
+.month-selector-bar .month-trigger-btn.open {
+  background: var(--bg-subtle);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.month-selector-bar > .icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--fl-radius-pill);
+}
+
+#currentMonthBtn {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--fl-radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.main-tabs.main-gnb-bar {
+  border-radius: var(--fl-radius-pill);
+  padding: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 16px -12px rgba(15, 23, 42, 0.12);
+  margin-bottom: 18px;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.main-gnb-bar .tab-btn {
+  border-radius: var(--fl-radius-pill);
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  font-size: 13.5px;
+}
+
+.main-gnb-bar .tab-btn.active,
+.main-gnb-bar .tab-btn.active[data-accent="indigo"],
+.main-gnb-bar .tab-btn.active[data-accent="violet"],
+.main-gnb-bar .tab-btn.active[data-accent="emerald"] {
+  background: var(--user-accent);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px -8px var(--user-accent-glow);
+}
+
+.main-gnb-bar .tab-btn.active .main-tab-icon-wrap,
+.main-gnb-bar .tab-btn.active[data-accent="indigo"] .main-tab-icon-wrap,
+.main-gnb-bar .tab-btn.active[data-accent="violet"] .main-tab-icon-wrap,
+.main-gnb-bar .tab-btn.active[data-accent="emerald"] .main-tab-icon-wrap {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.main-gnb-bar .tab-btn.active .main-tab-meta-pill,
+.main-gnb-bar .tab-btn.active[data-accent="indigo"] .main-tab-meta-pill,
+.main-gnb-bar .tab-btn.active[data-accent="violet"] .main-tab-meta-pill,
+.main-gnb-bar .tab-btn.active[data-accent="emerald"] .main-tab-meta-pill {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+.fab-add-expense-btn {
+  border-radius: var(--fl-radius-pill);
+  height: 46px;
+  padding: 0 18px;
+  background: var(--user-accent);
+  border: 0;
+  color: #ffffff;
+  box-shadow: 0 10px 24px -8px var(--user-accent-glow), 0 3px 10px rgba(15, 23, 42, 0.14);
+}
+
+.fab-add-expense-btn:hover {
+  background: var(--user-accent-hover);
+}
+
+/* C. Tab 1: Transactions (#tab-expenses) */
+.inbox-pending-strip {
+  border-radius: var(--fl-radius-inner);
+  border: 1px solid var(--user-accent-border);
+  background: var(--user-accent-soft);
+  box-shadow: none;
+}
+
+#appShell .expense-donut-hero-card {
+  background: radial-gradient(60% 85% at 15% 0%, var(--user-ambient-1, rgba(79, 70, 229, 0.06)) 0%, transparent 72%), var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--fl-shadow-hero);
+}
+
+.donut-hero-header {
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+}
+
+.donut-hero-icon-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--fl-radius-control);
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text);
+  border: 1px solid var(--user-accent-border);
+}
+
+.expense-income-strip,
+.compact-compare-strip {
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  box-shadow: none;
+}
+
+.compact-compare-track {
+  height: var(--fl-track-h);
+  border-radius: var(--fl-radius-pill);
+  background: var(--fl-track-bg);
+}
+
+.exp-donut-hero-split {
+  grid-template-columns: minmax(236px, 248px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.exp-donut-hero-stage {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--fl-radius-inner);
+  box-shadow: none;
+}
+
+.breakdown-item.clickable {
+  border-radius: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  box-shadow: none;
+}
+
+.breakdown-item.clickable .breakdown-item-main {
+  gap: 4px;
+  flex-wrap: wrap;
+  row-gap: 3px;
+}
+
+.breakdown-item.clickable .breakdown-left {
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 92px;
+}
+
+.breakdown-item.clickable .breakdown-cat-title-line {
+  gap: 4px;
+}
+
+.breakdown-item.clickable .breakdown-cat-title-line strong {
+  font-size: 12.5px;
+  word-break: keep-all;
+}
+
+.breakdown-rank-num {
+  width: 15px;
+  height: 15px;
+  font-size: 9.5px;
+}
+
+.breakdown-share-tag {
+  padding: 1px 4px;
+  font-size: 10px;
+}
+
+.breakdown-right-meta {
+  gap: 4px;
+  margin-left: auto;
+}
+
+.breakdown-item.clickable:hover {
+  border-color: var(--user-accent-border);
+  background: var(--bg-card);
+}
+
+.breakdown-item.clickable.active {
+  border-color: var(--user-accent);
+  background: var(--user-accent-soft);
+}
+
+.cat-share-bar-track {
+  height: 5px;
+  border-radius: var(--fl-radius-pill);
+  background: var(--fl-track-bg);
+}
+
+.tx-type-filter-bar {
+  min-width: 184px;
+}
+
+.exp-sort-switcher {
+  min-width: 150px;
+}
+
+.filter-bar .search-input-wrap {
+  flex: 1 1 140px;
+  min-width: 130px;
+}
+
+.filter-bar .search-input-wrap input[type="search"] {
+  width: 100%;
+  border-radius: var(--fl-radius-control);
+}
+
+#filterCategory2,
+#filterPaymentMethod,
+.filter-bar .finlog-select {
+  min-width: 112px;
+}
+
+.filter-bar .finlog-select-trigger {
+  border-radius: var(--fl-radius-control);
+}
+
+.cat-filter-chip {
+  border-radius: var(--fl-radius-pill);
+  padding: 5px 11px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.cat-filter-chip.active {
+  background: var(--user-accent);
+  border-color: var(--user-accent);
+  color: #ffffff;
+}
+
+/* Pure hairline transaction feed */
+.expense-day-header {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  padding: 14px 4px 7px;
+  margin-top: 4px;
+  box-shadow: none;
+}
+
+.expense-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.expense-feed-item,
+.expense-feed-item.is-income,
+.expense-feed-item.is-transfer,
+.expense-feed-item.is-saving-transfer {
+  border: 0;
+  border-left: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 6px;
+  box-shadow: none;
+}
+
+.expense-feed-item:last-child {
+  border-bottom: 0;
+}
+
+.expense-feed-item:hover,
+.expense-feed-item.clickable-row:hover {
+  background: var(--bg-subtle);
+  border-radius: 10px;
+  transform: none;
+  box-shadow: none;
+}
+
+/* D. Tab 2: Monthly Closing Report (#tab-analytics) */
+#appShell .analytics-toolbar.card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 2px 2px 0;
+  margin-bottom: 16px;
+  border-radius: 0;
+}
+
+#appShell .report-generating-card {
+  border-radius: var(--fl-radius-card);
+  border: 1px solid var(--border-color);
+  background: radial-gradient(60% 85% at 50% 0%, var(--user-ambient-1, rgba(79, 70, 229, 0.06)) 0%, transparent 72%), var(--bg-card);
+  box-shadow: var(--fl-shadow-hero);
+}
+
+.report-gen-badge,
+.report-gen-icon-circle {
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text);
+}
+
+.report-gen-pulse-dot {
+  background: var(--user-accent);
+}
+
+.report-gen-progress-track {
+  height: var(--fl-track-h);
+  border-radius: var(--fl-radius-pill);
+  background: var(--fl-track-bg);
+}
+
+.report-gen-progress-fill {
+  background: var(--user-accent);
+}
+
+.period-summary-card,
+.comp-box {
+  border-radius: var(--fl-radius-inner);
+  padding: 14px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  box-shadow: none;
+}
+
+.period-summary-card:hover,
+.comp-box:hover {
+  background: var(--bg-card);
+  border-color: var(--user-accent-border);
+  transform: translateY(-1px);
+}
+
+.period-summary-card.active,
+.comp-box.active {
+  background: var(--bg-card);
+  border-color: var(--user-accent);
+  box-shadow: 0 6px 18px -12px var(--user-accent-glow);
+}
+
+.period-card-diff {
+  border-top: 1px solid var(--border-color);
+}
+
+.report-period-header {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.report-period-tabs {
+  border-radius: var(--fl-radius-pill);
+  padding: 3px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.report-period-tab {
+  border-radius: var(--fl-radius-pill);
+  padding: 6px 13px;
+}
+
+.report-period-tab.active {
+  background: var(--bg-card);
+  color: var(--user-accent-text);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.stacked-bridge-stage {
+  grid-template-columns: 132px 1fr 132px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--fl-radius-inner);
+}
+
+.stacked-bar-well {
+  width: 96px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.mom-comp-row {
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 6px;
+  box-shadow: none;
+}
+
+.mom-comp-row:last-child {
+  border-bottom: 0;
+}
+
+.mom-comp-row:hover {
+  background: var(--bg-subtle);
+  border-radius: 10px;
+}
+
+.mom-bar-track {
+  height: var(--fl-track-h);
+  border-radius: var(--fl-radius-pill);
+  background: var(--fl-track-bg);
+}
+
+/* E. Tab 3: Assets (#tab-assets) */
+#appShell .asset-hero-card {
+  background:
+    radial-gradient(60% 85% at 15% 0%, var(--user-ambient-1, rgba(79, 70, 229, 0.06)) 0%, transparent 72%),
+    radial-gradient(60% 85% at 85% 0%, rgba(5, 150, 105, 0.055) 0%, transparent 72%),
+    var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--fl-shadow-hero);
+}
+
+.hero-vault-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text);
+  border: 1px solid var(--user-accent-border);
+  box-shadow: none;
+}
+
+.asset-hero-card .stat-chip {
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.total-share-bar-section {
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  border-radius: 0;
+  background: transparent;
+  padding: 14px 0 0;
+  margin-top: 14px;
+}
+
+.hero-share-bar {
+  height: 8px;
+  border-radius: var(--fl-radius-pill);
+  background: var(--fl-track-bg);
+}
+
+#tab-assets .account-accumulation-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.account-card-rich {
+  border-radius: var(--fl-radius-card);
+  padding: 18px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  box-shadow: var(--fl-shadow-card);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.account-card-head {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.account-card-head > div:last-child {
+  flex-shrink: 0;
+}
+
+.account-head-left {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+.account-head-left > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.account-head-left > div > div {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.asset-item-name {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.kpi-badge,
+.account-share-badge-lg,
+.report-complete-pill,
+.vs-pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.slide-pill-btn.active {
+  background: var(--user-accent);
+  color: #ffffff;
+  box-shadow: 0 2px 6px var(--user-accent-glow);
+}
+
+.tile-icon.rose {
+  background: var(--rose-soft, #fff1f2);
+  color: var(--rose, #e11d48);
+}
+
+.tile-icon.violet {
+  background: rgba(124, 58, 237, 0.12);
+  color: #7c3aed;
+}
+
+.account-card-rich:hover {
+  border-color: var(--user-accent-border);
+  transform: translateY(-2px);
+}
+
+.account-card-rich.selected {
+  border-color: var(--user-accent);
+}
+
+.account-card-rich .account-total-highlight {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.account-card-rich .account-goal-bar,
+.account-card-rich .account-progress-bar {
+  height: var(--fl-track-h);
+  border-radius: var(--fl-radius-pill);
+  background: var(--fl-track-bg);
+}
+
+#tab-assets .analytics-grid-2 .chart-split {
+  grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+  gap: 16px;
+}
+
+#tab-assets .analytics-grid-2 .chart-split > .chart-canvas-wrap {
+  max-width: 160px;
+  flex-basis: 160px;
+}
+
+.selected-account-banner {
+  border-radius: var(--fl-radius-control);
+  box-shadow: none;
+}
+
+.data-table.compact-table th,
+.data-table.compact-table td {
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.data-table.compact-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* F. Tab 4: Banksalad Ledger (#tab-inbox) */
+#appShell .inbox-hero-card {
+  background: radial-gradient(60% 85% at 15% 0%, rgba(16, 185, 129, 0.07) 0%, transparent 72%), var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--fl-shadow-hero);
+}
+
+.inbox-status-tabs {
+  border-radius: var(--fl-radius-pill);
+  padding: 3px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.inbox-status-tab {
+  border-radius: var(--fl-radius-pill);
+}
+
+.inbox-dropzone {
+  border-radius: var(--fl-radius-inner);
+  border: 1.5px dashed var(--border-color);
+  background: var(--bg-subtle);
+}
+
+.inbox-bulk-bar {
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.inbox-excel-wrap {
+  border-radius: var(--fl-radius-inner);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.inbox-excel-table thead th,
+.inbox-excel-table tbody td {
+  border-right: 0;
+}
+
+.inbox-excel-table thead th {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.inbox-excel-table tbody td {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.inbox-excel-table thead th.sticky-right,
+.inbox-excel-table tbody td.sticky-right {
+  border-left: 1px solid var(--border-color);
+}
+
+/* G. Modals (9 types — single backdrop scroll preserved) */
+.modal-backdrop {
+  background: rgba(15, 23, 42, 0.44);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.modal-backdrop .modal-box,
+.modal-box {
+  border-radius: 22px;
+  padding: 22px 24px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  box-shadow: var(--fl-shadow-modal);
+  overflow: visible;
+  max-height: none;
+}
+
+.modal-header {
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-header .icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--fl-radius-pill);
+}
+
+.settings-section-card,
+.settings-action-tile,
+.budget-modal-summary-bar,
+.card-manage-item,
+.card-inline-form,
+.ledger-manage-card,
+.cat-group-card,
+.gmail-sync-status-banner,
+.gmail-step-card {
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  box-shadow: none;
+  overflow: visible;
+  max-height: none;
+}
+
+.settings-section-card,
+.cat-group-card,
+.card-inline-form {
+  border-radius: var(--fl-radius-inner);
+}
+
+/* H. Dark Mode Harmonization (matching #homeShell dark palette) */
+body[data-color-mode="dark"] #appShell .card,
+body[data-color-mode="dark"] .app-shell .card {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .top-header,
+body[data-color-mode="dark"].is-inbox-view .top-header {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+body[data-color-mode="dark"] .month-selector-bar,
+body[data-color-mode="dark"] .app-shell .header-actions .action-pill-btn,
+body[data-color-mode="dark"] .main-tabs.main-gnb-bar {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .month-selector-bar .month-trigger-btn {
+  background: transparent;
+  border-color: transparent;
+}
+
+body[data-color-mode="dark"] .month-selector-bar .month-trigger-btn:hover,
+body[data-color-mode="dark"] .month-selector-bar .month-trigger-btn.open {
+  background: #1e293b;
+}
+
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active,
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="indigo"],
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="violet"],
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="emerald"] {
+  background: var(--user-accent);
+  background: color-mix(in srgb, var(--user-accent) 76%, #0b1120);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+body[data-color-mode="dark"] .slide-pill-btn.active,
+body[data-color-mode="dark"] .seg-btn.active {
+  background: var(--user-accent);
+  background: color-mix(in srgb, var(--user-accent) 76%, #0b1120);
+  color: #ffffff;
+}
+
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active .main-tab-icon-wrap,
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="indigo"] .main-tab-icon-wrap,
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="violet"] .main-tab-icon-wrap,
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="emerald"] .main-tab-icon-wrap {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active .main-tab-meta-pill,
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="indigo"] .main-tab-meta-pill,
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="violet"] .main-tab-meta-pill,
+body[data-color-mode="dark"] .main-gnb-bar .tab-btn.active[data-accent="emerald"] .main-tab-meta-pill {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+body[data-color-mode="dark"] #appShell .empty-feed-state,
+body[data-color-mode="dark"] .modal-box .empty-feed-state {
+  background: #0f172a;
+  color: #94a3b8;
+  border: 0;
+}
+
+body[data-color-mode="dark"] #appShell .count-pill,
+body[data-color-mode="dark"] .modal-box .count-pill {
+  background: #0f172a;
+  border-color: #263554;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] #appShell .expense-donut-hero-card {
+  background: radial-gradient(60% 85% at 15% 0%, var(--user-ambient-1, rgba(99, 102, 241, 0.14)) 0%, transparent 72%), #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .donut-hero-header {
+  border-bottom-color: #263554;
+}
+
+body[data-color-mode="dark"] .expense-income-strip,
+body[data-color-mode="dark"] .compact-compare-strip {
+  background: #0f172a;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .exp-donut-hero-stage {
+  background: #0f172a;
+  border-color: #263554;
+  box-shadow: none;
+}
+
+body[data-color-mode="dark"] .breakdown-item.clickable {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .breakdown-item.clickable:hover {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: var(--user-accent-border);
+}
+
+body[data-color-mode="dark"] .breakdown-item.clickable.active {
+  background: var(--user-accent-soft);
+  border-color: var(--user-accent);
+}
+
+body[data-color-mode="dark"] .cat-filter-chip {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .cat-filter-chip.active {
+  background: var(--user-accent);
+  border-color: var(--user-accent);
+  color: #ffffff;
+}
+
+body[data-color-mode="dark"] .expense-day-header {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #263554;
+  border-radius: 0;
+}
+
+body[data-color-mode="dark"] .expense-feed-item,
+body[data-color-mode="dark"] .expense-feed-item.is-income,
+body[data-color-mode="dark"] .expense-feed-item.is-transfer,
+body[data-color-mode="dark"] .expense-feed-item.is-saving-transfer {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #263554;
+  border-radius: 0;
+}
+
+body[data-color-mode="dark"] .expense-feed-item:last-child {
+  border-bottom: 0;
+}
+
+body[data-color-mode="dark"] .expense-feed-item:hover,
+body[data-color-mode="dark"] .expense-feed-item.clickable-row:hover {
+  background: rgba(30, 41, 59, 0.72);
+  border-radius: 10px;
+}
+
+body[data-color-mode="dark"] #appShell .analytics-toolbar.card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+body[data-color-mode="dark"] #appShell .report-generating-card {
+  background: radial-gradient(60% 85% at 50% 0%, var(--user-ambient-1, rgba(99, 102, 241, 0.14)) 0%, transparent 72%), #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .period-summary-card,
+body[data-color-mode="dark"] .comp-box {
+  background: #0f172a;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .period-summary-card:hover,
+body[data-color-mode="dark"] .comp-box:hover {
+  background: #131c31;
+  border-color: var(--user-accent-border);
+}
+
+body[data-color-mode="dark"] .period-summary-card.active,
+body[data-color-mode="dark"] .comp-box.active {
+  background: #131c31;
+  border-color: var(--user-accent);
+}
+
+body[data-color-mode="dark"] .report-period-header {
+  border-bottom-color: #263554;
+}
+
+body[data-color-mode="dark"] .period-card-diff {
+  border-top-color: #263554;
+}
+
+body[data-color-mode="dark"] .report-period-tabs {
+  background: #0f172a;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .report-period-tab.active {
+  background: #1e293b;
+  color: var(--user-accent-text);
+}
+
+body[data-color-mode="dark"] .stacked-bridge-stage {
+  background: #0f172a;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .stacked-bar-well {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .stacked-bar-col {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .mom-comp-row {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #263554;
+  border-radius: 0;
+}
+
+body[data-color-mode="dark"] .mom-comp-row:last-child {
+  border-bottom: 0;
+}
+
+body[data-color-mode="dark"] .mom-comp-row:hover {
+  background: rgba(30, 41, 59, 0.72);
+  border-radius: 10px;
+}
+
+body[data-color-mode="dark"] #appShell .asset-hero-card {
+  background:
+    radial-gradient(60% 85% at 15% 0%, var(--user-ambient-1, rgba(99, 102, 241, 0.14)) 0%, transparent 72%),
+    radial-gradient(60% 85% at 85% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 72%),
+    #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .total-share-bar-section {
+  background: transparent;
+  border-color: transparent;
+  border-top: 1px solid #263554;
+}
+
+body[data-color-mode="dark"] .account-card-rich {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .account-card-rich .account-total-highlight {
+  background: transparent;
+  border: 0;
+}
+
+body[data-color-mode="dark"] .data-table.compact-table th,
+body[data-color-mode="dark"] .data-table.compact-table td {
+  border-bottom-color: #263554;
+}
+
+body[data-color-mode="dark"] #appShell .inbox-hero-card {
+  background: radial-gradient(60% 85% at 15% 0%, rgba(16, 185, 129, 0.12) 0%, transparent 72%), #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .inbox-excel-wrap {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .inbox-excel-table thead th {
+  background: #0f172a;
+  border-right: 0;
+  border-bottom-color: #263554;
+}
+
+body[data-color-mode="dark"] .inbox-excel-table tbody td {
+  background: #131c31;
+  border-right: 0;
+  border-bottom-color: #263554;
+}
+
+body[data-color-mode="dark"] .inbox-excel-table thead th.sticky-right,
+body[data-color-mode="dark"] .inbox-excel-table tbody td.sticky-right {
+  border-left-color: #263554;
+}
+
+body[data-color-mode="dark"] .inbox-excel-row:hover td,
+body[data-color-mode="dark"] .inbox-excel-row:hover td.sticky-right {
+  background: #1b2844;
+}
+
+body[data-color-mode="dark"] .modal-backdrop {
+  background: rgba(2, 6, 23, 0.68);
+}
+
+body[data-color-mode="dark"] .modal-backdrop .modal-box,
+body[data-color-mode="dark"] .modal-box {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .modal-header {
+  border-bottom-color: #263554;
+}
+
+body[data-color-mode="dark"] .settings-section-card,
+body[data-color-mode="dark"] .settings-action-tile,
+body[data-color-mode="dark"] .budget-modal-summary-bar,
+body[data-color-mode="dark"] .card-manage-item,
+body[data-color-mode="dark"] .card-inline-form,
+body[data-color-mode="dark"] .ledger-manage-card,
+body[data-color-mode="dark"] .cat-group-card,
+body[data-color-mode="dark"] .gmail-sync-status-banner,
+body[data-color-mode="dark"] .gmail-step-card {
+  background: #0f172a;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .settings-action-tile:hover {
+  background: rgba(30, 41, 59, 0.72);
+  border-color: var(--user-accent-border);
+}
+
+body[data-color-mode="dark"] .card-manage-item.is-editing {
+  background: #131c31;
+  border-color: var(--user-accent-border);
+}
+
+body[data-color-mode="dark"] .ledger-manage-card.is-current {
+  background: #131c31;
+  border-color: var(--user-accent);
+}
+
+/* Dark Mode: #dataModal remaining light boxes & tile icons */
+body[data-color-mode="dark"] .monthly-delete-item {
+  background: #0f172a;
+  border-color: #263554;
+  color: #f1f5f9;
+}
+
+body[data-color-mode="dark"] .settings-action-tile .tile-icon.indigo {
+  background: rgba(99, 102, 241, 0.2);
+  color: #a5b4fc;
+}
+
+body[data-color-mode="dark"] .settings-action-tile .tile-icon.rose {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+}
+
+body[data-color-mode="dark"] .settings-action-tile .tile-icon.emerald {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+
+body[data-color-mode="dark"] .settings-action-tile .tile-icon.sky {
+  background: rgba(56, 189, 248, 0.2);
+  color: #7dd3fc;
+}
+
+body[data-color-mode="dark"] .settings-action-tile .tile-icon.violet {
+  background: rgba(139, 92, 246, 0.22);
+  color: #c4b5fd;
+}
+
+body[data-color-mode="dark"] .settings-action-tile .tile-icon.slate {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .settings-action-tile .tile-icon.amber {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+}
+
+/* Dark Mode: Tab 1 badges & chips */
+body[data-color-mode="dark"] .day-wk-badge {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .day-wk-badge.sat {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+}
+
+body[data-color-mode="dark"] .day-wk-badge.sun {
+  background: rgba(244, 63, 94, 0.2);
+  color: #fda4af;
+}
+
+body[data-color-mode="dark"] .expense-day-count {
+  background: #1e293b;
+  color: #94a3b8;
+}
+
+body[data-color-mode="dark"] .place-badge-inline {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .feed-cat-tag {
+  color: #94a3b8;
+}
+
+body[data-color-mode="dark"] .breakdown-rank-num,
+body[data-color-mode="dark"] .breakdown-share-tag {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .donut-share-legend {
+  background: transparent;
+}
+
+body[data-color-mode="dark"] .donut-legend-chip {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .donut-legend-chip.active {
+  background: var(--user-accent-soft);
+  border-color: var(--user-accent);
+  color: #f8fafc;
+}
+
+/* Dark Mode: Tab 2 status pills */
+body[data-color-mode="dark"] .report-complete-pill {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+body[data-color-mode="dark"] .report-complete-pill.preview-mode {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+body[data-color-mode="dark"] .vs-pill {
+  background: #0f172a;
+  border-color: #263554;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .glance-status-pill.up,
+body[data-color-mode="dark"] .glance-status-pill.over {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.38);
+}
+
+body[data-color-mode="dark"] .glance-status-pill.down,
+body[data-color-mode="dark"] .glance-status-pill.ok {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+body[data-color-mode="dark"] .glance-status-pill.warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fcd34d;
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+body[data-color-mode="dark"] .glance-status-pill.same {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+body[data-color-mode="dark"] .bridge-diff-pill.up,
+body[data-color-mode="dark"] .mom-diff-badge.up,
+body[data-color-mode="dark"] .mom-banner-pill.up {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+  border-color: rgba(244, 63, 94, 0.38);
+}
+
+body[data-color-mode="dark"] .bridge-diff-pill.down,
+body[data-color-mode="dark"] .mom-diff-badge.down,
+body[data-color-mode="dark"] .mom-banner-pill.down {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+body[data-color-mode="dark"] .bridge-diff-pill.same,
+body[data-color-mode="dark"] .mom-diff-badge.same,
+body[data-color-mode="dark"] .mom-banner-pill.same {
+  background: #1e293b;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+
+/* Dark Mode: Tab 3 asset badges & filter pills */
+body[data-color-mode="dark"] .account-share-badge-lg {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+body[data-color-mode="dark"] .account-month-saving-pill {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+body[data-color-mode="dark"] .account-badge-inline {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+body[data-color-mode="dark"] .kpi-badge {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .kpi-badge.up {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+}
+
+body[data-color-mode="dark"] .kpi-badge.down,
+body[data-color-mode="dark"] .kpi-badge-saving {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+body[data-color-mode="dark"] .kpi-badge-indigo {
+  background: rgba(99, 102, 241, 0.2);
+  color: #a5b4fc;
+}
+
+body[data-color-mode="dark"] .acc-pill-btn {
+  background: #0f172a;
+  border-color: #263554;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .acc-pill-btn:hover {
+  background: #1e293b;
+  border-color: var(--user-accent-border);
+  color: #f8fafc;
+}
+
+body[data-color-mode="dark"] .acc-pill-btn.active {
+  background: var(--user-accent-soft);
+  border-color: var(--user-accent);
+  color: var(--user-accent-text, #f8fafc);
+}
+
+/* Dark Mode: #expenseModal pills & ledger badge */
+body[data-color-mode="dark"] .inst-mode-state-pill {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .inst-mode-state-pill.active {
+  background: var(--user-accent-soft);
+  border-color: var(--user-accent-border);
+  color: var(--user-accent-text, #e0e7ff);
+}
+
+body[data-color-mode="dark"] .expense-ledger-badge {
+  background: var(--user-accent-soft);
+  border-color: var(--user-accent-border);
+  color: var(--user-accent-text, #e0e7ff);
+}
+
+/* I. Responsive Rules (900px / 640px / 400px) */
+@media (max-width: 900px) {
+  .exp-donut-hero-split {
+    grid-template-columns: 1fr;
+  }
+
+  .analytics-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .period-summary-4-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stacked-bridge-stage {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  #appShell,
+  .app-shell {
+    padding: 10px 14px 84px;
+  }
+
+  #appShell .card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .app-shell .mt-20 {
+    margin-top: 14px;
+  }
+
+  .top-header,
+  body.is-inbox-view .top-header {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 2px 0;
+    margin-bottom: 12px;
+  }
+
+  .month-selector-bar {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+
+  .month-selector-bar .custom-month-picker-wrap {
+    display: flex;
+    justify-content: center;
+  }
+
+  .month-selector-bar .month-trigger-btn {
+    justify-content: center;
+  }
+
+  .app-shell .header-actions .action-pill-btn {
+    height: 34px;
+  }
+
+  .app-shell .header-actions .action-pill-btn.theme-toggle-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .main-tabs.main-gnb-bar {
+    padding: 3px;
+    margin-bottom: 14px;
+  }
+
+  .main-gnb-bar .tab-btn {
+    padding: 8px 6px;
+    font-size: 12.5px;
+  }
+
+  .period-summary-4-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .analytics-toolbar .section-heading {
+    font-size: 17px;
+    white-space: nowrap;
+    word-break: keep-all;
+  }
+
+  #tab-assets .account-accumulation-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tab-assets .analytics-grid-2 .chart-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #tab-assets .analytics-grid-2 .chart-split > .chart-canvas-wrap {
+    max-width: 200px;
+    margin: 0 auto;
+  }
+
+  .inbox-filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .inbox-search-wrap {
+    grid-column: 1 / -1;
+  }
+
+  .stacked-bridge-stage {
+    padding: 14px;
+  }
+
+  .modal-backdrop .modal-box {
+    border-radius: 22px 22px 0 0;
+    padding: 18px 16px 24px;
+  }
+}
+
+@media (max-width: 400px) {
+  #appShell,
+  .app-shell {
+    padding: 8px 10px 84px;
+  }
+
+  .main-gnb-bar .tab-btn {
+    padding: 7px 4px;
+    font-size: 12px;
+  }
+
+  .app-shell .brand-title {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 860px) {
+  body.is-inbox-view #appShell {
+    padding-bottom: 120px;
   }
 }
