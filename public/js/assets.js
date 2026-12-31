@@ -322,15 +322,23 @@ function renderAccountFilteredSavingsTable(savingExpenses, accMap, unlinkedSavin
 
   let filteredRecords = savingExpenses;
   if (state.selectedAccountFilter === 'ALL') {
+    const totalInitialSum = state.assets.reduce((s, a) => s + Number(a.initialAmount || 0), 0);
+    const totalLedgerSavingSum = savingExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
     bannerEl.innerHTML = `
-      <div><strong>전체 저축 자산</strong></div>
+      <div>
+        <strong>전체 저축 자산</strong>
+        <span class="banner-sub-meta">시작 전 ${formatKRW(totalInitialSum)} + 누적 저축 ${formatKRW(totalLedgerSavingSum)}</span>
+      </div>
       <div class="banner-total-accent saving">${formatKRW(totalSavingAsset)} (100%)</div>
     `;
   } else if (state.selectedAccountFilter === 'UNLINKED') {
     filteredRecords = savingExpenses.filter((e) => !e.linkedAssetId || !accMap[e.linkedAssetId]);
     const pct = totalSavingAsset > 0 ? Math.round((unlinkedSavingSum / totalSavingAsset) * 1000) / 10 : 0;
     bannerEl.innerHTML = `
-      <div><strong>미지정 저축</strong></div>
+      <div>
+        <strong>미지정 저축</strong>
+        <span class="banner-sub-meta">시작 전 0원 + 누적 저축 ${formatKRW(unlinkedSavingSum)}</span>
+      </div>
       <div class="banner-total-accent saving">${formatKRW(unlinkedSavingSum)} (${pct}%)</div>
     `;
   } else {

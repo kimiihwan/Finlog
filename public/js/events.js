@@ -1422,9 +1422,22 @@ function bindInboxEvents() {
   if (toggleUploadBtn) {
     toggleUploadBtn.addEventListener('click', () => {
       const panel = document.getElementById('inboxUploadPanel');
-      if (panel) panel.classList.toggle('hidden');
+      if (!panel) return;
+      const willOpen = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      if (willOpen) {
+        state.inboxUploadSender = state.currentUser === 'woodam' ? 'woodam' : 'heehwan';
+        if (typeof syncInboxUploadSourceUI === 'function') syncInboxUploadSourceUI();
+      }
     });
   }
+
+  document.getElementById('inboxUploadSourceSwitcher')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-upload-sender]');
+    if (!btn) return;
+    state.inboxUploadSender = btn.dataset.uploadSender === 'woodam' ? 'woodam' : 'heehwan';
+    if (typeof syncInboxUploadSourceUI === 'function') syncInboxUploadSourceUI();
+  });
 
   const openGmailBtn = document.getElementById('openGmailSyncModalBtn');
   if (openGmailBtn) {
@@ -1509,6 +1522,14 @@ function bindInboxEvents() {
       renderInboxView();
     });
   }
+  const filterSender = document.getElementById('inboxFilterSender');
+  if (filterSender) {
+    filterSender.addEventListener('change', () => {
+      state.inboxFilterSender = filterSender.value || 'ALL';
+      state.inboxSelectedIds = [];
+      renderInboxView();
+    });
+  }
   const filterType = document.getElementById('inboxFilterType');
   if (filterType) {
     filterType.addEventListener('change', () => {
@@ -1565,6 +1586,14 @@ function bindInboxEvents() {
     });
   }
 
+  const bulkSenderSel = document.getElementById('inboxBulkSenderSelect');
+  if (bulkSenderSel) {
+    bulkSenderSel.addEventListener('change', () => {
+      if (bulkSenderSel.value) {
+        handleInboxBulkAssignSender(bulkSenderSel.value);
+      }
+    });
+  }
   const bulkLedgerSel = document.getElementById('inboxBulkLedgerSelect');
   if (bulkLedgerSel) {
     bulkLedgerSel.addEventListener('change', () => {
@@ -1646,6 +1675,9 @@ function bindInboxEvents() {
   });
   document.getElementById('regenerateGmailTokenBtn')?.addEventListener('click', handleRegenerateGmailToken);
   document.getElementById('copyAppsScriptBtn')?.addEventListener('click', copyAppsScriptToClipboard);
+  document.getElementById('saveGmailSenderMapBtn')?.addEventListener('click', () => {
+    if (typeof handleSaveGmailSenderMap === 'function') handleSaveGmailSenderMap();
+  });
   document.getElementById('refreshSyncLogsBtn')?.addEventListener('click', async () => {
     const btn = document.getElementById('refreshSyncLogsBtn');
     await withButtonLoading(

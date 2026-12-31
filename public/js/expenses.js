@@ -341,7 +341,6 @@ window.setExpTxType = function (nextType) {
   const isEdit = Boolean(document.getElementById('expenseId')?.value);
   const isInbox = Boolean(formEl?.dataset?.inboxItemId);
   if (isEdit) return;
-  if (isInbox && valid === 'income') return;
 
   state.expTxType = valid;
   if (valid === 'transfer') {
@@ -1095,23 +1094,39 @@ function renderExpenseList(ym) {
   const c2Wrap = document.querySelector('.finlog-select[data-select-id="filterCategory2"]');
   const pmSelEl = document.getElementById('filterPaymentMethod');
   const pmWrap = document.querySelector('.finlog-select[data-select-id="filterPaymentMethod"]');
-  if (c2Wrap) c2Wrap.classList.toggle('hidden', hideExpOnlyFilters);
-  else if (c2SelEl) c2SelEl.classList.toggle('hidden', hideExpOnlyFilters);
-  if (pmWrap) pmWrap.classList.toggle('hidden', hideExpOnlyFilters);
-  else if (pmSelEl) pmSelEl.classList.toggle('hidden', hideExpOnlyFilters);
+  if (c2SelEl) {
+    c2SelEl.disabled = hideExpOnlyFilters;
+    c2SelEl.classList.remove('hidden');
+  }
+  if (c2Wrap) {
+    c2Wrap.classList.remove('hidden');
+    c2Wrap.classList.toggle('is-exp-only-disabled', hideExpOnlyFilters);
+    if (hideExpOnlyFilters) c2Wrap.setAttribute('title', '지출 내역 필터 전용');
+    else c2Wrap.removeAttribute('title');
+  }
+  if (pmSelEl) {
+    pmSelEl.disabled = hideExpOnlyFilters;
+    pmSelEl.classList.remove('hidden');
+  }
+  if (pmWrap) {
+    pmWrap.classList.remove('hidden');
+    pmWrap.classList.toggle('is-exp-only-disabled', hideExpOnlyFilters);
+    if (hideExpOnlyFilters) pmWrap.setAttribute('title', '지출 내역 필터 전용');
+    else pmWrap.removeAttribute('title');
+  }
+  if (typeof renderCustomSelectVisual === 'function') {
+    renderCustomSelectVisual('filterCategory2');
+    renderCustomSelectVisual('filterPaymentMethod');
+  }
 
   document.querySelectorAll('#expenseSortBar .exp-sort-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.expSort === state.expenseSortMode);
   });
 
-  // Render active filter notice bar if any filter is applied (including filterPm & filterTxType!)
+  // Render active filter notice bar only when real sub-filters/keyword are applied (AC-3: no jump on tx-type tab switch alone)
   const noticeBar = document.getElementById('activeFilterNoticeBar');
   if (noticeBar) {
     const activeBadges = [];
-    if (txTypeFilter !== 'ALL') {
-      const txLbl = txTypeFilter === 'income' ? '수입' : txTypeFilter === 'transfer' ? '이체' : '지출';
-      activeBadges.push(`<span class="active-filter-badge">유형: ${txLbl}</span>`);
-    }
     if (!hideExpOnlyFilters && filterC1 !== 'ALL') {
       activeBadges.push(`<span class="active-filter-badge">분류: ${escapeHtml(filterC1)}</span>`);
     }
@@ -1136,6 +1151,10 @@ function renderExpenseList(ym) {
     }
     if (rawKeyword) {
       activeBadges.push(`<span class="active-filter-badge">검색: "${escapeHtml(rawKeyword)}"</span>`);
+    }
+    if (activeBadges.length > 0 && txTypeFilter !== 'ALL') {
+      const txLbl = txTypeFilter === 'income' ? '수입' : txTypeFilter === 'transfer' ? '이체' : '지출';
+      activeBadges.unshift(`<span class="active-filter-badge">유형: ${txLbl}</span>`);
     }
 
     if (activeBadges.length > 0) {
@@ -1672,8 +1691,11 @@ function openNewExpenseModal({ txType = 'expense', context = 'ledger', month = '
   }
 
   // Show target ledger selector when invoked from Home Dashboard or All-Ledgers (__all__) view
+  const ledgerSenderRow = document.getElementById('expLedgerSenderRow');
+  const inboxSenderGroup = document.getElementById('expInboxSenderGroup');
   const targetLedgerGroup = document.getElementById('expTargetLedgerGroup');
   const targetLedgerSel = document.getElementById('expTargetLedger');
+  if (inboxSenderGroup) inboxSenderGroup.classList.add('hidden');
   if (showTargetLedgerPicker && targetLedgerSel) {
     targetLedgerSel.innerHTML = ledgers
       .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
@@ -1681,8 +1703,16 @@ function openNewExpenseModal({ txType = 'expense', context = 'ledger', month = '
     targetLedgerSel.value = defaultTargetLedger;
     targetLedgerSel.disabled = false;
     if (targetLedgerGroup) targetLedgerGroup.classList.remove('hidden');
-  } else if (targetLedgerGroup) {
-    targetLedgerGroup.classList.add('hidden');
+    if (ledgerSenderRow) {
+      ledgerSenderRow.classList.remove('hidden');
+      ledgerSenderRow.classList.add('is-single-col');
+    }
+  } else {
+    if (targetLedgerGroup) targetLedgerGroup.classList.add('hidden');
+    if (ledgerSenderRow) {
+      ledgerSenderRow.classList.add('hidden');
+      ledgerSenderRow.classList.remove('is-single-col');
+    }
   }
 
   // Set default date aligned with target month (future scheduled months fall back to today)
@@ -1924,10 +1954,22 @@ function resetExpenseForm() {
     originBanner.innerHTML = '';
     originBanner.classList.add('hidden');
   }
+  const ledgerSenderRow = document.getElementById('expLedgerSenderRow');
+  if (ledgerSenderRow) {
+    ledgerSenderRow.classList.add('hidden');
+    ledgerSenderRow.classList.remove('is-single-col');
+  }
   const targetLedgerGroup = document.getElementById('expTargetLedgerGroup');
   if (targetLedgerGroup) targetLedgerGroup.classList.add('hidden');
   const targetLedgerSel = document.getElementById('expTargetLedger');
   if (targetLedgerSel) targetLedgerSel.disabled = false;
+  const inboxSenderGroup = document.getElementById('expInboxSenderGroup');
+  if (inboxSenderGroup) inboxSenderGroup.classList.add('hidden');
+  const inboxSenderSel = document.getElementById('expInboxSenderKey');
+  if (inboxSenderSel) {
+    inboxSenderSel.value = '';
+    inboxSenderSel.disabled = false;
+  }
 
   document.getElementById('expenseInboxDraftBtn')?.classList.add('hidden');
   document.getElementById('expenseId').value = '';
@@ -1971,6 +2013,7 @@ function resetExpenseForm() {
   });
   [
     'expTargetLedger',
+    'expInboxSenderKey',
     'expCategory1',
     'expCategory2',
     'expIncomeCategory',

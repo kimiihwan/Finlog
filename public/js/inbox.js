@@ -66,6 +66,91 @@ function formatInboxExcelDatetime(dtStr) {
   return cleanTime ? `${shortDate} ${cleanTime}` : shortDate || '-';
 }
 
+function getInboxSenderMeta(senderKey) {
+  if (senderKey === 'heehwan') {
+    return { key: 'heehwan', label: '희환', cls: 'is-heehwan' };
+  }
+  if (senderKey === 'woodam') {
+    return { key: 'woodam', label: '우담', cls: 'is-woodam' };
+  }
+  return { key: '', label: '미지정', cls: 'is-unknown' };
+}
+
+function renderInboxSenderBadgeHtml(senderKey, emailFrom = '') {
+  const meta = getInboxSenderMeta(senderKey);
+  const titleText = emailFrom ? `${meta.label} · ${emailFrom}` : meta.label;
+  return `<span class="inbox-source-badge ${meta.cls}" title="${escapeHtml(titleText)}"><span class="inbox-source-dot" aria-hidden="true"></span><span>${escapeHtml(meta.label)}</span></span>`;
+}
+
+function getInboxItemEntryType(item) {
+  if (!item) return 'expense';
+  if (item.entryType === 'income' || item.rawType === '수입') return 'income';
+  if (item.entryType === 'transfer' || item.rawType === '이체' || item.category1 === '저축') return 'transfer';
+  return 'expense';
+}
+
+function getInboxTypeBadgeMeta(item) {
+  const t = getInboxItemEntryType(item);
+  if (t === 'income') return { type: 'income', label: '수입', cls: 'is-income' };
+  if (t === 'transfer') return { type: 'transfer', label: '이체', cls: 'is-transfer' };
+  return { type: 'expense', label: '지출', cls: 'is-expense' };
+}
+
+function formatInboxRawAmountText(item) {
+  const hasRawAmt = item && item.rawAmount !== undefined && item.rawAmount !== null && item.rawAmount !== '';
+  const rawNum = hasRawAmt ? Number(item.rawAmount) : Number(item?.amount || 0);
+  const absNum = Math.abs(rawNum || 0);
+  const cur = String(item?.currency || 'KRW').toUpperCase();
+  const isFx = Boolean(item?.isForeignCurrency) && cur !== 'KRW';
+  const entryType = getInboxItemEntryType(item);
+
+  let sign = '';
+  if (hasRawAmt && rawNum < 0) sign = '-';
+  else if (hasRawAmt && rawNum > 0) sign = '+';
+  else if (absNum > 0) {
+    if (entryType === 'income') sign = '+';
+    else if (entryType === 'expense') sign = item?.isRefund ? '+' : '-';
+  }
+
+  if (isFx) {
+    const formattedFx = absNum.toLocaleString('ko-KR', {
+      minimumFractionDigits: Number.isInteger(absNum) ? 0 : 2,
+      maximumFractionDigits: 2
+    });
+    return `${cur} ${sign}${formattedFx}`;
+  }
+  const rounded = Math.round(absNum);
+  return `${sign}${rounded.toLocaleString('ko-KR')}원`;
+}
+
+function formatInboxRawAmountHtml(item) {
+  const text = formatInboxRawAmountText(item);
+  const entryType = getInboxItemEntryType(item);
+  let cls = 'is-expense';
+  if (item?.isRefund) cls = 'is-refund';
+  else if (entryType === 'income') cls = 'is-income';
+  else if (entryType === 'transfer') cls = 'is-transfer';
+
+  const rawAbs = Math.abs(Number(item?.rawAmount ?? item?.amount ?? 0));
+  const editedAmt = Math.round(Number(item?.amount || 0));
+  const isFx = Boolean(item?.isForeignCurrency) && String(item?.currency || 'KRW').toUpperCase() !== 'KRW';
+  const titleAttr =
+    !isFx && editedAmt > 0 && Math.abs(editedAmt - rawAbs) >= 1
+      ? ` title="${escapeHtml(`반영 금액: ${formatKRW(editedAmt)}`)}"`
+      : '';
+  return `<strong class="inbox-item-amount ${cls}"${titleAttr}>${escapeHtml(text)}</strong>`;
+}
+
+function syncInboxUploadSourceUI() {
+  const active = state.inboxUploadSender === 'woodam' ? 'woodam' : 'heehwan';
+  state.inboxUploadSender = active;
+  document.querySelectorAll('#inboxUploadSourceSwitcher [data-upload-sender]').forEach((btn) => {
+    const isAct = btn.dataset.uploadSender === active;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+  });
+}
+
 function maskInboxToken(token) {
   const str = String(token || '');
   if (!str) return '미발급';
@@ -174,14 +259,22 @@ function getFilteredInboxItems() {
         const ym = String(it.datetime || it.rawDate || '').slice(0, 7);
         if (ym !== state.inboxFilterMonth) return false;
       }
+      if (state.inboxFilterSender && state.inboxFilterSender !== 'ALL') {
+        if (state.inboxFilterSender === 'unknown') {
+          if (it.senderKey) return false;
+        } else if (it.senderKey !== state.inboxFilterSender) {
+          return false;
+        }
+      }
       if (state.inboxFilterType !== 'ALL') {
-        const t = it.rawType || '지출';
+        const t = it.rawType || (it.entryType === 'income' ? '수입' : it.entryType === 'transfer' ? '이체' : '지출');
         if (t !== state.inboxFilterType) return false;
       }
       if (state.inboxFilterLedger !== 'ALL') {
         if (it.targetLedgerId !== state.inboxFilterLedger) return false;
       }
       if (keyword) {
+        const senderLabel = getInboxSenderMeta(it.senderKey).label;
         const hay = [
           it.title,
           it.rawTitle,
@@ -191,8 +284,11 @@ function getFilteredInboxItems() {
           it.paymentMethod,
           it.category1,
           it.category2,
+          it.incomeCategory,
           it.rawCategory1,
-          it.rawCategory2
+          it.rawCategory2,
+          it.emailFrom,
+          senderLabel
         ]
           .filter(Boolean)
           .join(' ')
@@ -237,9 +333,19 @@ function syncInboxFilterOptions() {
     ledgerSel.value = state.inboxFilterLedger;
   }
 
+  const senderSel = document.getElementById('inboxFilterSender');
+  if (senderSel) {
+    senderSel.value = state.inboxFilterSender || 'ALL';
+  }
+
   const typeSel = document.getElementById('inboxFilterType');
   if (typeSel) {
     typeSel.value = state.inboxFilterType || 'ALL';
+  }
+
+  const bulkSenderSel = document.getElementById('inboxBulkSenderSelect');
+  if (bulkSenderSel && !bulkSenderSel.value) {
+    bulkSenderSel.value = '';
   }
 
   const bulkLedgerSel = document.getElementById('inboxBulkLedgerSelect');
@@ -254,9 +360,14 @@ function syncInboxFilterOptions() {
   }
 
   if (typeof renderCustomSelectVisual === 'function') {
-    ['inboxFilterMonth', 'inboxFilterType', 'inboxFilterLedger', 'inboxBulkLedgerSelect'].forEach((id) =>
-      renderCustomSelectVisual(id)
-    );
+    [
+      'inboxFilterMonth',
+      'inboxFilterSender',
+      'inboxFilterType',
+      'inboxFilterLedger',
+      'inboxBulkSenderSelect',
+      'inboxBulkLedgerSelect'
+    ].forEach((id) => renderCustomSelectVisual(id));
   }
 }
 
@@ -265,12 +376,48 @@ function syncInboxBulkBar(filteredItems) {
   if (!bulkBar) return;
 
   const totalCount = Number(state.inboxData?.counts?.total ?? 0);
-  if (state.inboxStatusTab === 'confirmed' || totalCount === 0 || !filteredItems || filteredItems.length === 0) {
+  if (totalCount === 0) {
     bulkBar.classList.add('hidden');
     bulkBar.classList.remove('has-selection');
     return;
   }
   bulkBar.classList.remove('hidden');
+
+  const isConfirmedTab = state.inboxStatusTab === 'confirmed';
+  const isPendingTab = state.inboxStatusTab === 'pending';
+
+  const selectAllLabel = bulkBar.querySelector('.inbox-select-all-label');
+  const summaryEl = document.getElementById('inboxSelectedSummary');
+  const confirmedNoteEl = document.getElementById('inboxBulkConfirmedNote');
+  const bulkSenderSel = document.getElementById('inboxBulkSenderSelect');
+  const bulkSenderWrap = document.querySelector('.finlog-select[data-select-id="inboxBulkSenderSelect"]');
+  const bulkLedgerSel = document.getElementById('inboxBulkLedgerSelect');
+  const bulkLedgerWrap = document.querySelector('.finlog-select[data-select-id="inboxBulkLedgerSelect"]');
+  const bulkExcludeBtn = document.getElementById('inboxBulkExcludeBtn');
+  const bulkConfirmBtn = document.getElementById('inboxBulkConfirmBtn');
+  const bulkRestoreBtn = document.getElementById('inboxBulkRestoreBtn');
+
+  if (isConfirmedTab) {
+    bulkBar.classList.remove('has-selection');
+    if (selectAllLabel) selectAllLabel.classList.add('hidden');
+    if (summaryEl) summaryEl.classList.add('hidden');
+    if (confirmedNoteEl) {
+      confirmedNoteEl.textContent = `확정된 내역은 각 행의 [취소]로 되돌릴 수 있어요 · 총 ${filteredItems.length}건`;
+      confirmedNoteEl.classList.remove('hidden');
+    }
+    if (bulkSenderSel) bulkSenderSel.classList.add('hidden');
+    if (bulkSenderWrap) bulkSenderWrap.classList.add('hidden');
+    if (bulkLedgerSel) bulkLedgerSel.classList.add('hidden');
+    if (bulkLedgerWrap) bulkLedgerWrap.classList.add('hidden');
+    if (bulkExcludeBtn) bulkExcludeBtn.classList.add('hidden');
+    if (bulkConfirmBtn) bulkConfirmBtn.classList.add('hidden');
+    if (bulkRestoreBtn) bulkRestoreBtn.classList.add('hidden');
+    return;
+  }
+
+  if (selectAllLabel) selectAllLabel.classList.remove('hidden');
+  if (summaryEl) summaryEl.classList.remove('hidden');
+  if (confirmedNoteEl) confirmedNoteEl.classList.add('hidden');
 
   const selectableIds = filteredItems
     .filter((it) => it.status === state.inboxStatusTab)
@@ -294,20 +441,19 @@ function syncInboxBulkBar(filteredItems) {
     tableSelectAllCheck.indeterminate = isIndeterminate;
   }
 
-  const summaryEl = document.getElementById('inboxSelectedSummary');
   if (summaryEl) {
     summaryEl.textContent = `${activeSelectedCount}건 선택됨`;
   }
 
   bulkBar.classList.toggle('has-selection', activeSelectedCount > 0);
 
-  const isPendingTab = state.inboxStatusTab === 'pending';
-  const bulkLedgerSel = document.getElementById('inboxBulkLedgerSelect');
-  const bulkLedgerWrap = document.querySelector('.finlog-select[data-select-id="inboxBulkLedgerSelect"]');
-  const bulkExcludeBtn = document.getElementById('inboxBulkExcludeBtn');
-  const bulkConfirmBtn = document.getElementById('inboxBulkConfirmBtn');
-  const bulkRestoreBtn = document.getElementById('inboxBulkRestoreBtn');
-
+  if (bulkSenderSel) {
+    bulkSenderSel.classList.remove('hidden');
+    bulkSenderSel.disabled = activeSelectedCount === 0;
+  }
+  if (bulkSenderWrap) {
+    bulkSenderWrap.classList.remove('hidden');
+  }
   if (bulkLedgerSel) {
     bulkLedgerSel.classList.toggle('hidden', !isPendingTab);
     bulkLedgerSel.disabled = activeSelectedCount === 0;
@@ -316,6 +462,7 @@ function syncInboxBulkBar(filteredItems) {
     bulkLedgerWrap.classList.toggle('hidden', !isPendingTab);
   }
   if (typeof renderCustomSelectVisual === 'function') {
+    renderCustomSelectVisual('inboxBulkSenderSelect');
     renderCustomSelectVisual('inboxBulkLedgerSelect');
   }
   if (bulkExcludeBtn) {
@@ -341,27 +488,25 @@ function renderInboxExcelRowHtml(item) {
   const dtStr = item.datetime || (item.rawDate ? `${item.rawDate}T${item.rawTime || '00:00'}` : '');
   const dtFormatted = formatInboxExcelDatetime(dtStr);
   const dtFullTitle = dtStr ? dtStr.replace('T', ' ').slice(0, 16) : '-';
-  const itemAmount = Number(item.amount || Math.abs(item.rawAmount || 0));
-
-  const cat1Keys = Object.keys(state.categories || {});
-  const curCat1 = cat1Keys.includes(item.category1) ? item.category1 : item.category1 || cat1Keys[0] || '기타';
-  const cat2List =
-    state.categories?.[curCat1] && state.categories[curCat1].length > 0
-      ? state.categories[curCat1]
-      : ['기타'];
-  const curCat2 = item.category2 || cat2List[0];
 
   const targetLedgerId =
     (isConfirmed ? item.confirmedLedgerId : item.targetLedgerId) || item.targetLedgerId || 'heehwan';
   const ledger = getLedgerById(targetLedgerId);
-  const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
-  const pal = computeLedgerPalette(ledger?.color || '#4f46e5', isDark);
+  const targetLedgerLabel = ledger?.name || getLedgerLabel(targetLedgerId);
 
-  const ledgerAssets = getAssetsForLedger(targetLedgerId);
-  const linkedAssetName =
-    curCat1 === '저축' && item.linkedAssetId
-      ? ledgerAssets.find((a) => a.id === item.linkedAssetId)?.name || ''
-      : '';
+  const typeMeta = getInboxTypeBadgeMeta(item);
+  const rawTypeLabel = item.rawType || typeMeta.label;
+  const typeTitleAttr =
+    item.rawType && item.rawType !== typeMeta.label ? ` title="${escapeHtml(`원본: ${rawTypeLabel}`)}"` : '';
+
+  const rawCat1 = item.rawCategory1 || item.category1 || '-';
+  const rawCat2 = item.rawCategory2 || item.incomeCategory || item.category2 || '';
+  const rawCatText = rawCat2 ? `${rawCat1} > ${rawCat2}` : rawCat1;
+  const mappedCatText =
+    typeMeta.type === 'income'
+      ? `반영: 수입 · ${item.incomeCategory || item.category2 || rawCat2 || '기타수입'}`
+      : `반영: ${item.category1 || '-'} > ${item.category2 || '-'}`;
+  const catTitleAttr = ` title="${escapeHtml(`${rawCatText}\n${mappedCatText}`)}"`;
 
   const inlineBadges = [];
   if (isDupSuspect && isPending) {
@@ -381,9 +526,23 @@ function renderInboxExcelRowHtml(item) {
   if (status === 'excluded') {
     inlineBadges.push(`<span class="inbox-status-pill excluded">${escapeHtml(item.autoExcludeReason || '제외')}</span>`);
   }
+  if (targetLedgerId && (targetLedgerId !== item.senderKey || isConfirmed)) {
+    inlineBadges.push(`<span class="inbox-target-arrow-pill" title="반영 대상 가계부">→ ${escapeHtml(targetLedgerLabel)}</span>`);
+  }
 
   const safeId = escapeHtml(item.id);
   const displayTitle = item.title || item.rawTitle || '-';
+  const titleTooltip =
+    item.title && item.rawTitle && item.title !== item.rawTitle
+      ? `${displayTitle} (원본: ${item.rawTitle})`
+      : displayTitle;
+
+  const pmText = item.paymentMethod || '-';
+  const memoText = item.memo || item.rawMemo || '-';
+  const memoTooltip =
+    item.memo && item.rawMemo && item.memo !== item.rawMemo
+      ? `${item.memo} (원본: ${item.rawMemo})`
+      : memoText;
 
   let actionsHtml = '';
   if (isPending) {
@@ -424,36 +583,32 @@ function renderInboxExcelRowHtml(item) {
             : `<span class="inbox-cell-muted">-</span>`
         }
       </td>
-      <td class="col-ledger">
-        <span class="inbox-ledger-pill" style="background:${pal.soft}; color:${pal.text}; border-color:${pal.border};">
-          <span class="inbox-ledger-pill-icon">${getLedgerIconSvg(ledger?.iconKey)}</span>
-          <span>${escapeHtml(ledger?.name || getLedgerLabel(targetLedgerId))}</span>
-        </span>
+      <td class="col-source" data-label="출처">
+        ${renderInboxSenderBadgeHtml(item.senderKey, item.emailFrom || '')}
       </td>
-      <td class="col-dt" title="${escapeHtml(dtFullTitle)}">${escapeHtml(dtFormatted)}</td>
-      <td class="col-title">
+      <td class="col-dt" data-label="일시" title="${escapeHtml(dtFullTitle)}">${escapeHtml(dtFormatted)}</td>
+      <td class="col-type" data-label="타입">
+        <span class="inbox-type-badge ${typeMeta.cls}"${typeTitleAttr}>${escapeHtml(typeMeta.label)}</span>
+      </td>
+      <td class="col-raw-cat" data-label="분류"${catTitleAttr}>
+        <span class="inbox-excel-raw-cat-text">${escapeHtml(rawCatText)}</span>
+      </td>
+      <td class="col-title" data-label="내용">
         <div class="inbox-excel-title-cell">
-          <button type="button" class="inbox-excel-title-btn" data-action="detail" data-id="${safeId}" title="${escapeHtml(displayTitle)}">
+          <button type="button" class="inbox-excel-title-btn" data-action="detail" data-id="${safeId}" title="${escapeHtml(titleTooltip)}">
             ${escapeHtml(displayTitle)}
           </button>
           ${inlineBadges.length ? `<div class="inbox-excel-chips">${inlineBadges.join('')}</div>` : ''}
         </div>
       </td>
-      <td class="col-rec">
-        <div class="inbox-excel-rec-cell">
-          <div class="inbox-excel-cat-line">
-            ${renderCatAvatarHtml(curCat1, 'xs')}
-            <span class="inbox-excel-cat-text">${escapeHtml(curCat1)} &gt; ${escapeHtml(curCat2)}</span>
-          </div>
-          ${
-            curCat1 === '저축' && linkedAssetName
-              ? `<span class="inbox-excel-asset">${ACTION_SVGS.bank}<span>${escapeHtml(linkedAssetName)}</span></span>`
-              : ''
-          }
-        </div>
+      <td class="col-amount text-right" data-label="금액">
+        ${formatInboxRawAmountHtml(item)}
       </td>
-      <td class="col-amount text-right">
-        <strong class="inbox-item-amount ${item.isRefund ? 'is-refund' : ''}">${formatKRW(itemAmount)}</strong>
+      <td class="col-pm" data-label="결제수단" title="${escapeHtml(pmText)}">
+        <span class="inbox-excel-ellipsis">${escapeHtml(pmText)}</span>
+      </td>
+      <td class="col-memo" data-label="메모" title="${escapeHtml(memoTooltip)}">
+        <span class="inbox-excel-ellipsis">${escapeHtml(memoText)}</span>
       </td>
       <td class="col-actions sticky-right">
         <div class="inbox-excel-actions">
@@ -532,10 +687,20 @@ function renderInboxView() {
   }
 
   const isConfirmedTab = state.inboxStatusTab === 'confirmed';
-  const totalSum = filtered.reduce(
-    (acc, it) => acc + Number(it.amount || Math.abs(it.rawAmount || 0)),
-    0
-  );
+  let expSum = 0;
+  let incSum = 0;
+  let trSum = 0;
+  filtered.forEach((it) => {
+    const absAmt = Math.abs(Number(it.amount || it.rawAmount || 0));
+    const t = getInboxItemEntryType(it);
+    if (t === 'income') incSum += absAmt;
+    else if (t === 'transfer') trSum += absAmt;
+    else expSum += absAmt;
+  });
+  const footerSumParts = [];
+  if (expSum > 0) footerSumParts.push(`<span class="inbox-sum-expense">지출 <strong>-${formatKRW(expSum)}</strong></span>`);
+  if (incSum > 0) footerSumParts.push(`<span class="inbox-sum-income">수입 <strong>+${formatKRW(incSum)}</strong></span>`);
+  if (trSum > 0) footerSumParts.push(`<span class="inbox-sum-transfer">이체 <strong>⇄${formatKRW(trSum)}</strong></span>`);
 
   listEl.innerHTML = `
     <div class="inbox-excel-wrap">
@@ -545,11 +710,14 @@ function renderInboxView() {
             <th class="col-check">
               ${!isConfirmedTab ? `<input type="checkbox" class="inbox-table-select-all" aria-label="전체 선택" />` : ''}
             </th>
-            <th class="col-ledger">반영 가계부</th>
+            <th class="col-source">출처</th>
             <th class="col-dt">일시</th>
-            <th class="col-title">내역명</th>
-            <th class="col-rec">추천 분류</th>
+            <th class="col-type">타입</th>
+            <th class="col-raw-cat">대분류 &gt; 소분류</th>
+            <th class="col-title">내용</th>
             <th class="col-amount text-right">금액</th>
+            <th class="col-pm">결제수단</th>
+            <th class="col-memo">메모</th>
             <th class="col-actions sticky-right">작업</th>
           </tr>
         </thead>
@@ -560,7 +728,7 @@ function renderInboxView() {
     </div>
     <div class="inbox-excel-footer">
       <span class="inbox-excel-footer-count">총 <strong>${filtered.length}</strong>건</span>
-      <span class="inbox-excel-footer-sum">합계 <strong>${formatKRW(totalSum)}</strong></span>
+      <span class="inbox-excel-footer-sum">${footerSumParts.length ? footerSumParts.join('<span class="inbox-footer-sep">·</span>') : '<strong>0원</strong>'}</span>
     </div>
   `;
 
@@ -573,19 +741,24 @@ window.confirmInboxItem = async function (id, triggerBtn = null) {
   if (!item) return;
   inboxInFlightActionIds.add(id);
 
+  const itemEntryType = getInboxItemEntryType(item);
+  const isIncome = itemEntryType === 'income';
   const payload = {
+    entryType: itemEntryType,
     targetLedgerId: item.targetLedgerId,
-    title: String(item.title || '').trim() || item.rawTitle || '미분류 지출',
-    category1: item.category1,
-    category2: item.category2,
-    amount: Number(item.amount || 0),
+    senderKey: item.senderKey || '',
+    title: String(item.title || '').trim() || item.rawTitle || (isIncome ? '미분류 수입' : '미분류 지출'),
+    category1: isIncome ? '수입' : item.category1,
+    category2: isIncome ? item.incomeCategory || item.category2 || '기타수입' : item.category2,
+    ...(isIncome ? { incomeCategory: item.incomeCategory || item.category2 || '기타수입' } : {}),
+    amount: Math.abs(Number(item.amount || item.rawAmount || 0)),
     datetime: item.datetime,
-    place: item.place || '',
+    place: isIncome ? '' : item.place || '',
     memo: item.memo || '',
-    linkedAssetId: item.category1 === '저축' ? item.linkedAssetId || '' : '',
-    installmentMonths: Number(item.installmentMonths || 1),
-    expensePaymentMethod: item.expensePaymentMethod || '',
-    cardId: item.cardId || ''
+    linkedAssetId: itemEntryType === 'transfer' && item.category1 === '저축' ? item.linkedAssetId || '' : '',
+    installmentMonths: itemEntryType === 'expense' ? Number(item.installmentMonths || 1) : 1,
+    expensePaymentMethod: itemEntryType === 'expense' ? item.expensePaymentMethod || '' : itemEntryType === 'transfer' ? 'transfer' : '',
+    cardId: itemEntryType === 'expense' ? item.cardId || '' : ''
   };
 
   try {
@@ -620,7 +793,7 @@ window.unconfirmInboxItem = async function (id, skipConfirm = false) {
   if (!skipConfirm) {
     const ok = await showConfirmModal({
       title: '확정 취소',
-      message: '가계부에 반영된 지출 내역을 삭제하고 검수 대기 상태로 되돌리시겠습니까?',
+      message: '가계부에 반영된 내역을 삭제하고 검수 대기 상태로 되돌리시겠습니까?',
       confirmText: '확정 취소',
       danger: true
     });
@@ -675,6 +848,34 @@ window.restoreInboxItem = async function (id, fromUndo = false) {
 };
 
 // === Bulk Actions ===
+async function handleInboxBulkAssignSender(val) {
+  const ids = [...(state.inboxSelectedIds || [])];
+  if (!val || ids.length === 0) return;
+
+  const senderKey = val === 'unknown' ? '' : val;
+  try {
+    const res = await apiCall('/api/inbox/bulk', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'assign_sender',
+        ids,
+        senderKey
+      })
+    });
+    state.inboxSelectedIds = [];
+    if (res.inbox) applyInboxState(res.inbox);
+    const sel = document.getElementById('inboxBulkSenderSelect');
+    if (sel) sel.value = '';
+    if (typeof renderCustomSelectVisual === 'function') {
+      renderCustomSelectVisual('inboxBulkSenderSelect');
+    }
+    const label = getInboxSenderMeta(senderKey).label;
+    showToast(`${res.processedCount}건의 출처를 '${label}'(으)로 지정했습니다.`);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
 async function handleInboxBulkAssignLedger(targetLedgerId) {
   const ids = [...(state.inboxSelectedIds || [])];
   if (!targetLedgerId || ids.length === 0) return;
@@ -857,14 +1058,18 @@ function renderExpBanksaladOriginBanner(item) {
     ? `${item.rawDate}${item.rawTime ? `T${item.rawTime}` : ''}`
     : item.datetime;
   const rawDt = formatInboxExcelDatetime(rawDtSrc);
+  const rawType = item.rawType || getInboxTypeBadgeMeta(item).label;
   const rawCat = `${item.rawCategory1 || '-'} > ${item.rawCategory2 || '-'}`;
   const payMethod = item.paymentMethod || '결제수단 미상';
+  const rawAmtText = formatInboxRawAmountText(item);
+  const senderBadgeHtml = renderInboxSenderBadgeHtml(item.senderKey, item.emailFrom || '');
 
   banner.innerHTML = `
     <div class="inbox-origin-line">
       <div class="inbox-origin-meta">
+        ${senderBadgeHtml}
         <span class="inbox-origin-tag">[원본]</span>
-        <span>${escapeHtml(rawDt)} · ${escapeHtml(rawCat)} · ${escapeHtml(payMethod)}</span>
+        <span>${escapeHtml(rawType)} · ${escapeHtml(rawDt)} · ${escapeHtml(rawCat)} · ${escapeHtml(payMethod)} · <strong>${escapeHtml(rawAmtText)}</strong></span>
       </div>
       ${badges.length ? `<div class="inbox-origin-badges">${badges.join('')}</div>` : ''}
     </div>
@@ -884,10 +1089,11 @@ window.openInboxExpenseEditModal = function (id) {
 
   resetExpenseForm();
 
+  const isConfirmed = item.status === 'confirmed';
   const formEl = document.getElementById('expenseForm');
   const ledgers = getLedgersList();
   const baseLedgerId =
-    item.status === 'confirmed' ? item.confirmedLedgerId || item.targetLedgerId : item.targetLedgerId;
+    isConfirmed ? item.confirmedLedgerId || item.targetLedgerId : item.targetLedgerId;
   const targetLedgerId = ledgers.some((l) => l.id === baseLedgerId)
     ? baseLedgerId
     : ledgers[0]?.id || 'heehwan';
@@ -898,6 +1104,12 @@ window.openInboxExpenseEditModal = function (id) {
   }
   state.editingInboxItemId = id;
 
+  const ledgerSenderRow = document.getElementById('expLedgerSenderRow');
+  if (ledgerSenderRow) {
+    ledgerSenderRow.classList.remove('hidden');
+    ledgerSenderRow.classList.remove('is-single-col');
+  }
+
   const targetLedgerSel = document.getElementById('expTargetLedger');
   const targetLedgerGroup = document.getElementById('expTargetLedgerGroup');
   if (targetLedgerSel) {
@@ -905,10 +1117,20 @@ window.openInboxExpenseEditModal = function (id) {
       .map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`)
       .join('');
     targetLedgerSel.value = targetLedgerId;
-    targetLedgerSel.disabled = item.status === 'confirmed';
+    targetLedgerSel.disabled = isConfirmed;
   }
   if (targetLedgerGroup) {
     targetLedgerGroup.classList.remove('hidden');
+  }
+
+  const inboxSenderGroup = document.getElementById('expInboxSenderGroup');
+  const inboxSenderSel = document.getElementById('expInboxSenderKey');
+  if (inboxSenderGroup) {
+    inboxSenderGroup.classList.remove('hidden');
+  }
+  if (inboxSenderSel) {
+    inboxSenderSel.value = item.senderKey === 'heehwan' || item.senderKey === 'woodam' ? item.senderKey : '';
+    inboxSenderSel.disabled = isConfirmed;
   }
 
   renderExpBanksaladOriginBanner(item);
@@ -917,10 +1139,7 @@ window.openInboxExpenseEditModal = function (id) {
 
   const cat1Sel = document.getElementById('expCategory1');
   const cat1Keys = Object.keys(state.categories || {});
-  const itemEntryType =
-    item.entryType === 'transfer' || item.rawType === '이체' || item.category1 === '저축'
-      ? 'transfer'
-      : 'expense';
+  const itemEntryType = getInboxItemEntryType(item);
   const resolvedCat1 = cat1Keys.includes(item.category1) ? item.category1 : cat1Keys[0] || '';
   if (cat1Sel && resolvedCat1) {
     cat1Sel.value = resolvedCat1;
@@ -931,6 +1150,9 @@ window.openInboxExpenseEditModal = function (id) {
   state.editingTxType = itemEntryType;
   state.expTxType = itemEntryType;
   state.expTransferSub = itemEntryType === 'transfer' && item.category1 === '저축' ? 'saving' : 'normal';
+  if (itemEntryType === 'income' && typeof populateExpIncomeCategorySelect === 'function') {
+    populateExpIncomeCategorySelect(item.incomeCategory || item.category2 || item.rawCategory2 || '기타수입');
+  }
   if (typeof populateExpTransferCategorySelect === 'function') {
     populateExpTransferCategorySelect(
       itemEntryType === 'transfer' && item.category1 !== '저축'
@@ -949,7 +1171,7 @@ window.openInboxExpenseEditModal = function (id) {
   const inboxPm = typeof item.expensePaymentMethod === 'string' ? item.expensePaymentMethod : '';
   const hasInboxCardMaster = Boolean(item.cardId && typeof getCardById === 'function' && getCardById(item.cardId));
   state.expLegacyRawPm = itemEntryType === 'expense' && (inboxPm === 'pay' || inboxPm === 'other') ? inboxPm : '';
-  state.expPaymentMethod = itemEntryType === 'transfer' ? 'transfer' : inboxPm;
+  state.expPaymentMethod = itemEntryType === 'transfer' ? 'transfer' : itemEntryType === 'income' ? '' : inboxPm;
   state.expDeletedCardSnapshotName = !hasInboxCardMaster && item.cardName ? item.cardName : '';
   state.expClearCardSnapshot = false;
 
@@ -986,15 +1208,13 @@ window.openInboxExpenseEditModal = function (id) {
   document.getElementById('expPlace').value = item.place || '';
   document.getElementById('expMemo').value = item.memo || '';
 
-  const isConfirmed = item.status === 'confirmed';
   document.getElementById('expenseFormTitle').textContent = isConfirmed
     ? '뱅크샐러드 내역 확인'
     : '뱅크샐러드 내역 편집';
 
-  // Disable income tab in inbox edit mode (allow expense <-> transfer)
+  // Allow switching across all 3 types (지출/수입/이체) when not confirmed
   document.querySelectorAll('#expTypeSwitcher [data-tx-type]').forEach((btn) => {
-    const isInc = btn.dataset.txType === 'income';
-    btn.disabled = isInc || isConfirmed;
+    btn.disabled = isConfirmed;
   });
 
   const draftBtn = document.getElementById('expenseInboxDraftBtn');
@@ -1025,6 +1245,7 @@ window.openInboxExpenseEditModal = function (id) {
     });
     [
       'expTargetLedger',
+      'expInboxSenderKey',
       'expCategory1',
       'expCategory2',
       'expIncomeCategory',
@@ -1068,15 +1289,23 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
   if (!id) return;
 
   const targetLedgerId = document.getElementById('expTargetLedger')?.value || formEl?.dataset?.ownerKey || state.currentUser;
+  const senderKey = document.getElementById('expInboxSenderKey')?.value || '';
   const title = (document.getElementById('expTitle')?.value || '').trim();
-  const isTransfer = state.expTxType === 'transfer';
+  const txType = state.expTxType === 'income' ? 'income' : state.expTxType === 'transfer' ? 'transfer' : 'expense';
+  const isIncome = txType === 'income';
+  const isTransfer = txType === 'transfer';
   const isSaving = isTransfer && state.expTransferSub === 'saving';
-  const category1 = isTransfer
+  const incomeCategory = isIncome ? document.getElementById('expIncomeCategory')?.value || '기타수입' : '';
+  const category1 = isIncome
+    ? '수입'
+    : isTransfer
     ? isSaving
       ? '저축'
       : '이체'
     : document.getElementById('expCategory1')?.value || '';
-  const category2 = isTransfer
+  const category2 = isIncome
+    ? incomeCategory
+    : isTransfer
     ? isSaving
       ? document.getElementById('expCategory2')?.value || '예금/비상금'
       : document.getElementById('expTransferCategory')?.value || getTransferCategoriesList()[0]
@@ -1084,8 +1313,8 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
   const linkedAssetId = isSaving ? document.getElementById('expLinkedAsset')?.value || '' : '';
   const amount = parseCommaNumber(document.getElementById('expAmount')?.value || '');
   const datetime = document.getElementById('expDatetime')?.value || '';
-  const place = isTransfer ? '' : (document.getElementById('expPlace')?.value || '').trim();
-  const installmentMonths = isTransfer ? 1 : getSelectedInstallmentMonths();
+  const place = isTransfer || isIncome ? '' : (document.getElementById('expPlace')?.value || '').trim();
+  const installmentMonths = isTransfer || isIncome ? 1 : getSelectedInstallmentMonths();
   const memo = (document.getElementById('expMemo')?.value || '').trim();
 
   if (!title) {
@@ -1103,18 +1332,22 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
     return;
   }
 
-  const pmCardPayload = isTransfer
+  const pmCardPayload = isIncome
+    ? { paymentMethod: '', cardId: '', clearCardSnapshot: true }
+    : isTransfer
     ? { paymentMethod: 'transfer', cardId: '', clearCardSnapshot: true }
     : typeof getSelectedExpCardPayload === 'function'
     ? getSelectedExpCardPayload()
     : { paymentMethod: '', cardId: '', clearCardSnapshot: false };
 
   const payload = {
-    entryType: isTransfer ? 'transfer' : 'expense',
+    entryType: txType,
     targetLedgerId,
+    senderKey,
     title,
     category1,
     category2,
+    ...(isIncome ? { incomeCategory } : {}),
     linkedAssetId,
     amount,
     datetime,
@@ -1217,7 +1450,8 @@ async function handleInboxFileUpload(file) {
       body: JSON.stringify({
         fileName: file.name,
         fileBase64,
-        password
+        password,
+        senderKey: state.inboxUploadSender === 'woodam' ? 'woodam' : 'heehwan'
       })
     });
     if (res.inbox) applyInboxState(res.inbox);
@@ -1272,6 +1506,7 @@ function sendBlobToFinlog(fileName, bytes, msg) {
     fileName: fileName,
     fileBase64: Utilities.base64Encode(bytes),
     password: FINLOG_DEFAULT_PASSWORD,
+    emailFrom: msg.getFrom() || '',
     emailSubject: msg.getSubject() || '',
     emailDate: msg.getDate() ? msg.getDate().toISOString() : ''
   };
@@ -1452,6 +1687,16 @@ function renderGmailSyncModal() {
     originHintEl.innerHTML = `수신 주소: <code>${escapeHtml(webhookUrl)}</code>`;
   }
 
+  const senderMap = settings.senderEmailMap || {};
+  const heehwanInput = document.getElementById('gmailSenderHeehwan');
+  const woodamInput = document.getElementById('gmailSenderWoodam');
+  if (heehwanInput) {
+    heehwanInput.value = Array.isArray(senderMap.heehwan) ? senderMap.heehwan.join(', ') : '';
+  }
+  if (woodamInput) {
+    woodamInput.value = Array.isArray(senderMap.woodam) ? senderMap.woodam.join(', ') : '';
+  }
+
   const codePre = document.getElementById('appsScriptCodePre');
   if (codePre) {
     codePre.textContent = buildAppsScriptCode(webhookUrl, token);
@@ -1467,6 +1712,13 @@ function renderGmailSyncModal() {
         .map((log) => {
           const isOk = log.status !== 'error';
           const srcTxt = log.source === 'webhook' ? 'Gmail 웹훅' : '엑셀 업로드';
+          const logSenderBadge =
+            log.senderKey || log.emailFrom
+              ? renderInboxSenderBadgeHtml(log.senderKey || '', log.emailFrom || '')
+              : '';
+          const logEmailFrom = log.emailFrom
+            ? `<span class="gmail-log-from" title="${escapeHtml(log.emailFrom)}">${escapeHtml(log.emailFrom)}</span>`
+            : '';
           const detailTxt = isOk
             ? `수집 ${Number(log.addedCount || 0)}건 (대기 ${Number(log.pendingCount || 0)} · 제외 ${Number(log.autoExcludedCount || 0)} · 중복 ${Number(log.duplicateCount || 0)})`
             : `오류: ${log.error || '처리 실패'}`;
@@ -1476,6 +1728,8 @@ function renderGmailSyncModal() {
               <div class="gmail-log-row-top">
                 <span class="gmail-log-badge ${isOk ? 'ok' : 'err'}">${isOk ? '성공' : '오류'}</span>
                 <span class="gmail-log-source">${escapeHtml(srcTxt)}</span>
+                ${logSenderBadge}
+                ${logEmailFrom}
                 <strong class="gmail-log-file">${escapeHtml(log.fileName || '-')}</strong>
                 <span class="gmail-log-time">${escapeHtml(formatInboxTimestamp(log.at))}</span>
               </div>
@@ -1486,6 +1740,41 @@ function renderGmailSyncModal() {
         .join('');
     }
   }
+}
+
+async function handleSaveGmailSenderMap() {
+  const parseEmails = (val) =>
+    String(val || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+  const heehwan = parseEmails(document.getElementById('gmailSenderHeehwan')?.value);
+  const woodam = parseEmails(document.getElementById('gmailSenderWoodam')?.value);
+
+  await withButtonLoading(
+    document.getElementById('saveGmailSenderMapBtn'),
+    async () => {
+      try {
+        const res = await apiCall('/api/inbox/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            senderEmailMap: { heehwan, woodam }
+          })
+        });
+        if (res.inbox) applyInboxState(res.inbox);
+        const retroCnt = Number(res.retroactiveUpdatedCount || 0);
+        if (retroCnt > 0) {
+          showToast(`발신자 이메일 매핑 저장됨 (기존 내역 ${retroCnt}건 소급 반영)`);
+        } else {
+          showToast('발신자 이메일 매핑이 저장되었습니다.');
+        }
+      } catch (err) {
+        showToast(err.message);
+      }
+    },
+    '저장 중...'
+  );
 }
 
 async function openGmailSyncModal() {

@@ -438,7 +438,7 @@ function buildHomeHeroHtml(m, ym) {
         class="home-hero-pane is-spend is-nav-clickable"
         role="button"
         tabindex="0"
-        onclick="openAllLedgersFromHome('${safeYm}', 'tab-expenses')"
+        onclick="if (event.target.closest('.help-tip-btn')) return; openAllLedgersFromHome('${safeYm}', 'tab-expenses')"
         onkeydown="handleHomeHeroPaneKeydown(event, '${safeYm}', 'tab-expenses')"
         aria-label="전체 합산 거래 내역 보기"
       >
@@ -462,7 +462,7 @@ function buildHomeHeroHtml(m, ym) {
         class="home-hero-pane is-saving is-nav-clickable"
         role="button"
         tabindex="0"
-        onclick="openAllLedgersFromHome('${safeYm}', 'tab-assets')"
+        onclick="if (event.target.closest('.help-tip-btn')) return; openAllLedgersFromHome('${safeYm}', 'tab-assets')"
         onkeydown="handleHomeHeroPaneKeydown(event, '${safeYm}', 'tab-assets')"
         aria-label="전체 합산 자산 현황 보기"
       >
@@ -484,12 +484,12 @@ function buildHomeHeroHtml(m, ym) {
       </div>
     </div>
     <div class="home-hero-metrics">
-      <div role="button" tabindex="0" class="home-hero-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' });}">
+      <div role="button" tabindex="0" class="home-hero-metric is-income-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' });}">
         <span class="home-hero-metric-label"><span>이달 수입</span>${incomeTip}<span class="home-hero-metric-plus" aria-hidden="true">+</span></span>
         ${incomeValueHtml}
         ${incomeSubHtml}
       </div>
-      <div role="button" tabindex="0" class="home-hero-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' });}">
+      <div role="button" tabindex="0" class="home-hero-metric is-saving-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' });}">
         <span class="home-hero-metric-label"><span>이달 저축</span>${monthSavingTip}<span class="home-hero-metric-plus" aria-hidden="true">+</span></span>
         <strong class="home-hero-metric-val">${escapeHtml(savingValueText)}</strong>
         <span class="home-hero-metric-sub">${escapeHtml(savingSub)}</span>
@@ -897,7 +897,11 @@ function renderHomeDashboard() {
   }
   const currBtn = document.getElementById('homeCurrMonthBtn');
   if (currBtn) {
-    currBtn.classList.toggle('hidden', ym === currYm);
+    const isCurrentMonth = ym === currYm;
+    currBtn.classList.remove('hidden');
+    currBtn.disabled = isCurrentMonth;
+    currBtn.setAttribute('aria-disabled', isCurrentMonth ? 'true' : 'false');
+    currBtn.classList.toggle('disabled', isCurrentMonth);
   }
 
   // Theme Toggle Label Sync

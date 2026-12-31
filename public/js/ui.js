@@ -301,9 +301,12 @@ const CUSTOM_SELECT_IDS = [
   'cardType',
   'cardOwnerLedger',
   'inboxFilterMonth',
+  'inboxFilterSender',
   'inboxFilterType',
   'inboxFilterLedger',
-  'inboxBulkLedgerSelect'
+  'inboxBulkSenderSelect',
+  'inboxBulkLedgerSelect',
+  'expInboxSenderKey'
 ];
 
 const SINGLE_COL_SELECT_IDS = new Set([
@@ -315,7 +318,10 @@ const SINGLE_COL_SELECT_IDS = new Set([
   'budgetTargetLedgerSelect',
   'cardType',
   'cardOwnerLedger',
-  'filterPaymentMethod'
+  'filterPaymentMethod',
+  'inboxFilterSender',
+  'inboxBulkSenderSelect',
+  'expInboxSenderKey'
 ]);
 
 const CARET_SVG = `<svg class="finlog-select-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>`;
@@ -501,6 +507,39 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     const iconSvg = typeof getLedgerIconSvg === 'function' ? getLedgerIconSvg(ledger?.iconKey) : ACTION_SVGS.bank;
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:${pal.soft}; color:${pal.text}; border:1px solid ${pal.border}; width:20px; height:20px;">${iconSvg}</span>`,
+      labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+    };
+  }
+
+  if (
+    selectId === 'inboxFilterSender' ||
+    selectId === 'inboxBulkSenderSelect' ||
+    selectId === 'expInboxSenderKey'
+  ) {
+    if (optValue === 'ALL') {
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--bg-subtle); color:var(--text-secondary); width:20px; height:20px;">${ACTION_SVGS.allGrid}</span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue === 'heehwan') {
+      const bg = 'rgba(79, 70, 229, 0.14)';
+      const col = '#4f46e5';
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col}; width:20px; height:20px;"><span class="color-dot" style="background:${col}; width:8px; height:8px;"></span></span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    if (optValue === 'woodam') {
+      const bg = 'rgba(225, 29, 72, 0.14)';
+      const col = '#e11d48';
+      return {
+        iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col}; width:20px; height:20px;"><span class="color-dot" style="background:${col}; width:8px; height:8px;"></span></span>`,
+        labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
+      };
+    }
+    return {
+      iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(100, 116, 139, 0.14); color:#64748b; width:20px; height:20px;"><span class="color-dot" style="background:#94a3b8; width:8px; height:8px;"></span></span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
     };
   }
