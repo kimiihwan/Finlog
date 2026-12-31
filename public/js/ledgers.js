@@ -18,14 +18,21 @@ function renderLedgerManageModalIfOpen() {
   }
 }
 
+function isInActiveLedgerAppView() {
+  return (
+    !document.body.classList.contains('is-home-view') &&
+    !document.body.classList.contains('is-inbox-view')
+  );
+}
+
 window.switchLedgerFromManage = async function (ledgerId) {
   closeLedgerManageModal();
-  if (ledgerId === state.currentUser) return;
+  if (isInActiveLedgerAppView() && ledgerId === state.currentUser) return;
   await window.selectFinlogUser(ledgerId);
 };
 
 function renderLedgerManageRowHtml(ledger) {
-  const isCurrent = state.currentUser === ledger.id;
+  const isCurrent = isInActiveLedgerAppView() && state.currentUser === ledger.id;
   const isDark = isDarkModeActive();
   const pal = computeLedgerPalette(ledger.color, isDark);
   const typeMeta = LEDGER_TYPE_META[ledger.type] || LEDGER_TYPE_META.purpose;
@@ -277,7 +284,12 @@ function renderLedgerEditUI() {
     saveBtn.textContent = isEdit ? '저장하기' : '만들기';
   }
   if (defaultNoteEl) {
-    defaultNoteEl.classList.toggle('hidden', !isDefaultLedger);
+    if (isDefaultLedger) {
+      defaultNoteEl.textContent = '기본 가계부는 이름·유형이 고정되며, 설명·색상·아이콘만 변경할 수 있습니다.';
+      defaultNoteEl.classList.remove('hidden');
+    } else {
+      defaultNoteEl.classList.add('hidden');
+    }
   }
   if (openAfterRow) {
     openAfterRow.classList.toggle('hidden', isEdit || state.ledgerEditFromLanding);

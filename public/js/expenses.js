@@ -228,6 +228,7 @@ function syncExpModalFieldsByType({ isEdit = false, isInbox = false } = {}) {
 
   const typeSwitcher = document.getElementById('expTypeSwitcher');
   const lockBadge = document.getElementById('expTypeLockBadge');
+  const transferSubWrap = document.getElementById('expTransferSubWrap');
   const transferSubSwitcher = document.getElementById('expTransferSubSwitcher');
   const expCatRow = document.getElementById('expCategoryRow');
   const expCat1Group = document.getElementById('expCategory1Group');
@@ -260,8 +261,10 @@ function syncExpModalFieldsByType({ isEdit = false, isInbox = false } = {}) {
     }
   }
 
+  if (transferSubWrap) {
+    transferSubWrap.classList.toggle('hidden', !isTransfer);
+  }
   if (transferSubSwitcher) {
-    transferSubSwitcher.classList.toggle('hidden', !isTransfer);
     transferSubSwitcher.querySelectorAll('[data-transfer-sub]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.transferSub === state.expTransferSub);
     });
@@ -311,8 +314,14 @@ function syncExpModalFieldsByType({ isEdit = false, isInbox = false } = {}) {
     if (isIncome) submitBtn.classList.add('is-income');
     else if (isTransfer) submitBtn.classList.add('is-transfer');
   }
+  const delBtn = document.getElementById('expenseModalDeleteBtn');
+  const typeLabelKorean = isIncome ? '수입' : isTransfer ? '이체' : '지출';
+  if (delBtn) {
+    delBtn.title = `이 ${typeLabelKorean} 내역 삭제`;
+  }
   if (dupBtn) {
     dupBtn.classList.toggle('hidden', isIncome);
+    dupBtn.title = `동일한 내용으로 오늘 날짜에 새 ${typeLabelKorean} 등록`;
   }
 
   renderExpQuickAmountBar(txType);
@@ -809,7 +818,7 @@ function renderCategoryIconFilterBar(ym) {
 
   let html = `
     <button type="button" class="cat-filter-chip ${currentC1 === 'ALL' ? 'active' : ''}" onclick="selectCategoryFilterChip('ALL')">
-      <span class="chip-svg-wrap" style="background:#eef2ff; color:#4f46e5;">${ACTION_SVGS.allGrid}</span>
+      <span class="chip-svg-wrap is-all">${ACTION_SVGS.allGrid}</span>
       <span>전체</span>
     </button>
   `;
@@ -836,6 +845,12 @@ window.selectCategoryFilterChip = function (c1Val) {
   if (c1Val === '저축') {
     window.selectTxTypeFilter('transfer');
     return;
+  }
+  if (state.filterTxType === 'income' || state.filterTxType === 'transfer') {
+    state.filterTxType = 'ALL';
+    document.querySelectorAll('#txTypeFilterBar [data-tx-filter]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.txFilter === 'ALL');
+    });
   }
   const sel = document.getElementById('filterCategory1');
   sel.value = c1Val;
@@ -865,7 +880,7 @@ function renderExpenseDonutDashboard(ym) {
     summaryBadge.textContent = formatKRW(totalAmt);
   }
 
-  renderCat1PieAndList(scopeExpsCurr, scopeExpsPrev);
+  renderCat1PieAndList(scopeExpsCurr, scopeExpsPrev, { excludeSaving: true });
 }
 
 window.openBudgetModal = function (focusCat1 = '') {
@@ -1230,7 +1245,7 @@ function renderExpenseList(ym) {
         <div class="cat-svg-avatar" style="background:var(--user-accent-soft); color:var(--user-accent-text); margin-bottom:4px;">
           ${FINLOG_ICON_MAP.tag}
         </div>
-        <strong style="color:var(--text-primary); font-size:13.5px;">${hasFilter ? '조건에 맞는 내역 없음' : '내역 없음'}</strong>
+        <strong style="color:var(--text-main); font-size:13.5px;">${hasFilter ? '조건에 맞는 내역 없음' : '내역 없음'}</strong>
         ${hasFilter ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:4px;" onclick="resetExpenseFilters()">필터 초기화</button>` : ''}
       </div>
     `;
@@ -1330,17 +1345,60 @@ function extractHangulChoseong(str = '') {
 }
 
 function getHistoricalExpenseTitlePool() {
+  const txType = state.expTxType || 'expense';
   const map = new Map();
+
+  if (txType === 'income') {
+    const activeSorted = [...(state.incomes || [])].sort((a, b) =>
+      (b.datetime || '').localeCompare(a.datetime || '')
+    );
+    const otherIncs = [];
+    Object.entries(state.allProfiles || {}).forEach(([uKey, prof]) => {
+      if (uKey === state.currentUser) return;
+      (prof?.incomes || []).forEach((inc) => otherIncs.push(inc));
+    });
+    otherIncs.sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
+
+    [...activeSorted, ...otherIncs].forEach((inc) => {
+      const title = String(inc.title || '').trim();
+      if (!title) return;
+      const key = title.toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, {
+          txType: 'income',
+          title,
+          category1: '',
+          category2: inc.category || '기타수입',
+          category: inc.category || '기타수입',
+          place: '',
+          paymentMethod: '',
+          cardId: '',
+          amount: Number(inc.amount || 0),
+          datetime: inc.datetime || '',
+          count: 1
+        });
+      } else {
+        map.get(key).count += 1;
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  const filterFn =
+    txType === 'transfer'
+      ? (e) => resolveEntryType(e) === 'transfer'
+      : (e) => isPureExpense(e);
+
   // Active profile expenses first (sorted newest to oldest)
-  const activeSorted = [...(state.expenses || [])].sort((a, b) =>
-    (b.datetime || '').localeCompare(a.datetime || '')
-  );
+  const activeSorted = [...(state.expenses || [])]
+    .filter(filterFn)
+    .sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
 
   // Also include other profiles' expenses as secondary fallback
   const otherExps = [];
   Object.entries(state.allProfiles || {}).forEach(([uKey, prof]) => {
     if (uKey === state.currentUser) return;
-    (prof?.expenses || []).forEach((e) => otherExps.push(e));
+    (prof?.expenses || []).filter(filterFn).forEach((e) => otherExps.push(e));
   });
   otherExps.sort((a, b) => (b.datetime || '').localeCompare(a.datetime || ''));
 
@@ -1351,9 +1409,11 @@ function getHistoricalExpenseTitlePool() {
     const key = title.toLowerCase();
     if (!map.has(key)) {
       map.set(key, {
+        txType,
         title,
         category1: e.category1 || '',
         category2: e.category2 || '',
+        linkedAssetId: e.linkedAssetId || '',
         place: e.place || '',
         paymentMethod: typeof getEffectivePaymentMethod === 'function' ? getEffectivePaymentMethod(e) : '',
         cardId: e.cardId || '',
@@ -1430,9 +1490,18 @@ function renderExpTitleSuggestions(rawQuery) {
 
   menuEl.innerHTML = list
     .map((item, idx) => {
-      const catText = item.category1
-        ? `${item.category1}${item.category2 ? ` · ${item.category2}` : ''}`
-        : '';
+      const catText =
+        item.txType === 'income'
+          ? item.category || item.category2 || ''
+          : item.category1
+          ? `${item.category1}${item.category2 ? ` · ${item.category2}` : ''}`
+          : '';
+      const avatarHtml =
+        item.txType === 'income'
+          ? `<span class="cat-svg-avatar xs" style="background:var(--income-soft, rgba(13,148,136,0.12)); color:var(--income-text, #0f766e);">${ACTION_SVGS.income}</span>`
+          : item.category1
+          ? renderCatAvatarHtml(item.category1, 'xs')
+          : '';
       return `
         <button
           type="button"
@@ -1441,7 +1510,7 @@ function renderExpTitleSuggestions(rawQuery) {
           onmousedown="event.preventDefault(); pickExpTitleSuggestion(${idx})"
         >
           <div class="exp-suggest-left">
-            ${item.category1 ? renderCatAvatarHtml(item.category1, 'xs') : ''}
+            ${avatarHtml}
             <span class="exp-suggest-title">${highlightQueryMatch(item.title, q)}</span>
             ${item.place ? `<span class="exp-suggest-place">${escapeHtml(item.place)}</span>` : ''}
           </div>
@@ -1488,36 +1557,74 @@ window.pickExpTitleSuggestion = function (idx) {
     titleInput.value = item.title;
   }
 
-  // Also prefill category1 & category2 if valid in current categories
-  if (item.category1 && state.categories && state.categories[item.category1]) {
-    const c1Sel = document.getElementById('expCategory1');
-    if (c1Sel) {
-      c1Sel.value = item.category1;
-      updateExpCategory2Options(item.category2 || '');
+  const activeTxType = state.expTxType || 'expense';
+  const activeLedgerId =
+    typeof getActiveExpenseModalLedgerId === 'function'
+      ? getActiveExpenseModalLedgerId()
+      : state.currentUser;
+
+  if (activeTxType === 'income') {
+    if (typeof populateExpIncomeCategorySelect === 'function') {
+      populateExpIncomeCategorySelect(item.category || item.category2 || '기타수입');
+    }
+  } else if (activeTxType === 'transfer') {
+    const isSavingItem = item.category1 === '저축';
+    const formEl = document.getElementById('expenseForm');
+    const isEdit = Boolean(document.getElementById('expenseId')?.value);
+    const isInbox = Boolean(formEl?.dataset?.inboxItemId);
+    state.expTransferSub = isSavingItem ? 'saving' : 'normal';
+    syncExpModalFieldsByType({ isEdit, isInbox });
+    if (isSavingItem) {
+      const c1Sel = document.getElementById('expCategory1');
+      if (c1Sel && state.categories?.['저축']) {
+        c1Sel.value = '저축';
+        updateExpCategory2Options(item.category2 || '');
+      }
+      if (typeof populateLinkedAssetSelect === 'function') {
+        populateLinkedAssetSelect(item.linkedAssetId || '', activeLedgerId);
+      }
+      const linkedSel = document.getElementById('expLinkedAsset');
+      if (item.linkedAssetId && linkedSel && Array.from(linkedSel.options).some((o) => o.value === item.linkedAssetId)) {
+        linkedSel.value = item.linkedAssetId;
+      } else if (typeof autoMatchAccountBySubcategory === 'function') {
+        autoMatchAccountBySubcategory(item.category2 || '', activeLedgerId);
+      }
       toggleSavingLinkBanner();
+    } else if (typeof populateExpTransferCategorySelect === 'function') {
+      populateExpTransferCategorySelect(item.category2 || getTransferCategoriesList()[0]);
     }
-  }
-
-  // Prefill place if currently blank
-  const placeInput = document.getElementById('expPlace');
-  if (placeInput && !placeInput.value.trim() && item.place) {
-    placeInput.value = item.place;
-  }
-
-  // Prefill payment method & card if historical record has it and card still exists
-  if (state.expTxType === 'expense' && item.paymentMethod) {
-    const mappedPm = item.paymentMethod === 'pay' ? 'card' : item.paymentMethod === 'card' || item.paymentMethod === 'cash' ? item.paymentMethod : 'card';
-    const hasValidCard = Boolean(item.cardId && typeof getCardById === 'function' && getCardById(item.cardId));
-    state.expPaymentMethod = mappedPm;
-    state.expLegacyRawPm = '';
-    state.expDeletedCardSnapshotName = '';
-    state.expClearCardSnapshot = false;
-    const allowInst = mappedPm === 'card';
-    syncExpPaymentMethodUI({ preserveInstallment: allowInst });
-    if (mappedPm === 'card' && typeof populateExpCardSelect === 'function') {
-      populateExpCardSelect(hasValidCard ? item.cardId : '', state.currentUser, '');
+  } else {
+    // expense mode: never allow selecting '저축'
+    if (item.category1 && item.category1 !== '저축' && state.categories && state.categories[item.category1]) {
+      const c1Sel = document.getElementById('expCategory1');
+      if (c1Sel) {
+        c1Sel.value = item.category1;
+        updateExpCategory2Options(item.category2 || '');
+        toggleSavingLinkBanner();
+      }
     }
-    updateInstallmentPreview();
+
+    // Prefill place if currently blank
+    const placeInput = document.getElementById('expPlace');
+    if (placeInput && !placeInput.value.trim() && item.place) {
+      placeInput.value = item.place;
+    }
+
+    // Prefill payment method & card if historical record has it and card still exists
+    if (item.paymentMethod) {
+      const mappedPm = item.paymentMethod === 'pay' ? 'card' : item.paymentMethod === 'card' || item.paymentMethod === 'cash' ? item.paymentMethod : 'card';
+      const hasValidCard = Boolean(item.cardId && typeof getCardById === 'function' && getCardById(item.cardId));
+      state.expPaymentMethod = mappedPm;
+      state.expLegacyRawPm = '';
+      state.expDeletedCardSnapshotName = '';
+      state.expClearCardSnapshot = false;
+      const allowInst = mappedPm === 'card';
+      syncExpPaymentMethodUI({ preserveInstallment: allowInst });
+      if (mappedPm === 'card' && typeof populateExpCardSelect === 'function') {
+        populateExpCardSelect(hasValidCard ? item.cardId : '', activeLedgerId, '');
+      }
+      updateInstallmentPreview();
+    }
   }
 
   hideExpTitleSuggestions();
@@ -1578,10 +1685,12 @@ function openNewExpenseModal({ txType = 'expense', context = 'ledger', month = '
     targetLedgerGroup.classList.add('hidden');
   }
 
-  // Set default date aligned with target month
+  // Set default date aligned with target month (future scheduled months fall back to today)
   if (resolvedMonth) {
     const today = getTodayDateStr();
-    const datePart = today.slice(0, 7) === resolvedMonth ? today : `${resolvedMonth}-01`;
+    const todayYm = today.slice(0, 7);
+    const datePart =
+      todayYm === resolvedMonth || resolvedMonth > todayYm ? today : `${resolvedMonth}-01`;
     const nowTime = getCurrentLocalDatetime().split('T')[1] || '12:00';
     setCustomDatetimeValue(`${datePart}T${nowTime}`);
   }
@@ -1852,10 +1961,43 @@ function resetExpenseForm() {
     extraActionsEl.classList.add('hidden');
   }
   hideExpTitleSuggestions();
+  // AC-10 safety net: restore all fields that may have been locked by confirmed inbox view
+  ['expTitle', 'expAmount', 'expPlace', 'expMemo'].forEach((elId) => {
+    const el = document.getElementById(elId);
+    if (el) {
+      el.readOnly = false;
+      el.disabled = false;
+    }
+  });
+  [
+    'expTargetLedger',
+    'expCategory1',
+    'expCategory2',
+    'expIncomeCategory',
+    'expTransferCategory',
+    'expLinkedAsset',
+    'expCardId',
+    'expInstallmentCheck',
+    'dtPickerTriggerBtn',
+    'goManageCategoryBtn',
+    'toggleQuickNewAssetBtn',
+    'toggleQuickNewCardBtn',
+    'openCardManageFromExpBtn'
+  ].forEach((elId) => {
+    const el = document.getElementById(elId);
+    if (el) el.disabled = false;
+  });
+  document
+    .querySelectorAll('#expenseForm .payment-method-btn, #expQuickAmountBar button, #expTransferSubSwitcher button, #expInstallmentInputArea .inst-chip')
+    .forEach((btn) => {
+      btn.disabled = false;
+    });
+
   document.querySelectorAll('#expTypeSwitcher [data-tx-type]').forEach((btn) => {
     btn.disabled = false;
   });
   syncExpModalFieldsByType({ isEdit: false, isInbox: false });
+  updateInstallmentPreview();
 
   document.getElementById('expenseFormTitle').textContent = '거래 기록';
   const submitBtnEl = document.getElementById('expenseSubmitBtn');
@@ -1959,7 +2101,7 @@ window.deleteExpense = async function (id, ownerKey = state.currentUser) {
           showToast(
             instMonths > 1
               ? `삭제한 할부 내역(${instMonths}개월)이 복구되었습니다.`
-              : '삭제한 지출 내역이 복구되었습니다.'
+              : '삭제한 내역이 복구되었습니다.'
           );
         } catch (restoreErr) {
           showToast('복구 실패: ' + restoreErr.message);
@@ -2006,7 +2148,7 @@ window.duplicateCurrentExpenseToToday = async function () {
       title: '할부 내역 오늘 날짜로 복제',
       message: `'${title}' 내역을 오늘부터 시작하는 ${instMonths}개월 할부(총 ${formatKRW(amount)})로 새로 복제하시겠습니까?`,
       confirmText: '할부 복제',
-      confirmClass: 'btn-primary'
+      danger: false
     });
     if (!confirmed) return;
   }
@@ -2055,7 +2197,7 @@ window.duplicateCurrentExpenseToToday = async function () {
                     headers: { 'X-Finlog-User': targetUser }
                   });
                   applyServerState(undoRes.state);
-                  showToast('복제한 지출 내역이 취소되었습니다.');
+                  showToast('복제한 내역이 취소되었습니다.');
                 } catch (undoErr) {
                   showToast('취소 실패: ' + undoErr.message);
                 }
@@ -2137,7 +2279,7 @@ function renderMonthlyDeleteList() {
       return `
         <div class="monthly-delete-item">
           <div class="monthly-delete-info">
-            <strong>${escapeHtml(formatMonthLabel(ym))}${isFuture ? ' <span style="font-size:11px; color:#4f46e5;">(예정)</span>' : ''}</strong>
+            <strong>${escapeHtml(formatMonthLabel(ym))}${isFuture ? ' <span style="font-size:11px; color:var(--user-accent-text, var(--user-accent));">(예정)</span>' : ''}</strong>
             <span class="monthly-delete-meta">${formatKRW(info.total)}${instMeta}</span>
           </div>
           <button

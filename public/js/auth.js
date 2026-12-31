@@ -439,6 +439,8 @@ function toggleHeaderUserPopover(forceOpen) {
   if (!pop || !btn) return;
   const isOpening = forceOpen !== undefined ? forceOpen : pop.classList.contains('hidden');
   if (isOpening) {
+    if (typeof closeMonthPopover === 'function') closeMonthPopover();
+    if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
     renderHeaderUserPopover();
     pop.classList.remove('hidden');
     btn.classList.add('open');
@@ -559,6 +561,20 @@ window.selectFinlogUser = async function (userKey, options = {}) {
 
   state.currentUser = validKey;
   state.selectedAccountFilter = 'ALL';
+  state.filterTxType = 'ALL';
+  state.filterPaymentMethod = 'ALL';
+  state.previewCurrentMonthReport = false;
+  const filterCat1El = document.getElementById('filterCategory1');
+  if (filterCat1El) filterCat1El.value = 'ALL';
+  const filterCat2El = document.getElementById('filterCategory2');
+  if (filterCat2El) filterCat2El.value = 'ALL';
+  const filterPmEl = document.getElementById('filterPaymentMethod');
+  if (filterPmEl) filterPmEl.value = 'ALL';
+  const searchExpEl = document.getElementById('searchExpenseInput');
+  if (searchExpEl) searchExpEl.value = '';
+  document.querySelectorAll('#txTypeFilterBar [data-tx-filter]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.txFilter === 'ALL');
+  });
   if (targetMonth) {
     state.selectedMonth = targetMonth;
   }

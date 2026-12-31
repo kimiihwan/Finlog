@@ -547,8 +547,8 @@ function renderInboxView() {
             </th>
             <th class="col-ledger">반영 가계부</th>
             <th class="col-dt">일시</th>
-            <th class="col-title">지출 명</th>
-            <th class="col-rec">추천 카테고리</th>
+            <th class="col-title">내역명</th>
+            <th class="col-rec">추천 분류</th>
             <th class="col-amount text-right">금액</th>
             <th class="col-actions sticky-right">작업</th>
           </tr>
@@ -568,6 +568,7 @@ function renderInboxView() {
 }
 
 window.confirmInboxItem = async function (id, triggerBtn = null) {
+  if (inboxInFlightActionIds.has(id)) return;
   const item = getInboxItemById(id);
   if (!item) return;
   inboxInFlightActionIds.add(id);
@@ -640,6 +641,7 @@ window.unconfirmInboxItem = async function (id, skipConfirm = false) {
 };
 
 window.excludeInboxItem = async function (id) {
+  if (inboxInFlightActionIds.has(id)) return;
   inboxInFlightActionIds.add(id);
   try {
     const res = await apiCall(`/api/inbox/items/${encodeURIComponent(id)}`, {
@@ -1006,13 +1008,58 @@ window.openInboxExpenseEditModal = function (id) {
   }
 
   updateInstallmentPreview();
+
+  // AC-10: Lock all editable form controls in read-only confirmed inbox view (after updateInstallmentPreview so chip/select disabled states aren't overwritten)
+  if (isConfirmed) {
+    [
+      'expTitle',
+      'expAmount',
+      'expPlace',
+      'expMemo'
+    ].forEach((elId) => {
+      const el = document.getElementById(elId);
+      if (el) {
+        el.readOnly = true;
+        el.disabled = true;
+      }
+    });
+    [
+      'expTargetLedger',
+      'expCategory1',
+      'expCategory2',
+      'expIncomeCategory',
+      'expTransferCategory',
+      'expLinkedAsset',
+      'expCardId',
+      'expInstallmentCheck',
+      'expInstallmentMonths',
+      'dtPickerTriggerBtn',
+      'goManageCategoryBtn',
+      'toggleQuickNewAssetBtn',
+      'toggleQuickNewCardBtn',
+      'openCardManageFromExpBtn'
+    ].forEach((elId) => {
+      const el = document.getElementById(elId);
+      if (el) el.disabled = true;
+    });
+    document
+      .querySelectorAll(
+        '#expenseForm .payment-method-btn, #expQuickAmountBar button, #expTransferSubSwitcher button, #expInstallmentInputArea .inst-chip'
+      )
+      .forEach((btn) => {
+        btn.disabled = true;
+      });
+  }
+
   if (typeof syncExpenseModalLedgerBadge === 'function') syncExpenseModalLedgerBadge();
   syncAllCustomSelects();
 
   document.getElementById('expenseModal').classList.remove('hidden');
-  setTimeout(() => {
-    document.getElementById('expTitle')?.focus();
-  }, 50);
+  if (!isConfirmed) {
+    setTimeout(() => {
+      document.getElementById('expTitle')?.focus();
+    }, 50);
+  }
 };
 
 window.submitInboxExpenseModal = async function (confirmAfter = false) {

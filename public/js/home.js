@@ -484,16 +484,16 @@ function buildHomeHeroHtml(m, ym) {
       </div>
     </div>
     <div class="home-hero-metrics">
-      <button type="button" class="home-hero-metric is-clickable" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' })">
+      <div role="button" tabindex="0" class="home-hero-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' });}">
         <span class="home-hero-metric-label"><span>이달 수입</span>${incomeTip}<span class="home-hero-metric-plus" aria-hidden="true">+</span></span>
         ${incomeValueHtml}
         ${incomeSubHtml}
-      </button>
-      <button type="button" class="home-hero-metric is-clickable" onclick="openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' })">
+      </div>
+      <div role="button" tabindex="0" class="home-hero-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' });}">
         <span class="home-hero-metric-label"><span>이달 저축</span>${monthSavingTip}<span class="home-hero-metric-plus" aria-hidden="true">+</span></span>
         <strong class="home-hero-metric-val">${escapeHtml(savingValueText)}</strong>
         <span class="home-hero-metric-sub">${escapeHtml(savingSub)}</span>
-      </button>
+      </div>
     </div>
   `;
 }
@@ -792,10 +792,12 @@ function buildHomeCardTrackingHtml(m, ym, isDark) {
   }
 
   return `
-    <button
-      type="button"
+    <div
+      role="button"
+      tabindex="0"
       class="home-card-accordion-head ${expanded ? 'is-expanded' : ''}"
-      onclick="toggleHomeCardExpanded()"
+      onclick="if(event.target.closest('.help-tip-btn')) return; toggleHomeCardExpanded()"
+      onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); toggleHomeCardExpanded();}"
       aria-expanded="${expanded ? 'true' : 'false'}"
     >
       <span class="home-card-accordion-left">
@@ -813,7 +815,7 @@ function buildHomeCardTrackingHtml(m, ym, isDark) {
         <span>${expanded ? '접기' : '자세히'}</span>
         <span class="home-card-chevron ${expanded ? 'is-open' : ''}" aria-hidden="true">${ACTION_SVGS.chevronDown}</span>
       </span>
-    </button>
+    </div>
     ${bodyHtml}
   `;
 }
@@ -913,9 +915,12 @@ function renderHomeDashboard() {
     const monthNum = Number(ym.slice(5, 7));
     heroTitleEl.textContent = `${monthNum}월 우리 가계`;
   }
+  const scopeWrap = document.getElementById('homeScopeWrap');
   const scopeSwitcher = document.getElementById('homeScopeSwitcher');
+  if (scopeWrap) {
+    scopeWrap.classList.toggle('hidden', !m.hasCustomLedgers);
+  }
   if (scopeSwitcher) {
-    scopeSwitcher.classList.toggle('hidden', !m.hasCustomLedgers);
     scopeSwitcher.querySelectorAll('[data-home-scope]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.homeScope === m.effectiveScope);
     });

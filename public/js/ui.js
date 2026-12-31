@@ -22,7 +22,7 @@ function refreshChartsForColorTheme() {
   if (typeof cat1PieChartInstance !== 'undefined' && cat1PieChartInstance) {
     const ds = cat1PieChartInstance.data?.datasets?.[0];
     if (ds) {
-      ds.borderColor = isDark ? '#0f172a' : '#ffffff';
+      ds.borderColor = isDark ? '#131c31' : '#ffffff';
       if (cat1PieChartInstance.data?.labels?.[0] === '없음') {
         ds.backgroundColor = [emptyRingColor];
       }
@@ -33,7 +33,7 @@ function refreshChartsForColorTheme() {
   if (typeof focusedCat2PieChartInstance !== 'undefined' && focusedCat2PieChartInstance) {
     const ds = focusedCat2PieChartInstance.data?.datasets?.[0];
     if (ds) {
-      ds.borderColor = isDark ? '#0f172a' : '#ffffff';
+      ds.borderColor = isDark ? '#131c31' : '#ffffff';
       if (focusedCat2PieChartInstance.data?.labels?.[0] === '내역 없음') {
         ds.backgroundColor = [emptyRingColor];
       }
@@ -44,7 +44,7 @@ function refreshChartsForColorTheme() {
   if (typeof accountSharePieChartInstance !== 'undefined' && accountSharePieChartInstance) {
     const ds = accountSharePieChartInstance.data?.datasets?.[0];
     if (ds) {
-      ds.borderColor = isDark ? '#1e293b' : '#ffffff';
+      ds.borderColor = isDark ? '#131c31' : '#ffffff';
       if (accountSharePieChartInstance.data?.labels?.[0] === '없음') {
         ds.backgroundColor = [emptyRingColor];
       }
@@ -64,6 +64,10 @@ function refreshChartsForColorTheme() {
     if (assetGrowthChartInstance.options?.scales?.x?.ticks) {
       assetGrowthChartInstance.options.scales.x.ticks.color = tickColor;
     }
+    if (!assetGrowthChartInstance.options.plugins) assetGrowthChartInstance.options.plugins = {};
+    if (!assetGrowthChartInstance.options.plugins.legend) assetGrowthChartInstance.options.plugins.legend = {};
+    if (!assetGrowthChartInstance.options.plugins.legend.labels) assetGrowthChartInstance.options.plugins.legend.labels = {};
+    assetGrowthChartInstance.options.plugins.legend.labels.color = tickColor;
     assetGrowthChartInstance.update('none');
   }
 }
@@ -102,11 +106,35 @@ function applyColorTheme(mode, shouldRender = true) {
 
   if (shouldRender) {
     refreshChartsForColorTheme();
-    if (document.body.classList.contains('is-home-view') && typeof renderHomeDashboard === 'function') {
-      renderHomeDashboard();
+    if (typeof syncAllCustomSelects === 'function') {
+      syncAllCustomSelects();
+    }
+    if (typeof renderHeaderUserPopover === 'function') {
+      renderHeaderUserPopover();
+    }
+    if (typeof renderLedgerManageModalIfOpen === 'function') {
+      renderLedgerManageModalIfOpen();
     }
     if (typeof renderCardManageModalIfOpen === 'function') {
       renderCardManageModalIfOpen();
+    }
+    if (document.body.classList.contains('is-home-view') && typeof renderHomeDashboard === 'function') {
+      renderHomeDashboard();
+    }
+    if (document.body.classList.contains('is-inbox-view') && typeof renderInboxView === 'function') {
+      renderInboxView();
+    }
+    const expTab = document.getElementById('tab-expenses');
+    if (
+      expTab &&
+      expTab.classList.contains('active') &&
+      !document.body.classList.contains('is-home-view') &&
+      !document.body.classList.contains('is-inbox-view') &&
+      typeof state !== 'undefined' &&
+      state.selectedMonth
+    ) {
+      if (typeof renderCategoryIconFilterBar === 'function') renderCategoryIconFilterBar(state.selectedMonth);
+      if (typeof renderExpenseList === 'function') renderExpenseList(state.selectedMonth);
     }
   }
 }
@@ -195,12 +223,19 @@ function showConfirmModal({
   message = '계속 진행하시겠습니까?',
   confirmText = '확인',
   cancelText = '취소',
-  danger = true
+  danger,
+  confirmClass
 } = {}) {
   const modal = document.getElementById('finlogConfirmModal');
   if (!modal) {
     return Promise.resolve(window.confirm(message));
   }
+  const isDanger =
+    danger !== undefined
+      ? Boolean(danger)
+      : typeof confirmClass === 'string' && confirmClass.includes('btn-primary')
+      ? false
+      : true;
   const titleEl = document.getElementById('confirmModalTitle');
   const msgEl = document.getElementById('confirmModalMessage');
   const okBtn = document.getElementById('confirmModalOkBtn');
@@ -211,11 +246,11 @@ function showConfirmModal({
   if (msgEl) msgEl.textContent = message;
   if (okBtn) {
     okBtn.textContent = confirmText;
-    okBtn.className = danger ? 'btn btn-danger' : 'btn btn-primary';
+    okBtn.className = isDanger ? 'btn btn-danger' : 'btn btn-primary';
   }
   if (cancelBtn) cancelBtn.textContent = cancelText;
   if (iconWrap) {
-    iconWrap.classList.toggle('info', !danger);
+    iconWrap.classList.toggle('info', !isDanger);
   }
 
   modal.classList.remove('hidden');
@@ -337,8 +372,8 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
 
   if (selectId === 'expLinkedAsset') {
     const isUnlinked = !optValue;
-    const bg = isUnlinked ? '#f1f5f9' : '#ecfdf5';
-    const col = isUnlinked ? '#64748b' : '#059669';
+    const bg = isUnlinked ? 'var(--bg-subtle)' : 'var(--emerald-soft)';
+    const col = isUnlinked ? 'var(--text-secondary)' : 'var(--emerald)';
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col};">${ACTION_SVGS.bank}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
@@ -347,8 +382,8 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
 
   if (selectId === 'expCardId') {
     if (!optValue || optValue === '__DELETED_SNAPSHOT__') {
-      const bg = optValue === '__DELETED_SNAPSHOT__' ? '#f1f5f9' : '#f8fafc';
-      const col = '#64748b';
+      const bg = optValue === '__DELETED_SNAPSHOT__' ? 'var(--bg-subtle)' : 'var(--bg-subtle)';
+      const col = 'var(--text-secondary)';
       return {
         iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col};">${ACTION_SVGS.cardSm}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
@@ -356,7 +391,7 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     }
     const card = typeof getCardById === 'function' ? getCardById(optValue) : null;
     const color = card?.color || '#2563eb';
-    const soft = typeof hexToSoftBg === 'function' ? hexToSoftBg(color) : '#eff6ff';
+    const soft = typeof hexToSoftBg === 'function' ? hexToSoftBg(color) : 'var(--primary-soft)';
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:${soft}; color:${escapeHtml(color)};">${ACTION_SVGS.cardSm}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
@@ -366,7 +401,7 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
   if (selectId === 'cardType') {
     const isCheck = optValue === 'check';
     return {
-      iconHtml: `<span class="finlog-trigger-icon" style="background:${isCheck ? '#ecfdf5' : '#eef2ff'}; color:${isCheck ? '#059669' : '#4f46e5'};">${ACTION_SVGS.cardSm}</span>`,
+      iconHtml: `<span class="finlog-trigger-icon" style="background:${isCheck ? 'var(--emerald-soft)' : 'var(--user-accent-soft)'}; color:${isCheck ? 'var(--emerald)' : 'var(--user-accent-text)'};">${ACTION_SVGS.cardSm}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
     };
   }
@@ -388,7 +423,7 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
   if (selectId === 'filterPaymentMethod') {
     if (!optValue || optValue === 'ALL') {
       return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:#f1f5f9; color:#64748b; width:20px; height:20px;">${ACTION_SVGS.allGrid}</span>`,
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--bg-subtle); color:var(--text-secondary); width:20px; height:20px;">${ACTION_SVGS.allGrid}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
@@ -396,7 +431,7 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
       const cid = optValue.slice(5);
       const card = typeof getCardById === 'function' ? getCardById(cid) : null;
       const color = card?.color || '#2563eb';
-      const soft = typeof hexToSoftBg === 'function' ? hexToSoftBg(color) : '#eff6ff';
+      const soft = typeof hexToSoftBg === 'function' ? hexToSoftBg(color) : 'var(--primary-soft)';
       return {
         iconHtml: `<span class="finlog-trigger-icon" style="background:${soft}; color:${escapeHtml(color)}; width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
@@ -404,39 +439,39 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     }
     if (optValue === 'CARDTYPE:credit') {
       return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(79,70,229,0.14); color:#4f46e5; width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--user-accent-soft); color:var(--user-accent-text); width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
     if (optValue === 'CARDTYPE:check') {
       return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(5,150,105,0.14); color:#059669; width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--emerald-soft); color:var(--emerald); width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
     if (optValue === 'PM:cash') {
       return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:rgba(217,119,6,0.14); color:#b45309; width:20px; height:20px;">${ACTION_SVGS.cash}</span>`,
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--amber-soft); color:var(--amber); width:20px; height:20px;">${ACTION_SVGS.cash}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
     return {
-      iconHtml: `<span class="finlog-trigger-icon" style="background:#eef2ff; color:#4f46e5; width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
+      iconHtml: `<span class="finlog-trigger-icon" style="background:var(--user-accent-soft); color:var(--user-accent-text); width:20px; height:20px;">${ACTION_SVGS.cardSm}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
     };
   }
 
   if (selectId === 'assetType') {
     return {
-      iconHtml: `<span class="finlog-trigger-icon" style="background:#eef2ff; color:#4f46e5;">${FINLOG_ICON_MAP.piggy}</span>`,
+      iconHtml: `<span class="finlog-trigger-icon" style="background:var(--user-accent-soft); color:var(--user-accent-text);">${FINLOG_ICON_MAP.piggy}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
     };
   }
 
   if (selectId === 'expInstallmentMonths') {
     const isInst = Number(optValue) > 1;
-    const bg = isInst ? '#eef2ff' : '#f1f5f9';
-    const col = isInst ? '#4f46e5' : '#64748b';
+    const bg = isInst ? 'var(--user-accent-soft)' : 'var(--bg-subtle)';
+    const col = isInst ? 'var(--user-accent-text)' : 'var(--text-secondary)';
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col}; width:18px; height:18px;">${FINLOG_ICON_MAP.card}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
@@ -454,7 +489,7 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     if (!optValue || optValue === 'ALL') {
       const iconSvg = selectId === 'inboxBulkLedgerSelect' ? ACTION_SVGS.banksalad : ACTION_SVGS.allGrid;
       return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:#f1f5f9; color:#64748b; width:20px; height:20px;">${iconSvg}</span>`,
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--bg-subtle); color:var(--text-secondary); width:20px; height:20px;">${iconSvg}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
@@ -462,7 +497,7 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     const isDark = typeof isDarkModeActive === 'function' ? isDarkModeActive() : false;
     const pal = typeof computeLedgerPalette === 'function'
       ? computeLedgerPalette(ledger?.color || '#4f46e5', isDark)
-      : { soft: '#eef2ff', text: '#4f46e5', border: 'rgba(79, 70, 229, 0.3)' };
+      : { soft: 'var(--user-accent-soft)', text: 'var(--user-accent-text)', border: 'var(--user-accent-border)' };
     const iconSvg = typeof getLedgerIconSvg === 'function' ? getLedgerIconSvg(ledger?.iconKey) : ACTION_SVGS.bank;
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:${pal.soft}; color:${pal.text}; border:1px solid ${pal.border}; width:20px; height:20px;">${iconSvg}</span>`,
@@ -472,8 +507,8 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
 
   if (selectId === 'inboxFilterMonth') {
     const isAll = !optValue || optValue === 'ALL';
-    const bg = isAll ? '#f1f5f9' : 'var(--user-accent-soft, #eef2ff)';
-    const col = isAll ? '#64748b' : 'var(--user-accent-text, #4f46e5)';
+    const bg = isAll ? 'var(--bg-subtle)' : 'var(--user-accent-soft)';
+    const col = isAll ? 'var(--text-secondary)' : 'var(--user-accent-text)';
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:${bg}; color:${col}; width:20px; height:20px;">${FINLOG_ICON_MAP.calendarStar}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
@@ -483,31 +518,31 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
   if (selectId === 'inboxFilterType') {
     if (optValue === '지출') {
       return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:#eef2ff; color:#4338ca; width:20px; height:20px;">${FINLOG_ICON_MAP.card}</span>`,
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--primary-soft); color:var(--primary); width:20px; height:20px;">${FINLOG_ICON_MAP.card}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
     if (optValue === '이체') {
       return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:#ecfdf5; color:#047857; width:20px; height:20px;">${ACTION_SVGS.bank}</span>`,
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--emerald-soft); color:var(--emerald); width:20px; height:20px;">${ACTION_SVGS.bank}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
     if (optValue === '수입') {
       return {
-        iconHtml: `<span class="finlog-trigger-icon" style="background:#fffbeb; color:#b45309; width:20px; height:20px;">${FINLOG_ICON_MAP.coin}</span>`,
+        iconHtml: `<span class="finlog-trigger-icon" style="background:var(--amber-soft); color:var(--amber); width:20px; height:20px;">${FINLOG_ICON_MAP.coin}</span>`,
         labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
       };
     }
     return {
-      iconHtml: `<span class="finlog-trigger-icon" style="background:#f1f5f9; color:#64748b; width:20px; height:20px;">${ACTION_SVGS.allGrid}</span>`,
+      iconHtml: `<span class="finlog-trigger-icon" style="background:var(--bg-subtle); color:var(--text-secondary); width:20px; height:20px;">${ACTION_SVGS.allGrid}</span>`,
       labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
     };
   }
 
   // filterCategory2
   const c1Filter = document.getElementById('filterCategory1')?.value || 'ALL';
-  const theme = c1Filter !== 'ALL' ? getCategoryTheme(c1Filter) : { softBg: '#eef2ff', color: '#4f46e5', svg: FINLOG_ICON_MAP.tag };
+  const theme = c1Filter !== 'ALL' ? getCategoryTheme(c1Filter) : { softBg: 'var(--user-accent-soft)', color: 'var(--user-accent-text)', svg: FINLOG_ICON_MAP.tag };
   return {
     iconHtml: `<span class="finlog-trigger-icon" style="background:${theme.softBg}; color:${theme.color}; width:20px; height:20px;">${theme.svg}</span>`,
     labelHtml: `<span class="finlog-opt-label">${escapeHtml(optText)}</span>`
@@ -533,7 +568,7 @@ function renderCustomSelectVisual(selectId) {
 
   if (selectId === 'expInstallmentMonths' && isDisabled) {
     triggerBtn.querySelector('.finlog-trigger-left').innerHTML = `
-      <span class="finlog-trigger-icon" style="background:#f1f5f9; color:#94a3b8; width:18px; height:18px;">${FINLOG_ICON_MAP.card}</span>
+      <span class="finlog-trigger-icon" style="background:var(--bg-subtle); color:var(--text-muted); width:18px; height:18px;">${FINLOG_ICON_MAP.card}</span>
       <span class="finlog-trigger-text">할부 개월 선택 (체크 시 활성화)</span>
     `;
   } else if (selectedOpt) {
@@ -584,6 +619,10 @@ function toggleCustomSelectMenu(selectId) {
   closeAllCustomSelects();
 
   if (isOpening) {
+    if (typeof closeDtPopover === 'function') closeDtPopover();
+    if (typeof hideExpTitleSuggestions === 'function') hideExpTitleSuggestions();
+    if (typeof closeHeaderUserPopover === 'function') closeHeaderUserPopover();
+    if (typeof closeMonthPopover === 'function') closeMonthPopover();
     renderCustomSelectVisual(selectId);
     menuEl.classList.remove('hidden');
     triggerBtn.classList.add('open');
@@ -665,6 +704,7 @@ window.selectMonthFromPopover = function (ymVal) {
   const maxNavYm = getMaxNavigableYearMonth();
   if (ymVal > maxNavYm) return;
   state.selectedMonth = ymVal;
+  state.previewCurrentMonthReport = false;
   closeMonthPopover();
   renderAll();
 };
@@ -673,6 +713,8 @@ function toggleMonthPopover() {
   const pop = document.getElementById('monthPickerPopover');
   const btn = document.getElementById('monthPickerTrigger');
   if (pop.classList.contains('hidden')) {
+    if (typeof closeHeaderUserPopover === 'function') closeHeaderUserPopover();
+    if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
     const [y] = state.selectedMonth.split('-').map(Number);
     state.pickerYear = y;
     renderMonthPopover();
@@ -823,6 +865,8 @@ function toggleDtPopover() {
   const pop = document.getElementById('dtPickerPopover');
   const btn = document.getElementById('dtPickerTriggerBtn');
   if (pop.classList.contains('hidden')) {
+    if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
+    if (typeof hideExpTitleSuggestions === 'function') hideExpTitleSuggestions();
     renderCustomDtPopover();
     pop.classList.remove('hidden');
     btn.classList.add('open');
@@ -1006,6 +1050,8 @@ function initHelpTooltips() {
       return;
     }
     if (e.key === 'Escape' && activeTrigger) {
+      e.preventDefault();
+      e.stopPropagation();
       hideTooltip();
     }
   }, true);

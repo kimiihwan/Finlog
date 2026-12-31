@@ -106,9 +106,11 @@
     <section class="home-intro-bar" aria-label="홈 기준 월 및 합산 범위">
       <div class="home-intro-left">
         <h1 id="homeHeroTitle" class="home-hero-title">우리 가계</h1>
-        <div id="homeScopeSwitcher" class="slide-view-switcher home-scope-switcher hidden" role="group" aria-label="합산 범위">
-          <button type="button" class="slide-pill-btn active" data-home-scope="default">기본</button>
-          <button type="button" class="slide-pill-btn" data-home-scope="all">전체</button>
+        <div id="homeScopeWrap" class="home-scope-wrap hidden">
+          <div id="homeScopeSwitcher" class="slide-view-switcher home-scope-switcher" role="group" aria-label="합산 범위">
+            <button type="button" class="slide-pill-btn active" data-home-scope="default">기본</button>
+            <button type="button" class="slide-pill-btn" data-home-scope="all">전체</button>
+          </div>
           <span class="help-tip-btn switcher-help-tip" role="button" tabindex="0" data-help="기본은 희환·우담·공통, 전체는 목적별 가계부까지 포함해 합산합니다." aria-label="도움말">?</span>
         </div>
       </div>
@@ -164,7 +166,7 @@
       </div>
       <div class="card home-insight-card">
         <div class="home-insight-head">
-          <h2>TOP 3 카테고리</h2>
+          <h2>TOP 3 분류</h2>
         </div>
         <div id="homeTopCategoriesList" class="home-top-cat-list"></div>
       </div>
@@ -253,7 +255,7 @@
             <path d="M9 18l6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
-        <button type="button" id="currentMonthBtn" class="btn btn-ghost btn-sm">오늘</button>
+        <button type="button" id="currentMonthBtn" class="btn btn-ghost btn-sm">이번 달</button>
       </div>
 
       <!-- Top Right Theme & Settings Triggers -->
@@ -392,7 +394,7 @@
           <div class="exp-donut-hero-split">
             <div class="exp-donut-hero-stage">
               <div class="donut-stage-head">
-                <span class="donut-stage-title">카테고리 지출 비중</span>
+                <span class="donut-stage-title">분류별 지출 비중</span>
               </div>
               <div class="exp-donut-canvas-stage" id="cat1DonutClickArea">
                 <canvas id="cat1PieChart"></canvas>
@@ -558,9 +560,9 @@
 
             <div class="report-period-tabs" id="reportPeriodTabBar" role="tablist">
               <button type="button" class="report-period-tab active" data-period="mom">전월</button>
-              <button type="button" class="report-period-tab" data-period="qoq">전 분기</button>
-              <button type="button" class="report-period-tab" data-period="hoh">전 반기</button>
-              <button type="button" class="report-period-tab" data-period="yoy">전 년도</button>
+              <button type="button" class="report-period-tab" data-period="qoq">전분기</button>
+              <button type="button" class="report-period-tab" data-period="hoh">전반기</button>
+              <button type="button" class="report-period-tab" data-period="yoy">전년</button>
             </div>
           </div>
 
@@ -922,14 +924,14 @@
   <div id="categoryManageModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-xl">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <rect x="3" y="3" width="7" height="7" rx="2"/>
             <rect x="14" y="3" width="7" height="7" rx="2"/>
             <rect x="3" y="14" width="7" height="7" rx="2"/>
             <path d="M14 17.5h7M17.5 14v7" stroke-linecap="round"/>
           </svg>
-          <h3 style="font-size: 18px; font-weight: 700;">분류 관리</h3>
+          <h3 class="modal-title">분류 관리</h3>
         </div>
         <button type="button" id="closeCategoryManagerBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -960,14 +962,14 @@
   </div>
 
   <!-- POPUP MODAL: 분류 수정 (이름 + 아이콘 + 색상 지정) -->
-  <div id="categoryEditModal" class="modal-backdrop hidden" style="z-index: 1100;">
+  <div id="categoryEditModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-lg">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
           </svg>
-          <h3 id="catEditModalTitle" style="font-size: 18px; font-weight: 700;">분류 꾸미기</h3>
+          <h3 id="catEditModalTitle" class="modal-title">분류 꾸미기</h3>
         </div>
         <button type="button" id="closeCatEditModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -1023,11 +1025,11 @@
   <div id="expenseModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-lg">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M12 5v14M5 12h14" stroke-linecap="round"/>
           </svg>
-          <h3 id="expenseFormTitle" style="font-size: 17px; font-weight: 700;">거래 기록</h3>
+          <h3 id="expenseFormTitle" class="modal-title">거래 기록</h3>
           <span id="expTypeLockBadge" class="tx-type-lock-badge hidden"></span>
           <span id="expenseModalLedgerBadge" class="expense-ledger-badge"></span>
         </div>
@@ -1047,9 +1049,11 @@
         </div>
 
         <!-- 이체 서브 토글 (저축 적립 | 일반 이체) -->
-        <div id="expTransferSubSwitcher" class="slide-view-switcher exp-transfer-sub-switcher hidden" role="group" aria-label="이체 종류">
-          <button type="button" class="slide-pill-btn active" data-transfer-sub="saving">저축 적립</button>
-          <button type="button" class="slide-pill-btn" data-transfer-sub="normal">일반 이체</button>
+        <div id="expTransferSubWrap" class="transfer-sub-wrap hidden">
+          <div id="expTransferSubSwitcher" class="slide-view-switcher exp-transfer-sub-switcher" role="group" aria-label="이체 종류">
+            <button type="button" class="slide-pill-btn active" data-transfer-sub="saving">저축 적립</button>
+            <button type="button" class="slide-pill-btn" data-transfer-sub="normal">일반 이체</button>
+          </div>
           <span class="help-tip-btn switcher-help-tip" role="button" tabindex="0" data-help="저축 적립은 저축 자산에 합산되며, 일반 이체는 소비·저축에서 제외됩니다." aria-label="도움말">?</span>
         </div>
 
@@ -1103,8 +1107,8 @@
         <div id="savingAssetLinkBox" class="saving-link-banner hidden">
           <div class="form-group" style="margin: 0;">
             <div class="label-with-action">
-              <label for="expLinkedAsset" style="color:#059669;">저축 계좌 <span class="req">*</span></label>
-              <button type="button" id="toggleQuickNewAssetBtn" class="text-link-btn inline-svg-link" style="color: #059669;"><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>새 계좌</span></button>
+              <label for="expLinkedAsset" class="saving-link-label">저축 계좌 <span class="req">*</span></label>
+              <button type="button" id="toggleQuickNewAssetBtn" class="text-link-btn inline-svg-link saving-link-action"><svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>새 계좌</span></button>
             </div>
             <select id="expLinkedAsset"></select>
           </div>
@@ -1307,8 +1311,8 @@
 
         <div class="form-actions exp-modal-footer-bar">
           <div id="expenseEditExtraActions" class="exp-edit-extra-actions hidden">
-            <button type="button" id="expenseModalDeleteBtn" class="btn btn-danger btn-sm" title="이 지출 내역 삭제">삭제</button>
-            <button type="button" id="expenseModalDuplicateBtn" class="btn btn-outline btn-sm" title="동일한 내용으로 오늘 날짜에 새 지출 등록">오늘 날짜로 복제</button>
+            <button type="button" id="expenseModalDeleteBtn" class="btn btn-danger btn-sm" title="이 거래 내역 삭제">삭제</button>
+            <button type="button" id="expenseModalDuplicateBtn" class="btn btn-outline btn-sm" title="동일한 내용으로 오늘 날짜에 새 거래 등록">오늘 날짜로 복제</button>
           </div>
           <div class="exp-submit-right-actions">
             <button type="button" id="expenseCancelModalBtn" class="btn btn-outline">취소</button>
@@ -1324,13 +1328,13 @@
   <div id="budgetModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-lg">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="12" cy="12" r="9"/>
             <circle cx="12" cy="12" r="5"/>
             <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
           </svg>
-          <h3 style="font-size: 18px; font-weight: 700;">월별 목표 지출 설정</h3>
+          <h3 class="modal-title">월별 목표 지출 설정</h3>
         </div>
         <button type="button" id="closeBudgetModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -1367,12 +1371,12 @@
   <div id="dataModal" class="modal-backdrop hidden">
     <div class="modal-box settings-modal-box">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
             <circle cx="12" cy="12" r="3"/>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
           </svg>
-          <h3 style="font-size: 18px; font-weight: 700;">설정</h3>
+          <h3 class="modal-title">설정</h3>
         </div>
         <button type="button" id="closeDataModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -1504,15 +1508,15 @@
   </div>
 
   <!-- POPUP MODAL: 가계부 관리 (목록 / 전환 / 생성 / 편집 / 삭제) -->
-  <div id="ledgerManageModal" class="modal-backdrop hidden" style="z-index: 1000;">
+  <div id="ledgerManageModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-lg ledger-manage-modal-box">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
             <rect x="3" y="4" width="18" height="16" rx="3"/>
             <path d="M3 10h18M9 15h6" stroke-linecap="round"/>
           </svg>
-          <h3 style="font-size: 18px; font-weight: 700;">가계부 관리</h3>
+          <h3 class="modal-title">가계부 관리</h3>
         </div>
         <button type="button" id="closeLedgerManageModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -1528,14 +1532,14 @@
   </div>
 
   <!-- POPUP MODAL: 새 가계부 만들기 / 가계부 편집 -->
-  <div id="ledgerEditModal" class="modal-backdrop hidden" style="z-index: 1100;">
+  <div id="ledgerEditModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-lg ledger-edit-modal-box">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>
           </svg>
-          <h3 id="ledgerEditModalTitle" style="font-size: 18px; font-weight: 700;">새 가계부 만들기</h3>
+          <h3 id="ledgerEditModalTitle" class="modal-title">새 가계부 만들기</h3>
         </div>
         <button type="button" id="closeLedgerEditModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -1573,7 +1577,7 @@
             </div>
           </div>
 
-          <p id="ledgerEditDefaultNote" class="ledger-default-edit-note hidden"></p>
+          <p id="ledgerEditDefaultNote" class="ledger-default-edit-note hidden">기본 가계부는 이름·유형이 고정되며, 설명·색상·아이콘만 변경할 수 있습니다.</p>
 
           <div class="form-group">
             <label>가계부 유형</label>
@@ -1611,15 +1615,15 @@
   </div>
 
   <!-- POPUP MODAL: Gmail 자동 연동 설정 (Apps Script) -->
-  <div id="gmailSyncModal" class="modal-backdrop hidden" style="z-index: 1060;">
+  <div id="gmailSyncModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-xl gmail-sync-modal-box">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="4" width="20" height="16" rx="2"/>
             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
           </svg>
-          <h3 style="font-size: 18px; font-weight: 700;">Gmail 자동 연동 설정</h3>
+          <h3 class="modal-title">Gmail 자동 연동 설정</h3>
         </div>
         <button type="button" id="closeGmailSyncModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -1688,16 +1692,16 @@
   </div>
 
   <!-- POPUP MODAL: 카드 관리 (공용 카드 CRUD, 이중 스크롤 0건) -->
-  <div id="cardManageModal" class="modal-backdrop hidden" style="z-index: 1080;">
+  <div id="cardManageModal" class="modal-backdrop hidden">
     <div class="modal-box modal-box-lg card-manage-modal-box">
       <div class="modal-header">
-        <div class="section-mini-head" style="margin-bottom:0;">
+        <div class="section-mini-head modal-header-title-group">
           <svg class="svg-icon text-indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="5" width="20" height="14" rx="2.5"/>
             <line x1="2" y1="10" x2="22" y2="10"/>
             <line x1="6" y1="15" x2="10" y2="15"/>
           </svg>
-          <h3 style="font-size: 17px; font-weight: 700;">카드 관리</h3>
+          <h3 class="modal-title">카드 관리</h3>
         </div>
         <button type="button" id="closeCardManageModalBtn" class="icon-btn" title="닫기" aria-label="닫기">
           <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -1719,7 +1723,7 @@
       <form id="cardForm" class="card-inline-form hidden" autocomplete="off">
         <div class="card-form-head">
           <h4 id="cardFormTitle">새 카드 등록</h4>
-          <button type="button" id="cardCancelEditBtn" class="btn btn-ghost btn-xs">닫기</button>
+          <button type="button" id="cardCancelEditBtn" class="icon-btn" title="닫기" aria-label="닫기"><svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         </div>
         <input type="hidden" id="cardId" value="" />
         <div class="form-row-2">
@@ -1779,7 +1783,7 @@
   </div>
 
   <!-- Custom FinLog Confirmation Modal (replaces native browser confirm) -->
-  <div id="finlogConfirmModal" class="modal-backdrop hidden" style="z-index: 1500;">
+  <div id="finlogConfirmModal" class="modal-backdrop hidden">
     <div class="modal-box confirm-modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage">
       <div class="confirm-modal-icon" id="confirmModalIconWrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" width="22" height="22">

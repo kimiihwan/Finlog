@@ -143,8 +143,8 @@ function renderAssetsTab() {
   const shareLegendEl = document.getElementById('heroAccountShareLegend');
 
   if (nonZeroEntries.length === 0) {
-    shareBarEl.innerHTML = `<div class="hero-share-seg" style="width:100%; background:#e2e8f0;"></div>`;
-    shareLegendEl.innerHTML = `<span style="color:#94a3b8;">저축 내역 없음</span>`;
+    shareBarEl.innerHTML = `<div class="hero-share-seg" style="width:100%; background:var(--border-color);"></div>`;
+    shareLegendEl.innerHTML = `<span style="color:var(--text-muted);">저축 내역 없음</span>`;
   } else {
     shareBarEl.innerHTML = nonZeroEntries
       .map(
@@ -160,7 +160,7 @@ function renderAssetsTab() {
         <span class="hero-legend-item">
           <span class="color-dot" style="background:${item.color}"></span>
           <strong>${escapeHtml(item.name)}</strong>
-          <span style="color:#4f46e5; font-weight:700;">${item.pct}%</span>
+          <span style="color:var(--user-accent-text, var(--user-accent)); font-weight:700;">${item.pct}%</span>
         </span>
       `
       )
@@ -561,6 +561,10 @@ function renderAssetGrowthChart(savingExpenses, totalInitialAsset = 0) {
       assetGrowthChartInstance.options.scales.x.grid = { display: false };
       assetGrowthChartInstance.options.scales.x.ticks = { color: tickColor };
     }
+    if (!assetGrowthChartInstance.options.plugins) assetGrowthChartInstance.options.plugins = {};
+    if (!assetGrowthChartInstance.options.plugins.legend) assetGrowthChartInstance.options.plugins.legend = {};
+    if (!assetGrowthChartInstance.options.plugins.legend.labels) assetGrowthChartInstance.options.plugins.legend.labels = {};
+    assetGrowthChartInstance.options.plugins.legend.labels.color = tickColor;
     assetGrowthChartInstance.update();
     return;
   }
@@ -613,6 +617,9 @@ function renderAssetGrowthChart(savingExpenses, totalInitialAsset = 0) {
         }
       },
       plugins: {
+        legend: {
+          labels: { color: tickColor }
+        },
         tooltip: {
           callbacks: {
             label: (c) => ` ${c.dataset.label}: ${formatKRW(c.raw)}`
@@ -696,7 +703,7 @@ window.deleteAsset = async function (id, ownerKey = state.currentUser) {
   );
   const confirmed = await showConfirmModal({
     title: '저축 계좌 삭제',
-    message: `'${asset?.rawName || asset?.name || '이 계좌'}'를 삭제하시겠습니까?\n계좌에 연동된 저축 지출 내역은 삭제되지 않고 유지됩니다.`,
+    message: `'${asset?.rawName || asset?.name || '이 계좌'}'를 삭제하시겠습니까?\n계좌에 연동된 저축 내역은 삭제되지 않고 유지됩니다.`,
     confirmText: '계좌 삭제'
   });
   if (!confirmed) return;

@@ -168,7 +168,7 @@ window.deleteIncome = async function (id, ownerKey = state.currentUser) {
     if (expModal && !expModal.classList.contains('hidden')) {
       closeExpenseModal();
     }
-    if (res.state) applyServerState(res.state);
+    if (res.state) applyServerState(res.state, { preserveCurrentUser: document.body.classList.contains('is-home-view') });
     if (typeof renderHomeDashboard === 'function' && document.body.classList.contains('is-home-view')) {
       renderHomeDashboard();
     }
@@ -190,7 +190,7 @@ window.deleteIncome = async function (id, ownerKey = state.currentUser) {
             headers: { 'X-Finlog-User': targetUser },
             body: JSON.stringify(backupPayload)
           });
-          if (restoreRes.state) applyServerState(restoreRes.state);
+          if (restoreRes.state) applyServerState(restoreRes.state, { preserveCurrentUser: document.body.classList.contains('is-home-view') });
           if (typeof renderHomeDashboard === 'function' && document.body.classList.contains('is-home-view')) {
             renderHomeDashboard();
           }
@@ -223,7 +223,7 @@ window.deleteMonthIncomes = async function (ym) {
     const res = await apiCall(`/api/incomes/month/${encodeURIComponent(ym)}`, {
       method: 'DELETE'
     });
-    if (res.state) applyServerState(res.state);
+    if (res.state) applyServerState(res.state, { preserveCurrentUser: document.body.classList.contains('is-home-view') });
     if (typeof renderMonthlyDeleteList === 'function') {
       renderMonthlyDeleteList();
     }

@@ -116,6 +116,14 @@ function bindCardAndIncomeEvents() {
   document.getElementById('saveQuickCardBtn')?.addEventListener('click', () => {
     if (typeof saveQuickNewCard === 'function') saveQuickNewCard();
   });
+  ['quickCardName', 'quickCardMonthlyTarget'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('saveQuickCardBtn')?.click();
+      }
+    });
+  });
   document.getElementById('openCardManageFromExpBtn')?.addEventListener('click', () => {
     if (typeof openCardManageModal === 'function') openCardManageModal();
   });
@@ -269,6 +277,7 @@ function bindNavigationAndPickerEvents() {
   // Custom Month Selector Events
   document.getElementById('prevMonthBtn').addEventListener('click', () => {
     state.selectedMonth = shiftMonth(state.selectedMonth, -1);
+    state.previewCurrentMonthReport = false;
     renderAll();
   });
   document.getElementById('nextMonthBtn').addEventListener('click', () => {
@@ -276,10 +285,12 @@ function bindNavigationAndPickerEvents() {
     const nextYm = shiftMonth(state.selectedMonth, 1);
     if (nextYm > maxNavYm) return;
     state.selectedMonth = nextYm;
+    state.previewCurrentMonthReport = false;
     renderAll();
   });
   document.getElementById('currentMonthBtn').addEventListener('click', () => {
     state.selectedMonth = getCurrentYearMonth();
+    state.previewCurrentMonthReport = false;
     renderAll();
   });
   document.getElementById('monthPickerTrigger').addEventListener('click', (e) => {
@@ -300,6 +311,7 @@ function bindNavigationAndPickerEvents() {
   });
   document.getElementById('popoverThisMonthBtn').addEventListener('click', () => {
     state.selectedMonth = getCurrentYearMonth();
+    state.previewCurrentMonthReport = false;
     closeMonthPopover();
     renderAll();
   });
@@ -507,7 +519,6 @@ function bindExpenseEvents() {
   bindModalBackdropClose(document.getElementById('expenseModal'), closeExpenseModal);
 
   document.getElementById('goManageCategoryBtn').addEventListener('click', () => {
-    closeExpenseModal();
     renderCategoryManager();
     document.getElementById('categoryManageModal').classList.remove('hidden');
   });
@@ -572,6 +583,14 @@ function bindExpenseEvents() {
   document.getElementById('cancelQuickAssetBtn').addEventListener('click', () => {
     document.getElementById('quickNewAssetBox').classList.add('hidden');
   });
+  ['quickAssetName', 'quickAssetMemo'].forEach((id) => {
+    document.getElementById(id)?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('saveQuickAssetBtn')?.click();
+      }
+    });
+  });
   document.getElementById('saveQuickAssetBtn').addEventListener('click', async () => {
     const name = document.getElementById('quickAssetName').value.trim();
     const memo = document.getElementById('quickAssetMemo').value.trim();
@@ -605,8 +624,10 @@ function bindExpenseEvents() {
         if (res.state) {
           if (res.state.allProfiles) state.allProfiles = res.state.allProfiles;
           if (res.state.profileCounts) state.profileCounts = res.state.profileCounts;
-          if (targetLedgerId === state.currentUser) {
+          if (targetLedgerId === state.currentUser && !isAllMode) {
             state.rawAssets = res.state.assets || state.allProfiles?.[targetLedgerId]?.assets || [];
+            recomputeActiveProfileData();
+          } else if (isAllMode) {
             recomputeActiveProfileData();
           }
         }
@@ -616,9 +637,10 @@ function bindExpenseEvents() {
         document.getElementById('quickAssetName').value = '';
         document.getElementById('quickAssetMemo').value = '';
         document.getElementById('quickNewAssetBox').classList.add('hidden');
-        if (targetLedgerId === state.currentUser) {
+        if (targetLedgerId === state.currentUser || isAllMode) {
           renderAssetsTab();
           renderTopKpis(state.selectedMonth, getPrevMonth(state.selectedMonth));
+          if (typeof syncHeaderUserBadge === 'function') syncHeaderUserBadge();
         }
         showToast(`'${name}' 계좌 생성 완료`);
       } catch (err) {
@@ -804,7 +826,7 @@ function bindExpenseEvents() {
         title: '할부 내역 이체 전환',
         message: '할부 회차가 삭제되고 단일 이체 내역으로 변경됩니다.\n계속하시겠습니까?',
         confirmText: '전환하기',
-        confirmClass: 'btn-primary'
+        danger: false
       });
       if (!confirmed) return;
     }
@@ -1020,8 +1042,14 @@ function bindAssetEvents() {
       : isAllMode
       ? document.getElementById('assetOwnerLedger')?.value || fallbackLedgerId
       : state.currentUser;
+    const assetName = (document.getElementById('assetName').value || '').trim();
+    if (!assetName) {
+      showToast('계좌명을 입력해주세요.');
+      document.getElementById('assetName')?.focus();
+      return;
+    }
     const payload = {
-      name: document.getElementById('assetName').value,
+      name: assetName,
       type: document.getElementById('assetType').value,
       initialAmount: parseCommaNumber(document.getElementById('assetInitialAmount').value),
       targetAmount: parseCommaNumber(document.getElementById('assetTargetAmount')?.value || ''),
@@ -1065,7 +1093,12 @@ function bindCategoryAndSettingsEvents() {
     e.preventDefault();
     const category1 = document.getElementById('newGroupNameInput').value.trim();
     const category2 = document.getElementById('newGroupFirstSubInput').value.trim();
-    if (!category1 || !category2) return;
+    if (!category1 || !category2) {
+      showToast('분류명과 첫 상세분류를 모두 입력해주세요.');
+      if (!category1) document.getElementById('newGroupNameInput')?.focus();
+      else document.getElementById('newGroupFirstSubInput')?.focus();
+      return;
+    }
     await withButtonLoading(document.querySelector('#addGroupForm button[type="submit"]'), async () => {
       try {
         const res = await apiCall('/api/categories', {
@@ -1150,12 +1183,15 @@ function bindCategoryAndSettingsEvents() {
     renderCategoryManager();
     categoryManageModal.classList.remove('hidden');
   });
-  document.getElementById('closeCategoryManagerBtn').addEventListener('click', () => {
+  const cleanupCategoryManageClose = () => {
+    if (state.editingSubCat && typeof window.cancelSubCategoryEdit === 'function') {
+      window.cancelSubCategoryEdit();
+    }
+    state.editingSubCat = null;
     categoryManageModal.classList.add('hidden');
-  });
-  bindModalBackdropClose(categoryManageModal, () => {
-    categoryManageModal.classList.add('hidden');
-  });
+  };
+  document.getElementById('closeCategoryManagerBtn').addEventListener('click', cleanupCategoryManageClose);
+  bindModalBackdropClose(categoryManageModal, cleanupCategoryManageClose);
 
   document.getElementById('openDataModalBtn').addEventListener('click', () => {
     const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
@@ -1266,8 +1302,8 @@ function bindCategoryAndSettingsEvents() {
         isTransfer ? (isSaving ? '이체(저축)' : '이체') : '지출',
         `"${String(e.title || '').replace(/"/g, '""')}"`,
         `"${String(e.place || '').replace(/"/g, '""')}"`,
-        e.category1 || '',
-        e.category2 || '',
+        `"${String(e.category1 || '').replace(/"/g, '""')}"`,
+        `"${String(e.category2 || '').replace(/"/g, '""')}"`,
         `"${String(pmLabel).replace(/"/g, '""')}"`,
         `"${String(cardLabel).replace(/"/g, '""')}"`,
         `"${String(accName).replace(/"/g, '""')}"`,
@@ -1341,7 +1377,7 @@ function bindCategoryAndSettingsEvents() {
       title: '샘플 데이터 복원',
       message: `'${ledgerName}' 가계부의 데이터를 샘플 데이터로 복원하시겠습니까?`,
       confirmText: '샘플 복원',
-      confirmClass: 'btn-primary'
+      danger: false
     });
     if (!confirmed) return;
     await withButtonLoading(document.getElementById('resetSampleBtn'), async () => {
@@ -1360,7 +1396,7 @@ function bindCategoryAndSettingsEvents() {
     const ledgerName = getLedgerLabel(state.currentUser);
     const confirmed = await showConfirmModal({
       title: '모든 데이터 초기화',
-      message: `'${ledgerName}' 가계부의 모든 지출 및 계좌 데이터를 비우시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.`,
+      message: `'${ledgerName}' 가계부의 모든 거래(지출·수입·이체)·목표 및 계좌 데이터를 비우시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.`,
       confirmText: '전체 초기화'
     });
     if (!confirmed) return;
@@ -1491,10 +1527,15 @@ function bindInboxEvents() {
   }
   const searchInput = document.getElementById('inboxSearchInput');
   if (searchInput) {
+    let inboxSearchRaf = 0;
     searchInput.addEventListener('input', () => {
       state.inboxSearchQuery = searchInput.value || '';
       state.inboxSelectedIds = [];
-      renderInboxView();
+      if (inboxSearchRaf) cancelAnimationFrame(inboxSearchRaf);
+      inboxSearchRaf = requestAnimationFrame(() => {
+        inboxSearchRaf = 0;
+        renderInboxView();
+      });
     });
   }
 
@@ -1642,17 +1683,58 @@ function bindGlobalModalEvents() {
     bindModalBackdropClose(confirmModalEl, () => closeConfirmModal(false));
   }
 
-  // Global ESC key support to close popovers, dropdowns, inline edits, modals, and drawers in priority order
+  // Global shortcut N (new transaction) + ESC key priority stack matching CSS 6-layer z-index
   document.addEventListener('keydown', (e) => {
+    // Shortcut N: Open quick new transaction modal when idle
+    if (
+      (e.key === 'n' || e.key === 'N') &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !e.isComposing
+    ) {
+      const target = e.target;
+      const tag = (target?.tagName || '').toUpperCase();
+      const isEditable =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(target?.isContentEditable);
+      const gateEl = document.getElementById('landingGate');
+      const isGateVisible = gateEl && !gateEl.classList.contains('hidden');
+      const hasOpenModal = Boolean(document.querySelector('.modal-backdrop:not(.hidden)'));
+      const isInbox = document.body.classList.contains('is-inbox-view');
+      if (!isEditable && !isGateVisible && !hasOpenModal && !isInbox) {
+        if (document.body.classList.contains('is-home-view')) {
+          e.preventDefault();
+          if (typeof openNewExpenseModal === 'function') {
+            openNewExpenseModal({
+              context: 'home',
+              month: typeof getHomeMonth === 'function' ? getHomeMonth() : ''
+            });
+          }
+          return;
+        }
+        const appShellEl = document.getElementById('appShell');
+        if (appShellEl && !appShellEl.classList.contains('hidden')) {
+          e.preventDefault();
+          if (typeof openNewExpenseModal === 'function') {
+            openNewExpenseModal({ context: 'ledger' });
+          }
+          return;
+        }
+      }
+    }
+
     if (e.key !== 'Escape') return;
 
-    // 0. Custom Confirm Modal
+    // z-1500: Custom Confirm Modal
     if (confirmModalEl && !confirmModalEl.classList.contains('hidden')) {
       closeConfirmModal(false);
       return;
     }
 
-    // 1. Custom Select dropdowns
+    // Popovers / Dropdowns (z-950 ~ z-970)
     const hasOpenSelect = CUSTOM_SELECT_IDS.some((id) => {
       const menuEl = document.getElementById(`finlogMenu-${id}`);
       return menuEl && !menuEl.classList.contains('hidden');
@@ -1662,95 +1744,89 @@ function bindGlobalModalEvents() {
       return;
     }
 
-    // 1-b. Expense Title Autocomplete menu inside Expense Modal
     const suggestMenuEl = document.getElementById('expTitleSuggestMenu');
     if (suggestMenuEl && !suggestMenuEl.classList.contains('hidden')) {
       hideExpTitleSuggestions();
       return;
     }
 
-    // 2. Datetime popover inside Expense Modal
     const dtPop = document.getElementById('dtPickerPopover');
     if (dtPop && !dtPop.classList.contains('hidden')) {
       closeDtPopover();
       return;
     }
 
-    // 2-b. Header User Switcher popover
     const userPop = document.getElementById('headerUserPopover');
     if (userPop && !userPop.classList.contains('hidden')) {
       closeHeaderUserPopover();
       return;
     }
 
-    // 3. Header Month Picker popover
     const monthPop = document.getElementById('monthPickerPopover');
     if (monthPop && !monthPop.classList.contains('hidden')) {
       closeMonthPopover();
       return;
     }
 
-    // 4. Inline Subcategory Edit inside Category Manager
-    if (state.editingSubCat) {
-      window.cancelSubCategoryEdit();
+    // z-1120: Nested edit modals (higher than #categoryManageModal inline subcat edit)
+    if (categoryEditModal && !categoryEditModal.classList.contains('hidden')) {
+      closeCategoryEditModal();
       return;
     }
 
-    // 4-b. Ledger Create/Edit modal
     const ledgerEditModalEl = document.getElementById('ledgerEditModal');
     if (ledgerEditModalEl && !ledgerEditModalEl.classList.contains('hidden')) {
       closeLedgerEditModal();
       return;
     }
 
-    // 4-c. Ledger Manage modal
-    const ledgerManageModalEl = document.getElementById('ledgerManageModal');
-    if (ledgerManageModalEl && !ledgerManageModalEl.classList.contains('hidden')) {
-      closeLedgerManageModal();
+    // Inline Subcategory Edit inside Category Manager (z-1080)
+    if (state.editingSubCat) {
+      window.cancelSubCategoryEdit();
       return;
     }
 
-    // 4-d. Card Manage modal (z-index: 1080)
+    // z-1080: Nested management modals
     const cardManageModalEl = document.getElementById('cardManageModal');
     if (cardManageModalEl && !cardManageModalEl.classList.contains('hidden')) {
       if (typeof closeCardManageModal === 'function') closeCardManageModal();
       return;
     }
 
-    // 4-e. Gmail Sync modal (z-index: 1060)
+    if (categoryManageModal && !categoryManageModal.classList.contains('hidden')) {
+      if (state.editingSubCat && typeof window.cancelSubCategoryEdit === 'function') {
+        window.cancelSubCategoryEdit();
+      }
+      state.editingSubCat = null;
+      categoryManageModal.classList.add('hidden');
+      return;
+    }
+
+    // z-1000: Base modals
     const gmailSyncModalEl = document.getElementById('gmailSyncModal');
     if (gmailSyncModalEl && !gmailSyncModalEl.classList.contains('hidden')) {
       closeGmailSyncModal();
       return;
     }
 
-    // 5. Category Style / Rename sub-modal
-    if (categoryEditModal && !categoryEditModal.classList.contains('hidden')) {
-      closeCategoryEditModal();
+    const ledgerManageModalEl = document.getElementById('ledgerManageModal');
+    if (ledgerManageModalEl && !ledgerManageModalEl.classList.contains('hidden')) {
+      closeLedgerManageModal();
       return;
     }
 
-    // 6. Category Manager modal
-    if (categoryManageModal && !categoryManageModal.classList.contains('hidden')) {
-      categoryManageModal.classList.add('hidden');
-      return;
-    }
-
-    // 6-b. Budget Target modal
     const budgetModalEl = document.getElementById('budgetModal');
     if (budgetModalEl && !budgetModalEl.classList.contains('hidden')) {
       closeBudgetModal();
       return;
     }
 
-    // 7. Unified Transaction Record / Edit modal
     const expModal = document.getElementById('expenseModal');
     if (expModal && !expModal.classList.contains('hidden')) {
       closeExpenseModal();
       return;
     }
 
-    // 8. Unified Settings & Data modal
     if (dataModal && !dataModal.classList.contains('hidden')) {
       dataModal.classList.add('hidden');
       return;

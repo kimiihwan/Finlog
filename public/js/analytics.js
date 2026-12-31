@@ -22,8 +22,8 @@ function getComparisonBaselineData(ym, periodKey) {
       `${prevQYear}-${String(startM + 1).padStart(2, '0')}`,
       `${prevQYear}-${String(startM + 2).padStart(2, '0')}`
     ];
-    periodTitle = '전 분기 대비';
-    shortLabel = '전 분기';
+    periodTitle = '전분기 대비';
+    shortLabel = '전분기';
     detailLabel = `${prevQYear}년 ${prevQ}분기 월평균`;
   } else if (periodKey === 'hoh') {
     const currH = m <= 6 ? 1 : 2;
@@ -34,8 +34,8 @@ function getComparisonBaselineData(ym, periodKey) {
       months.push(`${prevHYear}-${String(startM + i).padStart(2, '0')}`);
     }
     const halfName = prevH === 1 ? '상반기' : '하반기';
-    periodTitle = '전 반기 대비';
-    shortLabel = '전 반기';
+    periodTitle = '전반기 대비';
+    shortLabel = '전반기';
     detailLabel = `${prevHYear}년 ${halfName} 월평균`;
   } else if (periodKey === 'yoy') {
     const prevY = y - 1;
@@ -50,8 +50,8 @@ function getComparisonBaselineData(ym, periodKey) {
       }
       detailLabel = `${prevY}년 월평균`;
     }
-    periodTitle = '전 년도 대비';
-    shortLabel = '전 년도';
+    periodTitle = '전년 대비';
+    shortLabel = '전년';
   } else {
     const prevYm = getPrevMonth(ym);
     months = [prevYm];
@@ -445,7 +445,7 @@ function renderStackedBridgeComparison(currExps, baseline, ym) {
     <div class="bridge-footer-bar">
       <span>
         ${escapeHtml(baseline.periodTitle)} 총 변화:
-        <strong style="color: ${totalDiff > 0 ? '#e11d48' : totalDiff < 0 ? '#059669' : '#475569'};">
+        <strong style="color: ${totalDiff > 0 ? 'var(--rose)' : totalDiff < 0 ? 'var(--emerald)' : 'var(--text-secondary)'};">
           ${formatSignedKRW(totalDiff)} (${totalDiff > 0 ? '+' : ''}${totalDiffPct}%)
         </strong>
       </span>
@@ -546,7 +546,7 @@ window.highlightBridgeCategory = function (activeIdx) {
   });
 };
 
-function renderCat1PieAndList(exps, prevExps = []) {
+function renderCat1PieAndList(exps, prevExps = [], { excludeSaving = false } = {}) {
   const total = exps.reduce((s, e) => s + Number(e.amount || 0), 0);
   const isConsumeOnly = state.analyticsScope === 'consume';
 
@@ -572,7 +572,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
       (c) => Number(state.budgets[c] || 0) > 0 && state.categories[c] !== undefined
     )
   ]);
-  if (isConsumeOnly) {
+  if (excludeSaving || isConsumeOnly) {
     catSet.delete('저축');
   }
 
@@ -811,7 +811,7 @@ function renderCat1PieAndList(exps, prevExps = []) {
             class="breakdown-item clickable ${isActive ? 'active' : ''}"
             data-cat1="${escapeHtml(item.cat1)}"
             onclick="toggleDonutCategoryFilter('${escapeJsArg(item.cat1)}')"
-            title="${focusedItem ? '클릭하여 전체 카테고리 보기' : '클릭하여 해당 카테고리 상세 도넛 및 내역 보기'}"
+            title="${focusedItem ? '클릭하여 전체 분류 보기' : '클릭하여 해당 분류 상세 도넛 및 내역 보기'}"
           >
             <div class="breakdown-item-main">
               <div class="breakdown-left">
@@ -1561,6 +1561,12 @@ function renderMonthComparisonChartAndTable(currExps, baseline) {
     catSet.delete('저축');
   }
 
+  const hasBatchim = (str) => {
+    if (!str) return false;
+    const code = str.charCodeAt(str.length - 1);
+    if (code < 0xac00 || code > 0xd7a3) return false;
+    return (code - 0xac00) % 28 !== 0;
+  };
   const currTotal = Object.values(currMap).reduce((s, v) => s + v, 0);
   const shortBase = baseline.shortLabel || '전월';
   const periodTitle = baseline.periodTitle || '전월 대비';
@@ -1602,7 +1608,7 @@ function renderMonthComparisonChartAndTable(currExps, baseline) {
 
       let badgeClass = 'same';
       let badgeText = '변동 없음';
-      let subPctText = `${shortBase}과 동일`;
+      let subPctText = `${shortBase}${hasBatchim(shortBase) ? '과' : '와'} 동일`;
 
       if (r.diff > 0) {
         badgeClass = isSaving ? 'down' : 'up';
@@ -1640,7 +1646,7 @@ function renderMonthComparisonChartAndTable(currExps, baseline) {
             <div class="mom-bar-line prev">
               <span class="mom-bar-tag">${escapeHtml(shortBase)}</span>
               <div class="mom-bar-track">
-                <div class="mom-bar-fill" style="width:${prevWidthPct}%; background:#cbd5e1;"></div>
+                <div class="mom-bar-fill mom-bar-fill-prev" style="width:${prevWidthPct}%;"></div>
               </div>
               <span class="mom-bar-val">${formatKRW(r.prevAmt)}</span>
             </div>

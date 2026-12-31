@@ -1214,6 +1214,7 @@ body {
 }
 
 input[type="text"],
+input[type="password"],
 input[type="number"],
 input[type="search"],
 select {
@@ -5082,9 +5083,9 @@ select:focus {
   opacity: 0.35 !important;
   cursor: not-allowed !important;
   pointer-events: none;
-  background: #f1f5f9 !important;
-  color: #94a3b8 !important;
-  border-color: #e2e8f0 !important;
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #e2e8f0;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -5093,9 +5094,9 @@ select:focus {
 .month-cell-btn:disabled {
   opacity: 0.36;
   cursor: not-allowed;
-  background: #f8fafc !important;
-  color: #cbd5e1 !important;
-  border-color: #f1f5f9 !important;
+  background: #f8fafc;
+  color: #cbd5e1;
+  border-color: #f1f5f9;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -5104,9 +5105,26 @@ select:focus {
 .cal-day-btn:disabled:not(.muted) {
   opacity: 0.32;
   cursor: not-allowed;
-  color: #cbd5e1 !important;
-  background: transparent !important;
+  color: #cbd5e1;
+  background: transparent;
   text-decoration: none;
+}
+
+body[data-color-mode="dark"] .icon-btn:disabled,
+body[data-color-mode="dark"] .icon-btn.disabled,
+body[data-color-mode="dark"] .btn:disabled,
+body[data-color-mode="dark"] .btn.disabled,
+body[data-color-mode="dark"] .month-cell-btn.disabled-future,
+body[data-color-mode="dark"] .month-cell-btn:disabled {
+  background: #1e293b;
+  color: #64748b;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .cal-day-btn.disabled-future,
+body[data-color-mode="dark"] .cal-day-btn:disabled:not(.muted) {
+  background: transparent;
+  color: #475569;
 }
 
 /* Extra small avatar & button helpers */
@@ -7530,6 +7548,17 @@ body[data-color-mode="dark"] {
   --text-muted: #94a3b8;
   --border: #23304a;
   --border-color: #23304a;
+  --primary: #818cf8;
+  --primary-hover: #a5b4fc;
+  --primary-soft: rgba(99, 102, 241, 0.18);
+  --emerald: #34d399;
+  --emerald-soft: rgba(16, 185, 129, 0.16);
+  --rose: #fb7185;
+  --rose-soft: rgba(244, 63, 94, 0.18);
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --violet: #a78bfa;
+  --violet-soft: rgba(139, 92, 246, 0.18);
   --user-accent: #6366f1;
   --user-accent-hover: #818cf8;
   --user-accent-text: #c7d2fe;
@@ -7609,14 +7638,15 @@ body[data-color-mode="dark"] .settings-tile:hover {
   border-color: var(--user-accent-border);
 }
 
-body[data-color-mode="dark"] .expense-title,
+body[data-color-mode="dark"] .feed-title,
 body[data-color-mode="dark"] .kpi-value,
 body[data-color-mode="dark"] .glance-main-value,
 body[data-color-mode="dark"] .donut-center-value,
 body[data-color-mode="dark"] .breakdown-curr-amt,
 body[data-color-mode="dark"] .asset-item-name,
 body[data-color-mode="dark"] .account-total-value,
-body[data-color-mode="dark"] .modal-header h2,
+body[data-color-mode="dark"] .modal-header h3,
+body[data-color-mode="dark"] .modal-title,
 body[data-color-mode="dark"] .card-header h2 {
   color: #f8fafc !important;
 }
@@ -7652,8 +7682,8 @@ body[data-color-mode="dark"] input:not([type="checkbox"]):not([type="color"]),
 body[data-color-mode="dark"] select,
 body[data-color-mode="dark"] textarea,
 body[data-color-mode="dark"] .finlog-select-trigger,
-body[data-color-mode="dark"] .dt-picker-trigger,
-body[data-color-mode="dark"] .month-picker-trigger,
+body[data-color-mode="dark"] .dt-trigger-btn,
+body[data-color-mode="dark"] .month-trigger-btn,
 body[data-color-mode="dark"] .btn-outline,
 body[data-color-mode="dark"] .icon-btn,
 body[data-color-mode="dark"] .chip-btn {
@@ -7664,8 +7694,8 @@ body[data-color-mode="dark"] .chip-btn {
 
 body[data-color-mode="dark"] .finlog-select-menu,
 body[data-color-mode="dark"] .month-popover,
-body[data-color-mode="dark"] .dt-popover,
-body[data-color-mode="dark"] .header-user-popover,
+body[data-color-mode="dark"] .finlog-dt-popover,
+body[data-color-mode="dark"] .finlog-user-popover,
 body[data-color-mode="dark"] .exp-title-suggest-menu {
   background: #131c31 !important;
   border-color: #2d3f63 !important;
@@ -7697,7 +7727,7 @@ body[data-color-mode="dark"] .saving-link-banner .finlog-select-option.selected 
   color: #6ee7b7;
 }
 
-body[data-color-mode="dark"] .cat-chip,
+body[data-color-mode="dark"] .cat-filter-chip,
 body[data-color-mode="dark"] .acc-pill-btn,
 body[data-color-mode="dark"] .exp-sort-btn,
 body[data-color-mode="dark"] .report-period-tab {
@@ -7706,17 +7736,16 @@ body[data-color-mode="dark"] .report-period-tab {
   color: #cbd5e1;
 }
 
-body[data-color-mode="dark"] .cat-chip.active {
+body[data-color-mode="dark"] .cat-filter-chip.active {
   background: var(--user-accent-soft);
   border-color: var(--user-accent);
   color: #f8fafc;
 }
 
-body[data-color-mode="dark"] .seg-control,
+body[data-color-mode="dark"] .segmented-control,
 body[data-color-mode="dark"] .expense-sort-bar,
 body[data-color-mode="dark"] .report-period-tabs,
-body[data-color-mode="dark"] .slide-view-switcher,
-body[data-color-mode="dark"] .segmented-control {
+body[data-color-mode="dark"] .slide-view-switcher {
   background: #0f172a;
   border-color: #23304a;
 }
@@ -12061,12 +12090,12 @@ body[data-color-mode="dark"] .quick-new-asset-box {
   }
 
   .inbox-filter-bar {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .inbox-search-wrap {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 
   .inbox-bulk-bar.has-selection {
@@ -15535,7 +15564,7 @@ body[data-color-mode="dark"] {
 }
 
 .cf-strip-item.is-expense strong {
-  color: var(--text-primary);
+  color: var(--text-main);
 }
 
 .cf-strip-item.is-net.is-ok strong {
@@ -15786,12 +15815,14 @@ body[data-color-mode="dark"] .cf-strip-item.is-net.is-over strong {
 }
 
 #appShell input[type="text"],
+#appShell input[type="password"],
 #appShell input[type="search"],
 #appShell input[type="number"],
 #appShell input[type="date"],
 #appShell select,
 #appShell .finlog-select-trigger,
 .modal-box input[type="text"],
+.modal-box input[type="password"],
 .modal-box input[type="search"],
 .modal-box input[type="number"],
 .modal-box input[type="date"],
@@ -17117,12 +17148,14 @@ body[data-color-mode="dark"] .expense-ledger-badge {
   color: var(--user-accent-text, #e0e7ff);
 }
 
-/* I. Responsive Rules (900px / 640px / 400px) */
-@media (max-width: 900px) {
+/* I. Responsive Rules (860px / 640px / 400px) */
+@media (max-width: 860px) {
   .exp-donut-hero-split {
     grid-template-columns: 1fr;
   }
+}
 
+@media (max-width: 900px) {
   .analytics-grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -17223,7 +17256,7 @@ body[data-color-mode="dark"] .expense-ledger-badge {
   }
 
   .inbox-search-wrap {
-    grid-column: 1 / -1;
+    grid-column: auto;
   }
 
   .stacked-bridge-stage {
@@ -17699,6 +17732,11 @@ body[data-color-mode="dark"] .ledger-origin-tag {
   .exp-donut-hero-split {
     grid-template-columns: minmax(208px, 224px) minmax(0, 1fr);
   }
+
+  .exp-donut-canvas-stage {
+    max-width: 192px;
+    height: 192px;
+  }
 }
 
 .breakdown-item.clickable {
@@ -17741,15 +17779,501 @@ body[data-color-mode="dark"] .ledger-origin-tag {
   }
 
   #homeShell .home-qa-btn {
-    height: 54px;
+    height: auto;
+    min-height: 58px;
   }
 
   #appShell,
   .app-shell {
-    padding: 8px 12px 76px;
+    padding: 8px 12px 92px;
   }
 
   .header-user-switcher-wrap {
     gap: 4px;
+  }
+}
+
+
+/* ============================================================
+   FINLOG UNIFIED DESIGN POLISH SECTION (AC-12 ~ AC-16)
+   6-Layer Z-Index · Shared Utilities · Theme Unification · Dark Mode · Responsive Defense
+   ============================================================ */
+
+/* 1) 6-Layer Z-Index Standard */
+.fab-add-expense-btn {
+  z-index: 90;
+}
+
+.top-header {
+  z-index: 100;
+}
+
+.finlog-popover {
+  z-index: 900;
+}
+
+.finlog-user-popover {
+  z-index: 950;
+}
+
+.finlog-select-menu {
+  z-index: 960;
+}
+
+.finlog-dt-popover {
+  z-index: 970;
+}
+
+.modal-backdrop {
+  z-index: 1000;
+}
+
+#categoryManageModal,
+#cardManageModal {
+  z-index: 1080;
+}
+
+#categoryEditModal,
+#ledgerEditModal {
+  z-index: 1120;
+}
+
+.toast-container {
+  z-index: 1300;
+}
+
+#finlogConfirmModal {
+  z-index: 1500;
+}
+
+.floating-quiz-emoji {
+  z-index: 2000;
+}
+
+.finlog-tooltip-popover {
+  z-index: 2500;
+}
+
+/* 2) Shared Wrapper & Utility Classes */
+.modal-title {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+  margin: 0;
+}
+
+.modal-header-title-group {
+  margin-bottom: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.transfer-sub-wrap,
+.home-scope-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.transfer-sub-wrap.hidden,
+.home-scope-wrap.hidden {
+  display: none !important;
+}
+
+.saving-link-label {
+  color: var(--emerald) !important;
+}
+
+.saving-link-action {
+  color: var(--emerald) !important;
+}
+
+.chip-svg-wrap.is-all {
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, var(--user-accent));
+}
+
+.mom-bar-fill-prev {
+  background: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .mom-bar-fill-prev {
+  background: #475569;
+}
+
+/* 3) Component Unification */
+.report-period-tabs .report-period-tab.active,
+.inbox-status-tabs .inbox-status-tab.active {
+  background: var(--user-accent);
+  border-color: var(--user-accent);
+  color: #ffffff;
+  box-shadow: 0 2px 8px var(--user-accent-glow, rgba(79, 70, 229, 0.24));
+}
+
+body[data-color-mode="dark"] .report-period-tabs .report-period-tab.active,
+body[data-color-mode="dark"] .inbox-status-tabs .inbox-status-tab.active {
+  background: color-mix(in srgb, var(--user-accent) 76%, #0b1120);
+  border-color: var(--user-accent);
+  color: #ffffff;
+}
+
+.inbox-status-tabs .inbox-status-tab.active .inbox-tab-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Unified 36px control height inside Tab 1 filter bar */
+#tab-expenses .filter-bar #txTypeFilterBar,
+#tab-expenses .filter-bar #expenseSortBar,
+#tab-expenses .filter-bar .search-input-wrap input,
+#tab-expenses .filter-bar .finlog-select-trigger,
+#tab-expenses .filter-bar #openAddExpenseBoxBtn {
+  height: 36px;
+  min-height: 36px;
+  box-sizing: border-box;
+}
+
+#tab-expenses .filter-bar #txTypeFilterBar .slide-pill-btn,
+#tab-expenses .filter-bar #expenseSortBar .slide-pill-btn {
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Feed transaction type 3px vertical indicator */
+.expense-feed-item.is-income,
+.expense-feed-item.is-saving-transfer,
+.expense-feed-item.is-transfer {
+  position: relative;
+  padding-left: 12px;
+}
+
+.expense-feed-item.is-income::before,
+.expense-feed-item.is-saving-transfer::before,
+.expense-feed-item.is-transfer::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 0;
+  width: 3px;
+  border-radius: 999px;
+}
+
+.expense-feed-item.is-income::before {
+  background: var(--income-text, #0d9488);
+}
+
+.expense-feed-item.is-saving-transfer::before {
+  background: var(--emerald);
+}
+
+.expense-feed-item.is-transfer::before {
+  background: var(--transfer-text, #0284c7);
+}
+
+/* 4) Profile Theme (--user-accent) Unification */
+.text-indigo,
+.brand-title-log,
+.text-link-btn,
+.dt-time-text,
+.dt-change-label,
+.dt-preview-text,
+.account-total-value,
+.breakdown-pct,
+.budget-summary-total,
+.exp-suggest-amt,
+.inst-overview-jump-btn,
+.active-filter-notice,
+.filter-reset-btn,
+.period-amt-row.curr strong,
+.stacked-bar-col.curr .stacked-bar-total,
+.mom-bar-line.curr .mom-bar-tag,
+.comp-drilldown-hint {
+  color: var(--user-accent-text, var(--user-accent));
+}
+
+.inst-overview-tag {
+  background: var(--user-accent);
+  color: #ffffff;
+}
+
+.active-filter-notice {
+  background: var(--user-accent-soft);
+  border-color: var(--user-accent-border);
+}
+
+.action-pill-btn:hover,
+.icon-btn:hover:not(:disabled),
+.action-icon-btn:hover:not(:disabled),
+.chip-btn:hover:not(:disabled),
+.cal-day-btn:hover:not(:disabled),
+.account-card-rich.selected {
+  border-color: var(--user-accent-border);
+}
+
+.finlog-select-option.selected {
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, var(--user-accent));
+}
+
+.finlog-select-trigger.open .finlog-select-caret {
+  color: var(--user-accent);
+}
+
+.cal-day-btn.today {
+  border-color: var(--user-accent);
+  color: var(--user-accent-text, var(--user-accent));
+}
+
+.exp-suggest-mark {
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, var(--user-accent));
+}
+
+.inst-chip.active {
+  background: var(--user-accent);
+  border-color: var(--user-accent);
+  color: #ffffff;
+}
+
+.inst-preview-badge,
+.active-filter-badge {
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, var(--user-accent));
+  border-color: var(--user-accent-border);
+}
+
+.mom-legend-chip.curr .dot {
+  background: var(--user-accent);
+}
+
+/* 5) Missing Dark Mode Completions */
+body[data-color-mode="dark"] #landingGate .quiz-emoji-stage {
+  background: #17223b;
+  border-color: #293856;
+}
+
+body[data-color-mode="dark"] #landingGate .quiz-status-bubble {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+body[data-color-mode="dark"] #landingGate .quiz-reaction-box.wrong {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(251, 113, 133, 0.4);
+  color: #fecdd3;
+}
+
+body[data-color-mode="dark"] #landingGate .quiz-reaction-box.correct {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.4);
+  color: #a7f3d0;
+}
+
+body[data-color-mode="dark"] .finlog-dt-popover {
+  background: #131c31;
+  border-color: #2d3f63;
+  color: #f1f5f9;
+}
+
+body[data-color-mode="dark"] .finlog-dt-popover .dt-popover-top,
+body[data-color-mode="dark"] .finlog-dt-popover .dt-popover-footer {
+  background: #17223b;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .cal-day-btn.muted {
+  color: #475569;
+}
+
+body[data-color-mode="dark"] .dt-cal-weekdays .sat {
+  color: #60a5fa;
+}
+
+body[data-color-mode="dark"] .budget-input-row {
+  background: #17223b;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .exp-title-suggest-item:hover,
+body[data-color-mode="dark"] .exp-title-suggest-item.active {
+  background: #1e293b;
+}
+
+body[data-color-mode="dark"] .exp-suggest-cat {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .exp-suggest-mark {
+  background: var(--user-accent-soft);
+  color: var(--user-accent-text, #c7d2fe);
+}
+
+body[data-color-mode="dark"] .new-cat-style-btn {
+  background: #0f172a;
+  border-color: #293856;
+  color: #e2e8f0;
+}
+
+body[data-color-mode="dark"] .subcat-item.editing {
+  background: #1e293b;
+  border-color: var(--user-accent-border);
+}
+
+body[data-color-mode="dark"] .color-swatch-btn.active {
+  box-shadow: 0 0 0 2px #131c31, 0 0 0 4px var(--user-accent);
+}
+
+body[data-color-mode="dark"] .asset-inline-form {
+  background: #17223b;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .saving-link-banner {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
+body[data-color-mode="dark"] .report-gen-progress-box {
+  background: #17223b;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .stacked-bar-month-tag {
+  background: #0f172a;
+  border-color: #263554;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .active-filter-notice,
+body[data-color-mode="dark"] .installment-overview-banner,
+body[data-color-mode="dark"] .installment-preview-banner,
+body[data-color-mode="dark"] .inst-edit-notice-banner {
+  background: #17223b;
+  border-color: #293856;
+  color: #e2e8f0;
+}
+
+body[data-color-mode="dark"] .active-filter-badge,
+body[data-color-mode="dark"] .filter-reset-btn,
+body[data-color-mode="dark"] .installment-badge-inline,
+body[data-color-mode="dark"] .inst-overview-jump-btn {
+  background: #1e293b;
+  border-color: #334155;
+  color: var(--user-accent-text, #c7d2fe);
+}
+
+body[data-color-mode="dark"] .inbox-pwd-info-chip,
+body[data-color-mode="dark"] .inbox-excel-asset,
+body[data-color-mode="dark"] .inbox-inst-pill,
+body[data-color-mode="dark"] .gmail-sync-status-badge,
+body[data-color-mode="dark"] .gmail-log-badge {
+  background: #1e293b;
+  border-color: #334155;
+  color: #cbd5e1;
+}
+
+body[data-color-mode="dark"] .gmail-sync-status-badge.is-connected,
+body[data-color-mode="dark"] .gmail-log-badge.ok {
+  background: var(--emerald-soft);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: var(--emerald);
+}
+
+body[data-color-mode="dark"] .gmail-sync-status-badge.is-error,
+body[data-color-mode="dark"] .gmail-log-badge.err {
+  background: var(--rose-soft);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: var(--rose);
+}
+
+body[data-color-mode="dark"] .chip-btn.reset {
+  background: rgba(244, 63, 94, 0.14) !important;
+  border-color: rgba(251, 113, 133, 0.35) !important;
+  color: #fda4af !important;
+}
+
+/* 6) Responsive Overflow & Touch Target Defense */
+.form-row-2 > .form-group:last-child .finlog-select-menu {
+  left: auto;
+  right: 0;
+}
+
+/* Preserve button affordance for div[role="button"] (AC-12: avoids nested interactive elements) */
+div.home-hero-metric[role="button"],
+div.home-card-accordion-head[role="button"] {
+  text-align: left;
+  cursor: pointer;
+  user-select: none;
+  font-family: inherit;
+}
+
+div.home-card-accordion-head[role="button"] {
+  width: 100%;
+}
+
+div.home-hero-metric[role="button"]:focus-visible,
+div.home-card-accordion-head[role="button"]:focus-visible {
+  outline: 2px solid var(--user-accent);
+  outline-offset: 2px;
+}
+
+@media (min-width: 861px) and (max-width: 1024px) {
+  .cat-breakdown-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .finlog-select-menu.is-wide-grid {
+    min-width: 100%;
+    width: 100%;
+  }
+
+  .finlog-user-popover {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 24px);
+  }
+
+  .icon-btn,
+  .action-icon-btn {
+    min-width: 34px;
+    min-height: 34px;
+  }
+
+  .analytics-toolbar .expense-title-group {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .vs-pill {
+    white-space: normal;
+    max-width: 100%;
+  }
+
+  #expenseIncomeStrip .cf-strip-row {
+    column-gap: 12px;
+    row-gap: 4px;
+  }
+
+  #expenseIncomeStrip .exp-income-sep {
+    display: none;
+  }
+
+  .home-hero-pane.is-spend {
+    padding-bottom: 18px;
+  }
+
+  .home-hero-pane.is-saving {
+    padding-top: 16px;
   }
 }
