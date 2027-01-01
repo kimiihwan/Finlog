@@ -12508,7 +12508,7 @@ body.is-home-view #fabAddExpenseBtn {
 
 .home-shell {
   width: 100%;
-  max-width: 980px;
+  max-width: var(--fl-shell-max, 1320px);
   margin: 0 auto;
   padding: 18px 24px 64px;
   display: flex;
@@ -14886,19 +14886,21 @@ body[data-color-mode="dark"] .tile-icon.sky {
 
 /* Expense Feed & Home Recent Payment Badges */
 .payment-badge-inline {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
   height: 18px;
+  line-height: 16px;
   padding: 0 6px;
   border-radius: 5px;
   border: 1px solid transparent;
   font-size: 10.5px;
   font-weight: 700;
-  max-width: 112px;
+  vertical-align: middle;
+  box-sizing: border-box;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  flex-shrink: 0;
+  flex-shrink: 1;
 }
 
 .payment-badge-inline.is-cash {
@@ -15779,8 +15781,8 @@ body[data-color-mode="dark"] .cf-strip-item.is-net.is-over strong {
 
 /* A. Common Tokens, Cards & Controls */
 :root {
-  --fl-shell-max: 980px;
-  --fl-inbox-max: 1120px;
+  --fl-shell-max: 1320px;
+  --fl-inbox-max: 1320px;
   --fl-radius-card: 20px;
   --fl-radius-inner: 16px;
   --fl-radius-control: 12px;
@@ -16149,6 +16151,10 @@ body.is-inbox-view .top-header {
 #filterPaymentMethod,
 .filter-bar .finlog-select {
   min-width: 112px;
+}
+
+.filter-bar .finlog-select[data-select-id="filterPaymentMethod"] {
+  min-width: 144px;
 }
 
 .filter-bar .finlog-select-trigger {
@@ -19672,4 +19678,11 @@ body[data-color-mode="dark"] .exp-tp-side.is-in {
     width: 34px;
     height: 34px;
   }
+}
+
+/* 4) Unified Wide Shell Width Across All Views (Matches Banksalad 1320px) */
+#homeShell,
+#appShell,
+body.is-inbox-view #appShell {
+  max-width: 1320px;
 }
