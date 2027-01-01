@@ -1150,7 +1150,7 @@ window.openInboxExpenseEditModal = function (id) {
   state.editingTxType = itemEntryType;
   state.expTxType =
     itemEntryType === 'transfer' && item.category1 === '저축'
-      ? 'expense'
+      ? 'saving'
       : itemEntryType;
   state.expTransferSub = itemEntryType === 'transfer' && item.category1 === '저축' ? 'saving' : 'normal';
   if (itemEntryType === 'income' && typeof populateExpIncomeCategorySelect === 'function') {
@@ -1299,7 +1299,8 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
   const txType =
     state.expTxType === 'income'
       ? 'income'
-      : state.expTxType === 'transfer' ||
+      : state.expTxType === 'saving' ||
+        state.expTxType === 'transfer' ||
         (state.expTxType === 'expense' && document.getElementById('expCategory1')?.value === '저축')
       ? 'transfer'
       : 'expense';
@@ -1307,7 +1308,9 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
   const isTransfer = txType === 'transfer';
   const isSaving =
     isTransfer &&
-    (state.expTransferSub === 'saving' || document.getElementById('expCategory1')?.value === '저축');
+    (state.expTxType === 'saving' ||
+      state.expTransferSub === 'saving' ||
+      document.getElementById('expCategory1')?.value === '저축');
   const incomeCategory = isIncome ? document.getElementById('expIncomeCategory')?.value || '기타수입' : '';
   const category1 = isIncome
     ? '수입'

@@ -15414,10 +15414,10 @@ body[data-color-mode="dark"] {
   --saving-transfer-soft: rgba(52, 211, 153, 0.18);
 }
 
-/* 1) Unified #expenseModal: 2-segment switcher & lock badge */
+/* 1) Unified #expenseModal: 3-segment switcher (지출 | 수입 | 저축) & lock badge */
 .exp-type-switcher {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
   height: 36px;
   padding: 3px;
@@ -15437,9 +15437,25 @@ body[data-color-mode="dark"] {
   color: #ffffff;
 }
 
+.exp-type-switcher .slide-pill-btn[data-tx-type="saving"].active {
+  background: var(--emerald, #059669);
+  color: #ffffff;
+}
+
 .exp-type-switcher .slide-pill-btn[data-tx-type="transfer"].active {
   background: var(--transfer-color);
   color: #ffffff;
+}
+
+#expenseSubmitBtn.is-saving {
+  background: var(--emerald, #059669);
+  border-color: var(--emerald, #059669);
+  color: #ffffff;
+}
+
+#expenseSubmitBtn.is-saving:hover:not(:disabled) {
+  background: #047857;
+  border-color: #047857;
 }
 
 .exp-type-switcher .slide-pill-btn:disabled {
@@ -15475,6 +15491,12 @@ body[data-color-mode="dark"] {
   background: var(--transfer-soft);
   color: var(--transfer-text);
   border-color: var(--transfer-border);
+}
+
+.tx-type-lock-badge.is-saving {
+  background: var(--saving-transfer-soft, rgba(5, 150, 105, 0.12));
+  color: var(--saving-transfer-text, #047857);
+  border-color: rgba(5, 150, 105, 0.3);
 }
 
 .exp-transfer-sub-switcher {
@@ -18478,8 +18500,8 @@ body[data-color-mode="dark"] .home-hero-metric.is-saving-metric.is-clickable:hov
 
 #txTypeFilterBar {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  min-width: 156px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  min-width: 204px;
   flex-shrink: 0;
 }
 
@@ -19172,8 +19194,8 @@ body[data-color-mode="dark"] .gmail-sender-map-field input {
 /* 1) Home Quick Actions: 2-Group Tray (빠른 기록 | 정보 열람) */
 #homeShell .home-quick-actions {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+  gap: 10px;
   min-width: 0;
 }
 
@@ -19181,7 +19203,7 @@ body[data-color-mode="dark"] .gmail-sender-map-field input {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px 12px;
+  padding: 10px 10px 12px;
   border-radius: 18px;
   border: 1px solid var(--border-color);
   background: var(--bg-card);
@@ -19214,8 +19236,12 @@ body[data-color-mode="dark"] .gmail-sender-map-field input {
 
 #homeShell .home-qa-group-grid {
   display: grid;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
+}
+
+#homeShell .home-qa-group-grid.is-cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 #homeShell .home-qa-group-grid.is-cols-3 {
@@ -19229,7 +19255,7 @@ body[data-color-mode="dark"] .gmail-sender-map-field input {
 #homeShell .home-qa-btn {
   height: 44px;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 10px;
   border-radius: 12px;
   box-shadow: none;
 }
@@ -19237,7 +19263,8 @@ body[data-color-mode="dark"] .gmail-sender-map-field input {
 #homeShell .home-qa-btn.is-input-tone {
   flex-direction: row;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 0 6px;
   background: var(--user-accent-soft, rgba(79, 70, 229, 0.11));
   border: 1px solid var(--user-accent-border, rgba(79, 70, 229, 0.28));
   color: var(--user-accent-text, var(--user-accent));
@@ -19251,7 +19278,9 @@ body[data-color-mode="dark"] .gmail-sender-map-field input {
 #homeShell .home-qa-btn.is-browse-tone {
   flex-direction: row;
   justify-content: space-between;
-  gap: 6px;
+  gap: 4px;
+  padding: 0 9px;
+  font-size: 13px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
   color: var(--text-main);
@@ -19265,7 +19294,7 @@ body[data-color-mode="dark"] .gmail-sender-map-field input {
 #homeShell .home-qa-main {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
@@ -19348,7 +19377,13 @@ body[data-color-mode="dark"] #homeShell .home-qa-btn.is-browse-tone:hover {
 
   #homeShell .home-qa-btn.is-input-tone {
     flex-direction: row;
-    gap: 5px;
+    gap: 4px;
+    padding: 0 4px;
+    font-size: 12.5px;
+  }
+
+  #homeShell .home-qa-group-grid.is-cols-4 {
+    gap: 6px;
   }
 
   #homeShell .home-qa-btn.is-browse-tone {

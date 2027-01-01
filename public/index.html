@@ -435,6 +435,7 @@
               <button type="button" class="slide-pill-btn active" data-tx-filter="ALL">전체</button>
               <button type="button" class="slide-pill-btn" data-tx-filter="expense">지출</button>
               <button type="button" class="slide-pill-btn" data-tx-filter="income">수입</button>
+              <button type="button" class="slide-pill-btn" data-tx-filter="saving">저축</button>
             </div>
             <div class="search-input-wrap">
               <svg class="svg-icon sm text-muted search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1057,10 +1058,11 @@
       <form id="expenseForm" class="stack-form">
         <input type="hidden" id="expenseId" value="" />
 
-        <!-- 신규 거래 유형 2분할 (수정 모드 시 숨김 + 헤더 고정 배지) -->
+        <!-- 신규/수정 거래 유형 3분할 (지출 | 수입 | 저축) -->
         <div id="expTypeSwitcher" class="slide-view-switcher exp-type-switcher" role="tablist" aria-label="거래 유형">
           <button type="button" class="slide-pill-btn active" data-tx-type="expense">지출</button>
           <button type="button" class="slide-pill-btn" data-tx-type="income">수입</button>
+          <button type="button" class="slide-pill-btn" data-tx-type="saving">저축</button>
         </div>
 
         <!-- 보조 전환 바: 가계부 간 이체 모드 진입 / 복귀 -->
@@ -1071,7 +1073,7 @@
           </button>
           <div id="expTransferModeActiveHead" class="exp-transfer-mode-active hidden">
             <span class="exp-transfer-mode-hint">보내는 가계부엔 <strong>지출</strong>, 받는 가계부엔 <strong>수입</strong>으로 기록돼요</span>
-            <button type="button" id="expExitTransferModeBtn" class="text-link-btn inline-svg-link" onclick="exitLedgerTransferMode()">← 지출/수입</button>
+            <button type="button" id="expExitTransferModeBtn" class="text-link-btn inline-svg-link" onclick="exitLedgerTransferMode()">← 지출·수입·저축</button>
           </div>
         </div>
 

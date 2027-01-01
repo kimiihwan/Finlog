@@ -505,7 +505,7 @@ function buildHomeHeroHtml(m, ym) {
         ${incomeValueHtml}
         ${incomeSubHtml}
       </div>
-      <div role="button" tabindex="0" class="home-hero-metric is-saving-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'expense', presetCategory1: '저축', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'expense', presetCategory1: '저축', context: 'home', month: '${safeYm}' });}">
+      <div role="button" tabindex="0" class="home-hero-metric is-saving-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'saving', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'saving', context: 'home', month: '${safeYm}' });}">
         <span class="home-hero-metric-label"><span>이달 저축</span>${monthSavingTip}<span class="home-hero-metric-plus" aria-hidden="true">+</span></span>
         <strong class="home-hero-metric-val">${escapeHtml(savingValueText)}</strong>
         <span class="home-hero-metric-sub">${escapeHtml(savingSub)}</span>
@@ -526,7 +526,7 @@ function buildHomeQuickActionsHtml(ym, pendingCount, isReady) {
       <div class="home-qa-group-head">
         <span class="home-qa-group-label">빠른 기록</span>
       </div>
-      <div class="home-qa-group-grid is-cols-3">
+      <div class="home-qa-group-grid is-cols-4">
         <button type="button" class="home-qa-btn is-input-tone" aria-label="지출 기록" onclick="openNewExpenseModal({ txType: 'expense', context: 'home', month: '${safeYm}' })">
           <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.plus}</span>
           <span class="home-qa-label">지출</span>
@@ -534,6 +534,10 @@ function buildHomeQuickActionsHtml(ym, pendingCount, isReady) {
         <button type="button" class="home-qa-btn is-input-tone" aria-label="수입 기록" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' })">
           <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.income}</span>
           <span class="home-qa-label">수입</span>
+        </button>
+        <button type="button" class="home-qa-btn is-input-tone" aria-label="저축 기록" onclick="openNewExpenseModal({ txType: 'saving', context: 'home', month: '${safeYm}' })">
+          <span class="home-qa-icon" aria-hidden="true">${FINLOG_ICON_MAP.piggy}</span>
+          <span class="home-qa-label">저축</span>
         </button>
         <button type="button" class="home-qa-btn is-input-tone" aria-label="가계부 이체 기록" onclick="openNewExpenseModal({ txType: 'ledger-transfer', context: 'home', month: '${safeYm}' })">
           <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.transfer}</span>

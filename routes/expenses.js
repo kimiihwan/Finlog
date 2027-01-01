@@ -13,7 +13,7 @@ const { HttpError, withDb } = require('../lib/http');
 
 const router = express.Router();
 
-// Add Expense / Transfer (scoped to active user; optional replaceIncomeId atomically converts income -> expense/saving)
+// Add Expense / Transfer (scoped to active user; optional replaceIncomeId / replaceTransferId atomically converts income or paired transfer -> expense/saving)
 router.post(
   '/',
   withDb(
@@ -31,7 +31,8 @@ router.post(
         installmentMonths,
         paymentMethod,
         cardId,
-        replaceIncomeId
+        replaceIncomeId,
+        replaceTransferId
       } = req.body;
 
       const resolvedEntryType = normalizeEntryType(entryType, category1, { isUpdate: false });
@@ -98,6 +99,29 @@ router.post(
         replacedIncomeId = cleanIncId;
       }
 
+      let replacedTransferId = '';
+      if (replaceTransferId !== undefined && replaceTransferId !== null && String(replaceTransferId).trim() !== '') {
+        const cleanTransferId = String(replaceTransferId).trim();
+        let removedCount = 0;
+        Object.values(db.profiles || {}).forEach((p) => {
+          if (!p || typeof p !== 'object') return;
+          if (Array.isArray(p.expenses)) {
+            const before = p.expenses.length;
+            p.expenses = p.expenses.filter((e) => !(e && e.transferId === cleanTransferId));
+            removedCount += before - p.expenses.length;
+          }
+          if (Array.isArray(p.incomes)) {
+            const before = p.incomes.length;
+            p.incomes = p.incomes.filter((inc) => !(inc && inc.transferId === cleanTransferId));
+            removedCount += before - p.incomes.length;
+          }
+        });
+        if (removedCount === 0) {
+          throw new HttpError(404, '전환할 기존 이체 내역을 찾을 수 없습니다.');
+        }
+        replacedTransferId = cleanTransferId;
+      }
+
       if (resolvedEntryType === 'expense' || isSavingsTransfer(resolvedEntryType, finalC1)) {
         ensureCategoryPair(db, finalC1, finalC2);
       }
@@ -105,7 +129,8 @@ router.post(
       return {
         expense: newItems[0],
         expenses: newItems,
-        ...(replacedIncomeId ? { replacedIncomeId } : {})
+        ...(replacedIncomeId ? { replacedIncomeId } : {}),
+        ...(replacedTransferId ? { replacedTransferId } : {})
       };
     },
     { status: 201 }

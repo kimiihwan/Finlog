@@ -70,12 +70,12 @@ router.get(
   )
 );
 
-// Add Income (scoped to active user; optional replaceExpenseId atomically converts expense/legacy transfer -> income)
+// Add Income (scoped to active user; optional replaceExpenseId / replaceTransferId atomically converts expense/legacy transfer or paired transfer -> income)
 router.post(
   '/',
   withDb(
-    ({ req, profile }) => {
-      const { title, category, amount, datetime, memo, replaceExpenseId } = req.body || {};
+    ({ req, db, profile }) => {
+      const { title, category, amount, datetime, memo, replaceExpenseId, replaceTransferId } = req.body || {};
       if (title === undefined || amount === undefined || datetime === undefined) {
         throw new HttpError(400, '필수 항목(수입명, 금액, 수입 일시)을 입력해주세요.');
       }
@@ -110,11 +110,38 @@ router.post(
         replacedExpenseId = cleanExpId;
       }
 
+      let replacedTransferId = '';
+      if (replaceTransferId !== undefined && replaceTransferId !== null && String(replaceTransferId).trim() !== '') {
+        const cleanTransferId = String(replaceTransferId).trim();
+        let removedCount = 0;
+        Object.values(db.profiles || {}).forEach((p) => {
+          if (!p || typeof p !== 'object') return;
+          if (Array.isArray(p.expenses)) {
+            const before = p.expenses.length;
+            p.expenses = p.expenses.filter((e) => !(e && e.transferId === cleanTransferId));
+            removedCount += before - p.expenses.length;
+          }
+          if (Array.isArray(p.incomes)) {
+            const before = p.incomes.length;
+            p.incomes = p.incomes.filter((inc) => !(inc && inc.transferId === cleanTransferId));
+            removedCount += before - p.incomes.length;
+          }
+        });
+        if (removedCount === 0) {
+          throw new HttpError(404, '전환할 기존 이체 내역을 찾을 수 없습니다.');
+        }
+        replacedTransferId = cleanTransferId;
+      }
+
       if (!Array.isArray(profile.incomes)) {
         profile.incomes = [];
       }
       profile.incomes.push(newIncome);
-      return { income: newIncome, ...(replacedExpenseId ? { replacedExpenseId } : {}) };
+      return {
+        income: newIncome,
+        ...(replacedExpenseId ? { replacedExpenseId } : {}),
+        ...(replacedTransferId ? { replacedTransferId } : {})
+      };
     },
     { status: 201 }
   )

@@ -24,8 +24,28 @@ function populateCategorySelects(preserveSelection = true) {
     .map((c1) => `<option value="${escapeHtml(c1)}">${escapeHtml(c1)}</option>`)
     .join('');
 
+  const expModal = document.getElementById('expenseModal');
+  const isExpModalOpenAsExpense =
+    expModal && !expModal.classList.contains('hidden') && state.expTxType === 'expense';
+  if (isExpModalOpenAsExpense) {
+    Array.from(expCat1.options).forEach((opt) => {
+      if (opt.value === '저축') {
+        opt.hidden = true;
+        opt.disabled = true;
+      }
+    });
+  }
+
   if (prevExpCat1 && cat1Keys.includes(prevExpCat1)) {
-    expCat1.value = prevExpCat1;
+    if (isExpModalOpenAsExpense && prevExpCat1 === '저축') {
+      const firstNonSaving = cat1Keys.find((k) => k !== '저축');
+      if (firstNonSaving) expCat1.value = firstNonSaving;
+    } else {
+      expCat1.value = prevExpCat1;
+    }
+  } else if (isExpModalOpenAsExpense && expCat1.value === '저축') {
+    const firstNonSaving = cat1Keys.find((k) => k !== '저축');
+    if (firstNonSaving) expCat1.value = firstNonSaving;
   }
 
   filterCat1.innerHTML =
