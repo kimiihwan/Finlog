@@ -113,6 +113,12 @@ router.put(
       throw new HttpError(404, '내역을 찾을 수 없습니다.');
     }
     const prevExp = profile.expenses[idx];
+    if (prevExp.transferId) {
+      throw new HttpError(
+        400,
+        `가계부 간 이체 내역은 양쪽 가계부 동기화를 위해 PUT /api/transfers/${prevExp.transferId} 로 수정해주세요.`
+      );
+    }
     const prevEntryType = resolveEntryType(prevExp);
     const prevPm = typeof prevExp.paymentMethod === 'string' ? prevExp.paymentMethod.trim() : '';
 
@@ -256,20 +262,25 @@ router.put(
 // Delete Expenses by Month (YYYY-MM, scoped to active user; also cleans linked installment groups)
 router.delete(
   '/month/:ym',
-  withDb(({ req, profile }) => {
+  withDb(({ req, db, profile }) => {
     const { ym } = req.params;
     if (!ym || !/^\d{4}-\d{2}$/.test(ym)) {
       throw new HttpError(400, '유효한 연월(YYYY-MM)을 지정해주세요.');
     }
+    const cascadeTransfer = req.query.cascadeTransfer === 'true';
     const beforeCount = profile.expenses.length;
 
     const affectedInstGroups = new Set();
+    const affectedTransferIds = new Set();
     let monthDeletedCount = 0;
     profile.expenses.forEach((e) => {
       if ((e.datetime || '').slice(0, 7) === ym) {
         monthDeletedCount += 1;
         if (e.installmentGroupId) {
           affectedInstGroups.add(e.installmentGroupId);
+        }
+        if (e.transferId) {
+          affectedTransferIds.add(e.transferId);
         }
       }
     });
@@ -280,12 +291,33 @@ router.delete(
       return true;
     });
 
+    let orphanedTransferCount = 0;
+    let cascadeTransferDeletedCount = 0;
+    if (affectedTransferIds.size > 0 && db && db.profiles) {
+      Object.values(db.profiles).forEach((p) => {
+        if (!p || !Array.isArray(p.incomes)) return;
+        if (cascadeTransfer) {
+          const prevLen = p.incomes.length;
+          p.incomes = p.incomes.filter((inc) => !(inc && inc.transferId && affectedTransferIds.has(inc.transferId)));
+          cascadeTransferDeletedCount += prevLen - p.incomes.length;
+        } else {
+          p.incomes.forEach((inc) => {
+            if (inc && inc.transferId && affectedTransferIds.has(inc.transferId)) {
+              orphanedTransferCount += 1;
+            }
+          });
+        }
+      });
+    }
+
     const deletedCount = beforeCount - profile.expenses.length;
     const installmentExtraDeletedCount = Math.max(0, deletedCount - monthDeletedCount);
     return {
       deletedCount,
       monthDeletedCount,
-      installmentExtraDeletedCount
+      installmentExtraDeletedCount,
+      orphanedTransferCount,
+      cascadeTransferDeletedCount
     };
   })
 );
@@ -293,13 +325,35 @@ router.delete(
 // Delete Single Expense (scoped to active user; deletes installment group if part of installment)
 router.delete(
   '/:id',
-  withDb(({ req, profile }) => {
+  withDb(({ req, db, profile }) => {
     const { id } = req.params;
     const target = profile.expenses.find((e) => e.id === id);
     if (target && target.installmentGroupId && req.query.single !== 'true') {
       profile.expenses = profile.expenses.filter((e) => e.installmentGroupId !== target.installmentGroupId);
     } else {
       profile.expenses = profile.expenses.filter((e) => e.id !== id);
+    }
+
+    if (target && target.transferId && req.query.cascadeTransfer === 'true' && db && db.profiles) {
+      let cascadeDeletedCount = 0;
+      Object.values(db.profiles).forEach((p) => {
+        if (!p || !Array.isArray(p.incomes)) return;
+        const prevLen = p.incomes.length;
+        p.incomes = p.incomes.filter(
+          (inc) =>
+            !(
+              inc &&
+              ((target.transferCounterpartId && inc.id === target.transferCounterpartId) ||
+                inc.transferId === target.transferId)
+            )
+        );
+        cascadeDeletedCount += prevLen - p.incomes.length;
+      });
+      return {
+        deletedId: id,
+        cascadeDeletedTransferId: target.transferId,
+        cascadeDeletedCount
+      };
     }
   })
 );

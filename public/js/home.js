@@ -102,6 +102,9 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
 
     if (isIncluded) {
       incomes.forEach((inc) => {
+        if (typeof isInternalTransferInScope === 'function' && isInternalTransferInScope(inc, includedSet)) {
+          return;
+        }
         const incYm = String(inc.datetime || '').slice(0, 7);
         const amt = Number(inc.amount || 0);
         if (incYm === ym) {
@@ -119,6 +122,8 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
     let lPrevSaving = 0;
     let lMonthExpCount = 0;
     let lSavingUpToYm = 0;
+    let lInternalCurrConsume = 0;
+    let lInternalPrevConsume = 0;
 
     const lInitialAsset = assets.reduce((s, a) => s + Number(a.initialAmount || 0), 0);
 
@@ -130,6 +135,11 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
       const isSaving = isSavingTransfer(e);
       const isNormTransfer = isNormalTransfer(e);
       if (isNormTransfer) return;
+
+      const isInternalInScope =
+        isIncluded &&
+        typeof isInternalTransferInScope === 'function' &&
+        isInternalTransferInScope(e, includedSet);
 
       const instMonths = Number(e.installmentMonths || 1);
       const isInst = !isSaving && instMonths > 1;
@@ -144,7 +154,10 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
         if (isSaving) {
           lCurrSaving += amt;
         }
-        if (isIncluded && !isSaving) {
+        if (isInternalInScope && !isSaving) {
+          lInternalCurrConsume += amt;
+        }
+        if (isIncluded && !isSaving && !isInternalInScope) {
           includedMonthExpenseEntries.push({
             ledgerId: ledger.id,
             ledgerName: ledger.name,
@@ -158,7 +171,7 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
           catTotalsMap[catKey].amount += amt;
           catTotalsMap[catKey].count += 1;
         }
-        if (isIncluded && isInst) {
+        if (isIncluded && isInst && !isInternalInScope) {
           currInstCount += 1;
           currInstSum += amt;
           if (e.installmentGroupId) instGroupIds.add(`${ledger.id}:${e.installmentGroupId}`);
@@ -169,9 +182,12 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
         if (isSaving) {
           lPrevSaving += amt;
         }
+        if (isInternalInScope && !isSaving) {
+          lInternalPrevConsume += amt;
+        }
       }
 
-      if (isIncluded && isInst) {
+      if (isIncluded && isInst && !isInternalInScope) {
         if (expYm === nextYm) {
           nextInstCount += 1;
           nextInstSum += amt;
@@ -181,7 +197,7 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
         }
       }
 
-      if (isIncluded) {
+      if (isIncluded && !isInternalInScope) {
         const isAllowedForRecent =
           ym === currYm
             ? expYm <= currYm && (!expDate || expDate <= todayStr)
@@ -203,8 +219,8 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
     const lAssetBalance = lInitialAsset + lSavingUpToYm;
 
     if (isIncluded) {
-      currTotal += lCurrTotal;
-      prevTotal += lPrevTotal;
+      currTotal += lCurrTotal - lInternalCurrConsume;
+      prevTotal += lPrevTotal - lInternalPrevConsume;
       currSaving += lCurrSaving;
       prevSaving += lPrevSaving;
       totalSavingAsset += lAssetBalance;
@@ -489,7 +505,7 @@ function buildHomeHeroHtml(m, ym) {
         ${incomeValueHtml}
         ${incomeSubHtml}
       </div>
-      <div role="button" tabindex="0" class="home-hero-metric is-saving-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'transfer', context: 'home', month: '${safeYm}' });}">
+      <div role="button" tabindex="0" class="home-hero-metric is-saving-metric is-clickable" onclick="if(event.target.closest('.help-tip-btn')) return; openNewExpenseModal({ txType: 'expense', presetCategory1: '저축', context: 'home', month: '${safeYm}' })" onkeydown="if(event.target.closest('.help-tip-btn')) return; if(event.key==='Enter'||event.key===' '){event.preventDefault(); openNewExpenseModal({ txType: 'expense', presetCategory1: '저축', context: 'home', month: '${safeYm}' });}">
         <span class="home-hero-metric-label"><span>이달 저축</span>${monthSavingTip}<span class="home-hero-metric-plus" aria-hidden="true">+</span></span>
         <strong class="home-hero-metric-val">${escapeHtml(savingValueText)}</strong>
         <span class="home-hero-metric-sub">${escapeHtml(savingSub)}</span>
@@ -501,28 +517,52 @@ function buildHomeHeroHtml(m, ym) {
 function buildHomeQuickActionsHtml(ym, pendingCount, isReady) {
   const showPending = Boolean(isReady && pendingCount > 0);
   const badgeHtml = showPending
-    ? `<span class="home-qa-badge">대기 ${pendingCount}</span>`
+    ? `<span class="home-qa-badge">${pendingCount}</span>`
     : '';
   const safeYm = escapeJsArg(ym);
 
   return `
-    <button type="button" class="home-qa-btn is-primary" aria-label="지출 기록" onclick="openNewExpenseModal({ txType: 'expense', context: 'home', month: '${safeYm}' })">
-      <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.plus}</span>
-      <span class="home-qa-label">지출</span>
-    </button>
-    <button type="button" class="home-qa-btn" aria-label="수입 기록" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' })">
-      <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.income}</span>
-      <span class="home-qa-label">수입</span>
-    </button>
-    <button type="button" class="home-qa-btn is-banksalad ${showPending ? 'has-pending' : ''}" onclick="openBanksaladFromLanding()">
-      <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.banksalad}</span>
-      <span class="home-qa-label">뱅크샐러드</span>
-      ${badgeHtml}
-    </button>
-    <button type="button" class="home-qa-btn" onclick="openCardManageModal()">
-      <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.cardSm}</span>
-      <span class="home-qa-label">카드 관리</span>
-    </button>
+    <div class="home-qa-group is-input" role="group" aria-label="빠른 기록">
+      <div class="home-qa-group-head">
+        <span class="home-qa-group-label">빠른 기록</span>
+      </div>
+      <div class="home-qa-group-grid is-cols-3">
+        <button type="button" class="home-qa-btn is-input-tone" aria-label="지출 기록" onclick="openNewExpenseModal({ txType: 'expense', context: 'home', month: '${safeYm}' })">
+          <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.plus}</span>
+          <span class="home-qa-label">지출</span>
+        </button>
+        <button type="button" class="home-qa-btn is-input-tone" aria-label="수입 기록" onclick="openNewExpenseModal({ txType: 'income', context: 'home', month: '${safeYm}' })">
+          <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.income}</span>
+          <span class="home-qa-label">수입</span>
+        </button>
+        <button type="button" class="home-qa-btn is-input-tone" aria-label="가계부 이체 기록" onclick="openNewExpenseModal({ txType: 'ledger-transfer', context: 'home', month: '${safeYm}' })">
+          <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.transfer}</span>
+          <span class="home-qa-label">이체</span>
+        </button>
+      </div>
+    </div>
+    <div class="home-qa-group is-browse" role="group" aria-label="정보 열람">
+      <div class="home-qa-group-head">
+        <span class="home-qa-group-label">정보 열람</span>
+      </div>
+      <div class="home-qa-group-grid is-cols-2">
+        <button type="button" class="home-qa-btn is-browse-tone is-banksalad" onclick="openBanksaladFromLanding()">
+          <span class="home-qa-main">
+            <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.banksalad}</span>
+            <span class="home-qa-label">뱅크샐러드</span>
+            ${badgeHtml}
+          </span>
+          <span class="home-qa-chevron" aria-hidden="true">${ACTION_SVGS.chevronRight}</span>
+        </button>
+        <button type="button" class="home-qa-btn is-browse-tone" onclick="openCardManageModal()">
+          <span class="home-qa-main">
+            <span class="home-qa-icon" aria-hidden="true">${ACTION_SVGS.cardSm}</span>
+            <span class="home-qa-label">카드 관리</span>
+          </span>
+          <span class="home-qa-chevron" aria-hidden="true">${ACTION_SVGS.chevronRight}</span>
+        </button>
+      </div>
+    </div>
   `;
 }
 

@@ -108,6 +108,12 @@ router.put(
       throw new HttpError(404, '수입 내역을 찾을 수 없습니다.');
     }
     const prev = incomes[idx];
+    if (prev.transferId) {
+      throw new HttpError(
+        400,
+        `가계부 간 이체 내역은 양쪽 가계부 동기화를 위해 PUT /api/transfers/${prev.transferId} 로 수정해주세요.`
+      );
+    }
     const body = req.body || {};
 
     const updated = {
@@ -127,29 +133,89 @@ router.put(
 // Delete Incomes by Month (YYYY-MM, scoped to active user)
 router.delete(
   '/month/:ym',
-  withDb(({ req, profile }) => {
+  withDb(({ req, db, profile }) => {
     const { ym } = req.params;
     if (!ym || !YM_RE.test(ym)) {
       throw new HttpError(400, '유효한 연월(YYYY-MM)을 지정해주세요.');
     }
+    const cascadeTransfer = req.query.cascadeTransfer === 'true';
     const incomes = Array.isArray(profile.incomes) ? profile.incomes : [];
     const beforeCount = incomes.length;
-    profile.incomes = incomes.filter((inc) => (inc.datetime || '').slice(0, 7) !== ym);
-    return { deletedCount: beforeCount - profile.incomes.length };
+    const affectedTransferIds = new Set();
+
+    profile.incomes = incomes.filter((inc) => {
+      if ((inc.datetime || '').slice(0, 7) === ym) {
+        if (inc.transferId) {
+          affectedTransferIds.add(inc.transferId);
+        }
+        return false;
+      }
+      return true;
+    });
+
+    let orphanedTransferCount = 0;
+    let cascadeTransferDeletedCount = 0;
+    if (affectedTransferIds.size > 0 && db && db.profiles) {
+      Object.values(db.profiles).forEach((p) => {
+        if (!p || !Array.isArray(p.expenses)) return;
+        if (cascadeTransfer) {
+          const prevLen = p.expenses.length;
+          p.expenses = p.expenses.filter(
+            (e) => !(e && e.transferId && affectedTransferIds.has(e.transferId))
+          );
+          cascadeTransferDeletedCount += prevLen - p.expenses.length;
+        } else {
+          p.expenses.forEach((e) => {
+            if (e && e.transferId && affectedTransferIds.has(e.transferId)) {
+              orphanedTransferCount += 1;
+            }
+          });
+        }
+      });
+    }
+
+    return {
+      deletedCount: beforeCount - profile.incomes.length,
+      orphanedTransferCount,
+      cascadeTransferDeletedCount
+    };
   })
 );
 
 // Delete Single Income (scoped to active user)
 router.delete(
   '/:id',
-  withDb(({ req, profile }) => {
+  withDb(({ req, db, profile }) => {
     const { id } = req.params;
     const incomes = Array.isArray(profile.incomes) ? profile.incomes : [];
     const idx = incomes.findIndex((inc) => inc.id === id);
     if (idx === -1) {
       throw new HttpError(404, '수입 내역을 찾을 수 없습니다.');
     }
-    profile.incomes.splice(idx, 1);
+    const [target] = profile.incomes.splice(idx, 1);
+
+    if (target && target.transferId && req.query.cascadeTransfer === 'true' && db && db.profiles) {
+      let cascadeDeletedCount = 0;
+      Object.values(db.profiles).forEach((p) => {
+        if (!p || !Array.isArray(p.expenses)) return;
+        const prevLen = p.expenses.length;
+        p.expenses = p.expenses.filter(
+          (e) =>
+            !(
+              e &&
+              ((target.transferCounterpartId && e.id === target.transferCounterpartId) ||
+                e.transferId === target.transferId)
+            )
+        );
+        cascadeDeletedCount += prevLen - p.expenses.length;
+      });
+      return {
+        deletedId: id,
+        cascadeDeletedTransferId: target.transferId,
+        cascadeDeletedCount
+      };
+    }
+
     return { deletedId: id };
   })
 );

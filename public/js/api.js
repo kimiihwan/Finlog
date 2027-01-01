@@ -16,20 +16,20 @@ const state = {
   incomesByMonth: {},
   profileCounts: {},
   filterPaymentMethod: 'ALL',
-  filterTxType: 'ALL', // 'ALL' | 'expense' | 'income' | 'transfer'
+  filterTxType: 'ALL', // 'ALL' | 'expense' | 'income'
   expPaymentMethod: 'card',
   expLegacyRawPm: '',
-  expTxType: 'expense', // 'expense' | 'income' | 'transfer'
-  expTransferSub: 'saving', // 'saving' | 'normal'
+  expTxType: 'expense', // 'expense' | 'income' | 'ledger-transfer' | 'transfer' (legacy inbox)
+  expTransferSub: 'saving', // 'saving' | 'normal' (legacy inbox compatibility)
+  editingTransferId: '',
   expModalContext: 'ledger', // 'ledger' | 'home'
-  editingTxType: '', // '' | 'expense' | 'income' | 'transfer'
+  editingTxType: '', // '' | 'expense' | 'income' | 'ledger-transfer' | 'transfer'
   editingIncomeOrigTime: '09:00',
   transferCategories: [],
   expDeletedCardSnapshotName: '',
   expClearCardSnapshot: false,
   expTitleSuggestIndex: -1,
   expTitleSuggestions: [],
-  expenseSortMode: 'date-group', // 'date-group' | 'latest' | 'amount-desc'
   editingSubCat: null, // { category1, oldSubName, draftValue } | null
   selectedMonth: '2026-10',
   analyticsScope: 'all', // 'all' | 'consume'
@@ -119,7 +119,7 @@ async function apiCall(url, options = {}) {
     !hasExplicitUserHeader &&
     typeof isAllLedgersMode === 'function' &&
     isAllLedgersMode(viewerUser) &&
-    /^\/api\/(categories|cards|ledgers|inbox)(\/|\?|$)/.test(String(url || ''))
+    /^\/api\/(categories|cards|ledgers|inbox|transfers)(\/|\?|$)/.test(String(url || ''))
   ) {
     targetUser =
       (typeof getLedgersList === 'function' && getLedgersList()[0]?.id) || 'heehwan';

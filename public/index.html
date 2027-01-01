@@ -435,12 +435,6 @@
               <button type="button" class="slide-pill-btn active" data-tx-filter="ALL">전체</button>
               <button type="button" class="slide-pill-btn" data-tx-filter="expense">지출</button>
               <button type="button" class="slide-pill-btn" data-tx-filter="income">수입</button>
-              <button type="button" class="slide-pill-btn" data-tx-filter="transfer">이체</button>
-            </div>
-            <div class="slide-view-switcher exp-sort-switcher" id="expenseSortBar" role="group" aria-label="거래 내역 정렬">
-              <button type="button" class="slide-pill-btn exp-sort-btn active" data-exp-sort="date-group">일자별</button>
-              <button type="button" class="slide-pill-btn exp-sort-btn" data-exp-sort="latest">최신순</button>
-              <button type="button" class="slide-pill-btn exp-sort-btn" data-exp-sort="amount-desc">고액순</button>
             </div>
             <div class="search-input-wrap">
               <svg class="svg-icon sm text-muted search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1063,14 +1057,43 @@
       <form id="expenseForm" class="stack-form">
         <input type="hidden" id="expenseId" value="" />
 
-        <!-- 신규 거래 유형 3분할 (수정 모드 시 숨김 + 헤더 고정 배지) -->
+        <!-- 신규 거래 유형 2분할 (수정 모드 시 숨김 + 헤더 고정 배지) -->
         <div id="expTypeSwitcher" class="slide-view-switcher exp-type-switcher" role="tablist" aria-label="거래 유형">
           <button type="button" class="slide-pill-btn active" data-tx-type="expense">지출</button>
           <button type="button" class="slide-pill-btn" data-tx-type="income">수입</button>
-          <button type="button" class="slide-pill-btn" data-tx-type="transfer">이체</button>
         </div>
 
-        <!-- 이체 서브 토글 (저축 적립 | 일반 이체) -->
+        <!-- 보조 전환 바: 가계부 간 이체 모드 진입 / 복귀 -->
+        <div id="expTransferModeBar" class="exp-transfer-mode-bar">
+          <button type="button" id="expEnterTransferModeBtn" class="exp-transfer-mode-btn" onclick="enterLedgerTransferMode()">
+            <svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+            <span>가계부 간 이체로 기록하기</span>
+          </button>
+          <div id="expTransferModeActiveHead" class="exp-transfer-mode-active hidden">
+            <span class="exp-transfer-mode-hint">보내는 가계부엔 <strong>지출</strong>, 받는 가계부엔 <strong>수입</strong>으로 기록돼요</span>
+            <button type="button" id="expExitTransferModeBtn" class="text-link-btn inline-svg-link" onclick="exitLedgerTransferMode()">← 지출/수입</button>
+          </div>
+        </div>
+
+        <!-- 가계부 간 이체 출발/도착 선택 및 프리뷰 -->
+        <div id="expLedgerTransferBox" class="exp-ledger-transfer-box hidden">
+          <div class="exp-transfer-flow-grid">
+            <div class="form-group">
+              <label for="expTransferFromLedger">보내는 가계부 <span class="exp-dir-tag is-out">지출</span></label>
+              <select id="expTransferFromLedger"></select>
+            </div>
+            <button type="button" id="expTransferSwapBtn" class="exp-transfer-swap-btn" title="보내는/받는 가계부 바꾸기" aria-label="보내는/받는 가계부 바꾸기">
+              <svg class="svg-icon sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>
+            </button>
+            <div class="form-group">
+              <label for="expTransferToLedger">받는 가계부 <span class="exp-dir-tag is-in">수입</span></label>
+              <select id="expTransferToLedger"></select>
+            </div>
+          </div>
+          <div id="expTransferPreviewBar" class="exp-transfer-preview-bar"></div>
+        </div>
+
+        <!-- 레거시 인박스 이체 편집 호환 (신규 일반 입력에서는 숨김 유지) -->
         <div id="expTransferSubWrap" class="transfer-sub-wrap hidden">
           <div id="expTransferSubSwitcher" class="slide-view-switcher exp-transfer-sub-switcher" role="group" aria-label="이체 종류">
             <button type="button" class="slide-pill-btn active" data-transfer-sub="saving">저축 적립</button>

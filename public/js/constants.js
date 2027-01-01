@@ -235,7 +235,10 @@ const FINLOG_ICON_LIBRARY = [
   }
 ];
 
-const FINLOG_ICON_MAP = Object.fromEntries(FINLOG_ICON_LIBRARY.map((i) => [i.key, i.svg]));
+const FINLOG_ICON_MAP = {
+  ...Object.fromEntries(FINLOG_ICON_LIBRARY.map((i) => [i.key, i.svg])),
+  transfer: ACTION_SVGS.transfer
+};
 
 // 14 Harmonious Finlog Color Swatches
 const FINLOG_COLOR_SWATCHES = [
@@ -283,6 +286,7 @@ function getDefaultMetaForName(cat1 = '') {
   if (cat1.includes('선물') || cat1.includes('경조사')) return { iconKey: 'gift', color: '#e11d48' };
   if (cat1.includes('금융') || cat1.includes('보험')) return { iconKey: 'shield', color: '#4f46e5' };
   if (cat1.includes('회비') || cat1.includes('모임')) return { iconKey: 'dues', color: '#0891b2' };
+  if (cat1 === '이체') return { iconKey: 'transfer', color: '#0284c7' };
   if (cat1 === '저축') return { iconKey: 'coin', color: '#059669' };
   return { iconKey: 'tag', color: '#64748b' };
 }

@@ -194,6 +194,24 @@ function isPureExpense(exp) {
   return resolveEntryType(exp) === 'expense';
 }
 
+function isLedgerTransfer(item) {
+  return Boolean(item && item.transferId);
+}
+
+function isInternalTransferInScope(item, ledgerIdSet) {
+  if (!isLedgerTransfer(item) || !ledgerIdSet) return false;
+  const fromId = String(item.transferFromLedgerId || '').trim();
+  const toId = String(item.transferToLedgerId || '').trim();
+  if (!fromId || !toId) return false;
+  if (ledgerIdSet instanceof Set) {
+    return ledgerIdSet.has(fromId) && ledgerIdSet.has(toId);
+  }
+  if (Array.isArray(ledgerIdSet)) {
+    return ledgerIdSet.includes(fromId) && ledgerIdSet.includes(toId);
+  }
+  return false;
+}
+
 function getTransferCategoriesList() {
   if (typeof state !== 'undefined' && Array.isArray(state.transferCategories) && state.transferCategories.length > 0) {
     return state.transferCategories;

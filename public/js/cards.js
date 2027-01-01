@@ -73,8 +73,9 @@ function formatExpenseSearchPaymentText(expense) {
 function formatExpensePaymentBadgeHtml(expense) {
   if (!expense) return '';
   if (resolveEntryType(expense) === 'transfer') return '';
+  if (typeof isLedgerTransfer === 'function' && isLedgerTransfer(expense)) return '';
   const pm = getEffectivePaymentMethod(expense);
-  if (!pm) return '';
+  if (!pm || pm === 'transfer') return '';
 
   const cardObj = expense.cardId ? getCardById(expense.cardId) : null;
   const isDeletedSnapshot = !cardObj && Boolean(expense.cardName);
@@ -108,6 +109,8 @@ function getCardMonthSpendAllLedgers(cardId, ym = getCurrentYearMonth()) {
   Object.values(state.allProfiles || {}).forEach((prof) => {
     (prof?.expenses || []).forEach((e) => {
       if (!isPureExpense(e)) return;
+      if (typeof isLedgerTransfer === 'function' && isLedgerTransfer(e)) return;
+      if (getEffectivePaymentMethod(e) === 'transfer') return;
       if (String(e.datetime || '').slice(0, 7) !== ym) return;
       if (e.cardId === cardId) {
         total += Number(e.amount || 0);
@@ -170,10 +173,12 @@ function computeMonthlyCardTracking(entries, ym, cards = getCardsList()) {
   entries.forEach((row) => {
     const e = row.expense;
     if (!e || !isPureExpense(e)) return;
+    if (typeof isLedgerTransfer === 'function' && isLedgerTransfer(e)) return;
     if (String(e.datetime || '').slice(0, 7) !== ym) return;
 
     const amt = Number(e.amount || 0);
     const pm = getEffectivePaymentMethod(e);
+    if (pm === 'transfer') return;
     const isInst = Number(e.installmentMonths || 1) > 1;
     const hasCardMaster = Boolean(e.cardId && cardMap.has(e.cardId));
     const hasCardSnapshot = !hasCardMaster && Boolean(e.cardName);

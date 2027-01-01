@@ -1148,7 +1148,10 @@ window.openInboxExpenseEditModal = function (id) {
 
   state.expModalContext = 'ledger';
   state.editingTxType = itemEntryType;
-  state.expTxType = itemEntryType;
+  state.expTxType =
+    itemEntryType === 'transfer' && item.category1 === '저축'
+      ? 'expense'
+      : itemEntryType;
   state.expTransferSub = itemEntryType === 'transfer' && item.category1 === '저축' ? 'saving' : 'normal';
   if (itemEntryType === 'income' && typeof populateExpIncomeCategorySelect === 'function') {
     populateExpIncomeCategorySelect(item.incomeCategory || item.category2 || item.rawCategory2 || '기타수입');
@@ -1212,7 +1215,9 @@ window.openInboxExpenseEditModal = function (id) {
     ? '뱅크샐러드 내역 확인'
     : '뱅크샐러드 내역 편집';
 
-  // Allow switching across all 3 types (지출/수입/이체) when not confirmed
+  // Allow switching between 지출/수입 (and hide 가계부 간 이체 mode bar inside inbox)
+  document.getElementById('expTransferModeBar')?.classList.add('hidden');
+  document.getElementById('expLedgerTransferBox')?.classList.add('hidden');
   document.querySelectorAll('#expTypeSwitcher [data-tx-type]').forEach((btn) => {
     btn.disabled = isConfirmed;
   });
@@ -1291,10 +1296,18 @@ window.submitInboxExpenseModal = async function (confirmAfter = false) {
   const targetLedgerId = document.getElementById('expTargetLedger')?.value || formEl?.dataset?.ownerKey || state.currentUser;
   const senderKey = document.getElementById('expInboxSenderKey')?.value || '';
   const title = (document.getElementById('expTitle')?.value || '').trim();
-  const txType = state.expTxType === 'income' ? 'income' : state.expTxType === 'transfer' ? 'transfer' : 'expense';
+  const txType =
+    state.expTxType === 'income'
+      ? 'income'
+      : state.expTxType === 'transfer' ||
+        (state.expTxType === 'expense' && document.getElementById('expCategory1')?.value === '저축')
+      ? 'transfer'
+      : 'expense';
   const isIncome = txType === 'income';
   const isTransfer = txType === 'transfer';
-  const isSaving = isTransfer && state.expTransferSub === 'saving';
+  const isSaving =
+    isTransfer &&
+    (state.expTransferSub === 'saving' || document.getElementById('expCategory1')?.value === '저축');
   const incomeCategory = isIncome ? document.getElementById('expIncomeCategory')?.value || '기타수입' : '';
   const category1 = isIncome
     ? '수입'

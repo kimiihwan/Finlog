@@ -290,6 +290,8 @@ const CUSTOM_SELECT_IDS = [
   'assetType',
   'assetOwnerLedger',
   'expTargetLedger',
+  'expTransferFromLedger',
+  'expTransferToLedger',
   'budgetTargetLedgerSelect',
   'expCategory1',
   'expCategory2',
@@ -314,6 +316,8 @@ const SINGLE_COL_SELECT_IDS = new Set([
   'expCardId',
   'expIncomeCategory',
   'expTransferCategory',
+  'expTransferFromLedger',
+  'expTransferToLedger',
   'assetOwnerLedger',
   'budgetTargetLedgerSelect',
   'cardType',
@@ -486,6 +490,8 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
 
   if (
     selectId === 'expTargetLedger' ||
+    selectId === 'expTransferFromLedger' ||
+    selectId === 'expTransferToLedger' ||
     selectId === 'assetOwnerLedger' ||
     selectId === 'budgetTargetLedgerSelect' ||
     selectId === 'cardOwnerLedger' ||

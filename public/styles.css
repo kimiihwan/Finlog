@@ -15414,10 +15414,10 @@ body[data-color-mode="dark"] {
   --saving-transfer-soft: rgba(52, 211, 153, 0.18);
 }
 
-/* 1) Unified #expenseModal: 3-segment switcher & lock badge */
+/* 1) Unified #expenseModal: 2-segment switcher & lock badge */
 .exp-type-switcher {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   width: 100%;
   height: 36px;
   padding: 3px;
@@ -16375,6 +16375,7 @@ body.is-inbox-view .top-header {
 
 .account-card-head > div:last-child {
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .account-head-left {
@@ -17928,7 +17929,6 @@ body[data-color-mode="dark"] .inbox-status-tabs .inbox-status-tab.active {
 
 /* Unified 36px control height inside Tab 1 filter bar */
 #tab-expenses .filter-bar #txTypeFilterBar,
-#tab-expenses .filter-bar #expenseSortBar,
 #tab-expenses .filter-bar .search-input-wrap input,
 #tab-expenses .filter-bar .finlog-select-trigger,
 #tab-expenses .filter-bar #openAddExpenseBoxBtn {
@@ -17937,8 +17937,7 @@ body[data-color-mode="dark"] .inbox-status-tabs .inbox-status-tab.active {
   box-sizing: border-box;
 }
 
-#tab-expenses .filter-bar #txTypeFilterBar .slide-pill-btn,
-#tab-expenses .filter-bar #expenseSortBar .slide-pill-btn {
+#tab-expenses .filter-bar #txTypeFilterBar .slide-pill-btn {
   height: 100%;
   display: inline-flex;
   align-items: center;
@@ -18478,14 +18477,9 @@ body[data-color-mode="dark"] .home-hero-metric.is-saving-metric.is-clickable:hov
 }
 
 #txTypeFilterBar {
-  min-width: 192px;
-  flex-shrink: 0;
-}
-
-#expenseSortBar {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  min-width: 154px;
+  min-width: 156px;
   flex-shrink: 0;
 }
 
@@ -19167,5 +19161,480 @@ body[data-color-mode="dark"] .gmail-sender-map-field input {
 @media (max-width: 640px) {
   .gmail-sender-map-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================
+   FINAL RELEASE POLISH: Home 2-Group Quick Actions ·
+   Ledger-to-Ledger Transfer UI · Feed Trash Alignment (0px)
+   ============================================================ */
+
+/* 1) Home Quick Actions: 2-Group Tray (빠른 기록 | 정보 열람) */
+#homeShell .home-quick-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+#homeShell .home-qa-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  box-shadow: 0 2px 8px -6px rgba(15, 23, 42, 0.08);
+  min-width: 0;
+}
+
+#homeShell .home-qa-group.is-input {
+  background: color-mix(in srgb, var(--user-accent-soft, rgba(79, 70, 229, 0.08)) 38%, var(--bg-card));
+  border-color: var(--user-accent-border, rgba(79, 70, 229, 0.22));
+}
+
+#homeShell .home-qa-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+#homeShell .home-qa-group-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+#homeShell .home-qa-group.is-input .home-qa-group-label {
+  color: var(--user-accent-text, var(--user-accent));
+}
+
+#homeShell .home-qa-group-grid {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+#homeShell .home-qa-group-grid.is-cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#homeShell .home-qa-group-grid.is-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+#homeShell .home-qa-btn {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+#homeShell .home-qa-btn.is-input-tone {
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  background: var(--user-accent-soft, rgba(79, 70, 229, 0.11));
+  border: 1px solid var(--user-accent-border, rgba(79, 70, 229, 0.28));
+  color: var(--user-accent-text, var(--user-accent));
+}
+
+#homeShell .home-qa-btn.is-input-tone:hover {
+  background: color-mix(in srgb, var(--user-accent-soft, rgba(79, 70, 229, 0.11)) 82%, var(--user-accent, #4f46e5) 18%);
+  border-color: var(--user-accent, #4f46e5);
+}
+
+#homeShell .home-qa-btn.is-browse-tone {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 6px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  color: var(--text-main);
+}
+
+#homeShell .home-qa-btn.is-browse-tone:hover {
+  background: var(--bg-card);
+  border-color: var(--user-accent-border, rgba(79, 70, 229, 0.3));
+}
+
+#homeShell .home-qa-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+#homeShell .home-qa-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+#homeShell .home-qa-badge {
+  position: static;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+body[data-color-mode="dark"] #homeShell .home-qa-group {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] #homeShell .home-qa-group.is-input {
+  background: color-mix(in srgb, var(--user-accent-soft, rgba(99, 102, 241, 0.18)) 46%, #131c31);
+  border-color: var(--user-accent-border, rgba(99, 102, 241, 0.42));
+}
+
+body[data-color-mode="dark"] #homeShell .home-qa-btn.is-input-tone {
+  background: var(--user-accent-soft, rgba(99, 102, 241, 0.18));
+  border-color: var(--user-accent-border, rgba(99, 102, 241, 0.42));
+  color: var(--user-accent-text, #c7d2fe);
+}
+
+body[data-color-mode="dark"] #homeShell .home-qa-btn.is-input-tone:hover {
+  border-color: var(--user-accent, #818cf8);
+  background: color-mix(in srgb, var(--user-accent-soft, rgba(99, 102, 241, 0.18)) 78%, var(--user-accent, #818cf8) 22%);
+}
+
+body[data-color-mode="dark"] #homeShell .home-qa-btn.is-browse-tone {
+  background: #0f172a;
+  border-color: #263554;
+  color: #f1f5f9;
+}
+
+body[data-color-mode="dark"] #homeShell .home-qa-btn.is-browse-tone:hover {
+  background: #17223b;
+  border-color: var(--user-accent-border, rgba(99, 102, 241, 0.42));
+}
+
+@media (max-width: 640px) {
+  #homeShell .home-quick-actions {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  #homeShell .home-qa-group {
+    padding: 9px 10px 10px;
+    border-radius: 16px;
+    gap: 7px;
+  }
+
+  #homeShell .home-qa-btn {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  #homeShell .home-qa-btn.is-input-tone {
+    flex-direction: row;
+    gap: 5px;
+  }
+
+  #homeShell .home-qa-btn.is-browse-tone {
+    padding: 0 8px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+
+  #homeShell .home-qa-main {
+    gap: 5px;
+  }
+
+  #homeShell .home-qa-badge {
+    position: static;
+    top: auto;
+    right: auto;
+    height: 17px;
+    min-width: 17px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+}
+
+/* 2) Ledger-to-Ledger Transfer Mode inside #expenseModal */
+.exp-transfer-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.exp-transfer-mode-bar.hidden {
+  display: none !important;
+}
+
+.exp-transfer-mode-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px dashed var(--transfer-border, rgba(2, 132, 199, 0.42));
+  background: var(--transfer-soft, rgba(2, 132, 199, 0.08));
+  color: var(--transfer-text, #0369a1);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.exp-transfer-mode-btn:hover {
+  border-style: solid;
+  border-color: var(--transfer-color, #0284c7);
+}
+
+.exp-transfer-mode-active {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--transfer-soft, rgba(2, 132, 199, 0.1));
+  border: 1px solid var(--transfer-border, rgba(2, 132, 199, 0.28));
+}
+
+.exp-transfer-mode-hint {
+  font-size: 12px;
+  color: var(--transfer-text, #0369a1);
+  font-weight: 600;
+  min-width: 0;
+}
+
+.exp-ledger-transfer-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.exp-ledger-transfer-box.hidden {
+  display: none !important;
+}
+
+.exp-transfer-flow-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+
+.exp-transfer-flow-grid .form-group {
+  margin: 0;
+  min-width: 0;
+}
+
+.exp-transfer-swap-btn {
+  appearance: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--transfer-text, #0284c7);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.exp-transfer-swap-btn:hover {
+  border-color: var(--transfer-color, #0284c7);
+  background: var(--transfer-soft, rgba(2, 132, 199, 0.1));
+  transform: rotate(180deg);
+}
+
+.exp-dir-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  margin-left: 4px;
+}
+
+.exp-dir-tag.is-out {
+  background: rgba(225, 29, 72, 0.12);
+  color: #be123c;
+}
+
+.exp-dir-tag.is-in {
+  background: rgba(13, 148, 136, 0.12);
+  color: #0f766e;
+}
+
+.exp-transfer-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.exp-transfer-preview-bar.is-invalid {
+  border-color: rgba(225, 29, 72, 0.45);
+  color: #be123c;
+}
+
+.exp-tp-side.is-out {
+  color: #be123c;
+}
+
+.exp-tp-side.is-in {
+  color: #0f766e;
+}
+
+.exp-tp-arrow {
+  color: var(--text-muted);
+  font-weight: 800;
+}
+
+body[data-color-mode="dark"] .exp-ledger-transfer-box {
+  background: #0f172a;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .exp-transfer-swap-btn,
+body[data-color-mode="dark"] .exp-transfer-preview-bar {
+  background: #131c31;
+  border-color: #263554;
+}
+
+body[data-color-mode="dark"] .exp-dir-tag.is-out,
+body[data-color-mode="dark"] .exp-tp-side.is-out {
+  color: #fda4af;
+}
+
+body[data-color-mode="dark"] .exp-dir-tag.is-in,
+body[data-color-mode="dark"] .exp-tp-side.is-in {
+  color: #5eead4;
+}
+
+@media (max-width: 520px) {
+  .exp-transfer-flow-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .exp-transfer-swap-btn {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+
+  .exp-transfer-swap-btn:hover {
+    transform: rotate(270deg);
+  }
+}
+
+/* 3) Feed Trash Icon 0px Alignment Across All Row Types & Ledgers */
+.expense-feed-item,
+.expense-feed-item.is-income,
+.expense-feed-item.is-transfer,
+.expense-feed-item.is-saving-transfer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px 9px 12px;
+}
+
+.expense-feed-item .feed-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.expense-feed-item .feed-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.expense-feed-item .feed-memo {
+  max-width: min(260px, 100%);
+}
+
+.expense-feed-item .feed-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.expense-feed-item .feed-amount {
+  white-space: nowrap;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.expense-feed-item .row-actions {
+  width: 30px;
+  flex: 0 0 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.expense-feed-item .action-icon-btn.del {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .expense-feed-item .feed-right {
+    gap: 8px;
+  }
+
+  .expense-feed-item .row-actions {
+    width: 34px;
+    flex: 0 0 34px;
+  }
+
+  .expense-feed-item .action-icon-btn.del {
+    width: 34px;
+    height: 34px;
   }
 }

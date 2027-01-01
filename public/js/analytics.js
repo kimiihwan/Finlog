@@ -60,10 +60,17 @@ function getComparisonBaselineData(ym, periodKey) {
     detailLabel = formatMonthLabel(prevYm);
   }
 
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const allScopeSet = isAllMode ? new Set(getLedgersList().map((l) => l.id)) : null;
+
   const matchingExps = [];
   const activeMonthsSet = new Set();
   months.forEach((mYm) => {
-    const mExps = getMonthExpenses(mYm).filter((e) => !isNormalTransfer(e));
+    const mExps = getMonthExpenses(mYm).filter(
+      (e) =>
+        !isNormalTransfer(e) &&
+        !(isAllMode && typeof isInternalTransferInScope === 'function' && isInternalTransferInScope(e, allScopeSet))
+    );
     if (mExps.length > 0) {
       activeMonthsSet.add(mYm);
       matchingExps.push(...mExps);
@@ -141,7 +148,15 @@ function renderAnalyticsTab(ym, prevYm) {
     const progDday = document.getElementById('reportGenProgressDday');
     const progFill = document.getElementById('reportGenProgressFill');
     const releaseText = document.getElementById('reportGenReleaseDateText');
-    const futureExps = !isCurrentMonth ? getMonthExpenses(ym).filter((e) => isPureExpense(e)) : [];
+    const isAllFutureMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+    const futureScopeSet = isAllFutureMode ? new Set(getLedgersList().map((l) => l.id)) : null;
+    const futureExps = !isCurrentMonth
+      ? getMonthExpenses(ym).filter(
+          (e) =>
+            isPureExpense(e) &&
+            !(isAllFutureMode && typeof isInternalTransferInScope === 'function' && isInternalTransferInScope(e, futureScopeSet))
+        )
+      : [];
     const futureSum = futureExps.reduce((s, e) => s + Number(e.amount || 0), 0);
 
     if (badgeEl) {
@@ -187,7 +202,13 @@ function renderAnalyticsTab(ym, prevYm) {
     exitPreviewBtn.classList.toggle('hidden', monthCompleted);
   }
 
-  const currExps = getMonthExpenses(ym).filter((e) => !isNormalTransfer(e));
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const allScopeSet = isAllMode ? new Set(getLedgersList().map((l) => l.id)) : null;
+  const currExps = getMonthExpenses(ym).filter(
+    (e) =>
+      !isNormalTransfer(e) &&
+      !(isAllMode && typeof isInternalTransferInScope === 'function' && isInternalTransferInScope(e, allScopeSet))
+  );
   const scopeExpsCurr =
     state.analyticsScope === 'consume'
       ? currExps.filter((e) => !isSavingTransfer(e))

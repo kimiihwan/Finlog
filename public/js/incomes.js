@@ -98,14 +98,26 @@ function renderExpenseIncomeStrip(ym = state.selectedMonth) {
   const strip = document.getElementById('expenseIncomeStrip');
   if (!strip) return;
 
-  const targetIds =
-    typeof isAllLedgersMode === 'function' && isAllLedgersMode()
-      ? getLedgersList().map((l) => l.id)
-      : [state.currentUser || 'heehwan'];
+  const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
+  const targetIds = isAllMode
+    ? getLedgersList().map((l) => l.id)
+    : [state.currentUser || 'heehwan'];
+  const scopeSet = new Set(targetIds);
   const incSummary = getIncomeSummaryForLedgers(ym, targetIds);
   const currAll = getMonthExpenses(ym);
+
+  const visibleIncomeTotal = isAllMode
+    ? incSummary.items
+        .filter((inc) => !(typeof isInternalTransferInScope === 'function' && isInternalTransferInScope(inc, scopeSet)))
+        .reduce((s, inc) => s + Number(inc.amount || 0), 0)
+    : incSummary.currTotal;
+
   const expenseTotal = currAll
-    .filter((e) => isPureExpense(e))
+    .filter(
+      (e) =>
+        isPureExpense(e) &&
+        !(isAllMode && typeof isInternalTransferInScope === 'function' && isInternalTransferInScope(e, scopeSet))
+    )
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const savingTotal = currAll
     .filter((e) => isSavingTransfer(e))
@@ -114,14 +126,14 @@ function renderExpenseIncomeStrip(ym = state.selectedMonth) {
     .filter((e) => isNormalTransfer(e))
     .reduce((s, e) => s + Number(e.amount || 0), 0);
 
-  const netVal = incSummary.currTotal - expenseTotal;
+  const netVal = visibleIncomeTotal - expenseTotal;
   const netTone = netVal >= 0 ? 'is-ok' : 'is-over';
 
   strip.classList.remove('hidden');
 
   const netTip = typeof helpTipHtml === 'function' ? helpTipHtml('수입 − 순수 지출') : '';
   const parts = [
-    `<span class="cf-strip-item is-income"><span class="cf-strip-label">수입</span><strong>+${formatKRW(incSummary.currTotal)}</strong></span>`,
+    `<span class="cf-strip-item is-income"><span class="cf-strip-label">수입</span><strong>+${formatKRW(visibleIncomeTotal)}</strong></span>`,
     `<span class="cf-strip-item is-expense"><span class="cf-strip-label">지출</span><strong>-${formatKRW(expenseTotal)}</strong></span>`,
     `<span class="cf-strip-item is-net ${netTone}"><span class="cf-strip-label">순수지</span>${netTip}<strong>${formatSignedKRW(netVal)}</strong></span>`
   ];
@@ -158,6 +170,10 @@ window.deleteIncome = async function (id, ownerKey = state.currentUser) {
   const targetUser = ownerKey || state.currentUser;
   const inc = getProfileIncomesForMonth(targetUser, '').find((it) => it.id === id);
   if (!inc) return;
+  if (typeof isLedgerTransfer === 'function' && isLedgerTransfer(inc) && typeof window.deleteLedgerTransfer === 'function') {
+    await window.deleteLedgerTransfer(inc.transferId);
+    return;
+  }
 
   try {
     const res = await apiCall(`/api/incomes/${encodeURIComponent(id)}`, {
@@ -211,16 +227,21 @@ window.deleteMonthIncomes = async function (ym) {
     showToast(`${formatMonthLabel(ym)}에 삭제할 수입 내역이 없습니다.`);
     return;
   }
+  const transferCount = monthIncs.filter((inc) => typeof isLedgerTransfer === 'function' && isLedgerTransfer(inc)).length;
+  const transferNotice =
+    transferCount > 0
+      ? `\n\n※ 이 달에 포함된 가계부 이체 수입 ${transferCount}건과 연결된 상대 가계부의 지출 내역도 함께 삭제됩니다.`
+      : '';
   const label = formatMonthLabel(ym);
   const confirmed = await showConfirmModal({
     title: `${label} 수입 전체 삭제`,
-    message: `${label} 수입 내역 ${monthIncs.length}건을 모두 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`,
+    message: `${label} 수입 내역 ${monthIncs.length}건을 모두 삭제하시겠습니까?${transferNotice}\n이 작업은 되돌릴 수 없습니다.`,
     confirmText: '수입 월 삭제'
   });
   if (!confirmed) return;
 
   try {
-    const res = await apiCall(`/api/incomes/month/${encodeURIComponent(ym)}`, {
+    const res = await apiCall(`/api/incomes/month/${encodeURIComponent(ym)}?cascadeTransfer=true`, {
       method: 'DELETE'
     });
     if (res.state) applyServerState(res.state, { preserveCurrentUser: document.body.classList.contains('is-home-view') });
