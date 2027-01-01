@@ -70,12 +70,12 @@ router.get(
   )
 );
 
-// Add Income (scoped to active user)
+// Add Income (scoped to active user; optional replaceExpenseId atomically converts expense/legacy transfer -> income)
 router.post(
   '/',
   withDb(
     ({ req, profile }) => {
-      const { title, category, amount, datetime, memo } = req.body || {};
+      const { title, category, amount, datetime, memo, replaceExpenseId } = req.body || {};
       if (title === undefined || amount === undefined || datetime === undefined) {
         throw new HttpError(400, '필수 항목(수입명, 금액, 수입 일시)을 입력해주세요.');
       }
@@ -87,11 +87,34 @@ router.post(
         datetime: validateDatetime(datetime),
         memo: validateMemo(memo)
       };
+
+      let replacedExpenseId = '';
+      if (replaceExpenseId !== undefined && replaceExpenseId !== null && String(replaceExpenseId).trim() !== '') {
+        const cleanExpId = String(replaceExpenseId).trim();
+        if (!Array.isArray(profile.expenses)) {
+          throw new HttpError(404, '전환할 기존 지출/이체 내역을 찾을 수 없습니다.');
+        }
+        const targetIdx = profile.expenses.findIndex((e) => e && e.id === cleanExpId);
+        if (targetIdx === -1) {
+          throw new HttpError(404, '전환할 기존 지출/이체 내역을 찾을 수 없습니다.');
+        }
+        const target = profile.expenses[targetIdx];
+        if (target.transferId) {
+          throw new HttpError(400, '이미 가계부 간 이체로 연결된 내역입니다. 이체 수정 화면을 이용해주세요.');
+        }
+        if (target.installmentGroupId) {
+          profile.expenses = profile.expenses.filter((e) => e.installmentGroupId !== target.installmentGroupId);
+        } else {
+          profile.expenses.splice(targetIdx, 1);
+        }
+        replacedExpenseId = cleanExpId;
+      }
+
       if (!Array.isArray(profile.incomes)) {
         profile.incomes = [];
       }
       profile.incomes.push(newIncome);
-      return { income: newIncome };
+      return { income: newIncome, ...(replacedExpenseId ? { replacedExpenseId } : {}) };
     },
     { status: 201 }
   )

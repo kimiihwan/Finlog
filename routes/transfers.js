@@ -184,6 +184,59 @@ router.post(
       const cleanDatetime = validateDatetime(body.datetime);
       const cleanMemo = validateMemo(body.memo);
 
+      let replacedLegacy = null;
+      if (body.replaceLegacy && typeof body.replaceLegacy === 'object') {
+        const repType = String(body.replaceLegacy.type || '').trim();
+        const repLedgerId = validateLedgerId(db, body.replaceLegacy.ledgerId, '기존 내역');
+        const repId = String(body.replaceLegacy.id || '').trim();
+        if ((repType !== 'expense' && repType !== 'income') || !repId) {
+          throw new HttpError(400, '전환할 기존 내역 정보가 올바르지 않습니다.');
+        }
+        const repProfile = db.profiles[repLedgerId];
+        ensureProfileArrays(repProfile);
+
+        if (repType === 'expense') {
+          const targetIdx = repProfile.expenses.findIndex((e) => e && e.id === repId);
+          if (targetIdx === -1) {
+            throw new HttpError(404, '전환할 기존 지출/이체 내역을 찾을 수 없습니다.');
+          }
+          const target = repProfile.expenses[targetIdx];
+          if (target.transferId) {
+            throw new HttpError(400, '이미 가계부 간 이체로 연결된 내역입니다.');
+          }
+          const beforeLen = repProfile.expenses.length;
+          if (target.installmentGroupId) {
+            repProfile.expenses = repProfile.expenses.filter(
+              (e) => e.installmentGroupId !== target.installmentGroupId
+            );
+          } else {
+            repProfile.expenses.splice(targetIdx, 1);
+          }
+          replacedLegacy = {
+            type: 'expense',
+            ledgerId: repLedgerId,
+            id: repId,
+            removedCount: beforeLen - repProfile.expenses.length
+          };
+        } else {
+          const targetIdx = repProfile.incomes.findIndex((inc) => inc && inc.id === repId);
+          if (targetIdx === -1) {
+            throw new HttpError(404, '전환할 기존 수입 내역을 찾을 수 없습니다.');
+          }
+          const target = repProfile.incomes[targetIdx];
+          if (target.transferId) {
+            throw new HttpError(400, '이미 가계부 간 이체로 연결된 내역입니다.');
+          }
+          repProfile.incomes.splice(targetIdx, 1);
+          replacedLegacy = {
+            type: 'income',
+            ledgerId: repLedgerId,
+            id: repId,
+            removedCount: 1
+          };
+        }
+      }
+
       const fromLedgerName = getLedgerName(db, fromLedgerId);
       const toLedgerName = getLedgerName(db, toLedgerId);
 
@@ -234,7 +287,8 @@ router.post(
           toLedgerId,
           expense,
           income
-        }
+        },
+        ...(replacedLegacy ? { replacedLegacy } : {})
       };
     },
     { status: 201, allowAllLedgers: true }

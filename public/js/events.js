@@ -730,10 +730,11 @@ function bindExpenseEvents() {
       const id = document.getElementById('expenseId').value;
       const formEl = document.getElementById('expenseForm');
       const ownerKey = formEl?.dataset?.ownerKey || state.currentUser;
+      const origTxType = formEl?.dataset?.origTxType || '';
       if (!id) return;
-      if (state.expTxType === 'ledger-transfer' && typeof window.deleteLedgerTransfer === 'function') {
+      if ((origTxType === 'ledger-transfer' || state.editingTransferId) && typeof window.deleteLedgerTransfer === 'function') {
         window.deleteLedgerTransfer(state.editingTransferId || id);
-      } else if (state.expTxType === 'income' && typeof window.deleteIncome === 'function') {
+      } else if (origTxType === 'income' && typeof window.deleteIncome === 'function') {
         window.deleteIncome(id, ownerKey);
       } else {
         window.deleteExpense(id, ownerKey);
@@ -794,6 +795,7 @@ function bindExpenseEvents() {
     }
 
     const id = document.getElementById('expenseId').value;
+    const origTxType = formEl?.dataset?.origTxType || '';
     const txType = state.expTxType || 'expense';
     const isHomeCtx = state.expModalContext === 'home';
     const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
@@ -803,6 +805,7 @@ function bindExpenseEvents() {
       : isHomeCtx || isAllMode
       ? document.getElementById('expTargetLedger')?.value || fallbackLedgerId
       : state.currentUser;
+    const isEditingInstallment = Boolean(id && formEl?.dataset?.editingInstallment === 'true');
     const title = document.getElementById('expTitle').value.trim();
     const amount = parseCommaNumber(document.getElementById('expAmount').value);
     const datetime = document.getElementById('expDatetime').value;
@@ -820,13 +823,30 @@ function bindExpenseEvents() {
     }
 
     if (txType === 'income') {
+      if (isEditingInstallment && origTxType !== 'income') {
+        const confirmed = await showConfirmModal({
+          title: '할부 내역 수입 전환',
+          message: '할부 회차가 삭제되고 단일 수입 내역으로 변경됩니다.\n계속하시겠습니까?',
+          confirmText: '전환하기',
+          danger: false
+        });
+        if (!confirmed) return;
+      }
       const category = document.getElementById('expIncomeCategory')?.value || '기타수입';
-      const incPayload = { title, category, amount, datetime, memo };
+      const isConvertingToIncome = Boolean(id && origTxType && origTxType !== 'income' && origTxType !== 'ledger-transfer');
+      const incPayload = {
+        title,
+        category,
+        amount,
+        datetime,
+        memo,
+        ...(isConvertingToIncome ? { replaceExpenseId: id } : {})
+      };
 
       await withButtonLoading(document.getElementById('expenseSubmitBtn'), async () => {
         try {
           let res;
-          if (id) {
+          if (id && !isConvertingToIncome) {
             res = await apiCall(`/api/incomes/${encodeURIComponent(id)}`, {
               method: 'PUT',
               headers: { 'X-Finlog-User': targetUser },
@@ -839,7 +859,7 @@ function bindExpenseEvents() {
               headers: { 'X-Finlog-User': targetUser },
               body: JSON.stringify(incPayload)
             });
-            showToast('수입 기록 완료');
+            showToast(isConvertingToIncome ? '수입으로 변경 완료' : '수입 기록 완료');
           }
           if (datetime && datetime.length >= 7) {
             const dtYm = datetime.slice(0, 7);
@@ -866,8 +886,38 @@ function bindExpenseEvents() {
         showToast('보내는 가계부와 받는 가계부를 서로 다르게 선택해주세요.');
         return;
       }
-      const transferPayload = { fromLedgerId, toLedgerId, title, amount, datetime, memo };
-      const editTransferId = state.editingTransferId || id;
+      const editTransferId = state.editingTransferId || '';
+      const isConvertingToTransfer = Boolean(
+        !editTransferId &&
+          id &&
+          (origTxType === 'expense' || origTxType === 'legacy-transfer' || origTxType === 'income')
+      );
+      if (isEditingInstallment && isConvertingToTransfer) {
+        const confirmed = await showConfirmModal({
+          title: '할부 내역 이체 전환',
+          message: '할부 회차가 삭제되고 가계부 간 이체 내역으로 변경됩니다.\n계속하시겠습니까?',
+          confirmText: '전환하기',
+          danger: false
+        });
+        if (!confirmed) return;
+      }
+      const transferPayload = {
+        fromLedgerId,
+        toLedgerId,
+        title,
+        amount,
+        datetime,
+        memo,
+        ...(isConvertingToTransfer
+          ? {
+              replaceLegacy: {
+                type: origTxType === 'income' ? 'income' : 'expense',
+                ledgerId: targetUser,
+                id
+              }
+            }
+          : {})
+      };
       await withButtonLoading(document.getElementById('expenseSubmitBtn'), async () => {
         try {
           let res;
@@ -882,7 +932,11 @@ function bindExpenseEvents() {
               method: 'POST',
               body: JSON.stringify(transferPayload)
             });
-            showToast(`${getLedgerLabel(fromLedgerId)} → ${getLedgerLabel(toLedgerId)} 이체 완료`);
+            showToast(
+              isConvertingToTransfer
+                ? `기존 내역이 ${getLedgerLabel(fromLedgerId)} → ${getLedgerLabel(toLedgerId)} 이체로 변경되었습니다.`
+                : `${getLedgerLabel(fromLedgerId)} → ${getLedgerLabel(toLedgerId)} 이체 완료`
+            );
           }
           if (datetime && datetime.length >= 7) {
             const dtYm = datetime.slice(0, 7);
@@ -905,9 +959,9 @@ function bindExpenseEvents() {
     const isLegacyTransfer = txType === 'transfer';
     const isSaving = typeof isExpSavingSelected === 'function' ? isExpSavingSelected() : isLegacyTransfer && state.expTransferSub === 'saving';
     const isTransferRecord = isLegacyTransfer || isSaving;
-    const isEditingInstallment = Boolean(id && formEl?.dataset?.editingInstallment === 'true');
+    const isConvertingFromIncome = Boolean(id && origTxType === 'income');
 
-    if (isTransferRecord && isEditingInstallment) {
+    if (isTransferRecord && isEditingInstallment && !isConvertingFromIncome) {
       const confirmed = await showConfirmModal({
         title: isSaving ? '할부 내역 저축 전환' : '할부 내역 이체 전환',
         message: isSaving
@@ -949,13 +1003,14 @@ function bindExpenseEvents() {
       installmentMonths: instMonths,
       paymentMethod: pmCardPayload.paymentMethod,
       cardId: pmCardPayload.cardId,
-      ...(id && pmCardPayload.clearCardSnapshot ? { clearCardSnapshot: true } : {})
+      ...(id && !isConvertingFromIncome && pmCardPayload.clearCardSnapshot ? { clearCardSnapshot: true } : {}),
+      ...(isConvertingFromIncome ? { replaceIncomeId: id } : {})
     };
 
     await withButtonLoading(document.getElementById('expenseSubmitBtn'), async () => {
       try {
         let res;
-        if (id) {
+        if (id && !isConvertingFromIncome) {
           res = await apiCall(`/api/expenses/${id}`, {
             method: 'PUT',
             headers: { 'X-Finlog-User': targetUser },
@@ -969,7 +1024,11 @@ function bindExpenseEvents() {
             body: JSON.stringify(payload)
           });
           showToast(
-            isSaving
+            isConvertingFromIncome
+              ? isSaving
+                ? '저축으로 변경 완료'
+                : '지출로 변경 완료'
+              : isSaving
               ? '저축 기록 완료'
               : isLegacyTransfer
               ? '이체 기록 완료'

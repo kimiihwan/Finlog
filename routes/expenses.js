@@ -13,7 +13,7 @@ const { HttpError, withDb } = require('../lib/http');
 
 const router = express.Router();
 
-// Add Expense / Transfer (scoped to active user)
+// Add Expense / Transfer (scoped to active user; optional replaceIncomeId atomically converts income -> expense/saving)
 router.post(
   '/',
   withDb(
@@ -30,7 +30,8 @@ router.post(
         memo,
         installmentMonths,
         paymentMethod,
-        cardId
+        cardId,
+        replaceIncomeId
       } = req.body;
 
       const resolvedEntryType = normalizeEntryType(entryType, category1, { isUpdate: false });
@@ -78,11 +79,34 @@ router.post(
         cardName: resolvedPayment.cardName,
         months
       });
+
+      let replacedIncomeId = '';
+      if (replaceIncomeId !== undefined && replaceIncomeId !== null && String(replaceIncomeId).trim() !== '') {
+        const cleanIncId = String(replaceIncomeId).trim();
+        if (!Array.isArray(profile.incomes)) {
+          throw new HttpError(404, '전환할 기존 수입 내역을 찾을 수 없습니다.');
+        }
+        const targetIdx = profile.incomes.findIndex((inc) => inc && inc.id === cleanIncId);
+        if (targetIdx === -1) {
+          throw new HttpError(404, '전환할 기존 수입 내역을 찾을 수 없습니다.');
+        }
+        const target = profile.incomes[targetIdx];
+        if (target.transferId) {
+          throw new HttpError(400, '이미 가계부 간 이체로 연결된 내역입니다. 이체 수정 화면을 이용해주세요.');
+        }
+        profile.incomes.splice(targetIdx, 1);
+        replacedIncomeId = cleanIncId;
+      }
+
       if (resolvedEntryType === 'expense' || isSavingsTransfer(resolvedEntryType, finalC1)) {
         ensureCategoryPair(db, finalC1, finalC2);
       }
       profile.expenses.push(...newItems);
-      return { expense: newItems[0], expenses: newItems };
+      return {
+        expense: newItems[0],
+        expenses: newItems,
+        ...(replacedIncomeId ? { replacedIncomeId } : {})
+      };
     },
     { status: 201 }
   )

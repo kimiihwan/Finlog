@@ -86,22 +86,27 @@ function renderExpTransferPreview() {
 }
 
 window.enterLedgerTransferMode = function () {
-  const isEdit = Boolean(document.getElementById('expenseId')?.value || state.editingTransferId);
   const formEl = document.getElementById('expenseForm');
-  if (isEdit || formEl?.dataset?.inboxItemId) return;
+  const isPairedTransferEdit = Boolean(
+    state.editingTransferId || formEl?.dataset?.origTxType === 'ledger-transfer'
+  );
+  if (isPairedTransferEdit || formEl?.dataset?.inboxItemId) return;
   if (getLedgersList().length < 2) {
     showToast('이체를 기록하려면 가계부가 2개 이상 필요합니다.');
     return;
   }
+  const isConvertingSingle = Boolean(
+    document.getElementById('expenseId')?.value && formEl?.dataset?.origTxType
+  );
   state.expTxType = 'ledger-transfer';
   state.expPaymentMethod = 'transfer';
   state.expLegacyRawPm = '';
-  populateTransferLedgerSelects(
-    document.getElementById('expTransferFromLedger')?.value || '',
-    document.getElementById('expTransferToLedger')?.value || ''
+  const defaultPair = getDefaultTransferLedgerPair(
+    isConvertingSingle ? formEl?.dataset?.ownerKey || '' : ''
   );
+  populateTransferLedgerSelects(defaultPair.fromId, defaultPair.toId);
   hideExpTitleSuggestions();
-  syncExpModalFieldsByType({ isEdit: false, isInbox: false });
+  syncExpModalFieldsByType({ isEdit: isConvertingSingle, isInbox: false });
   syncAllCustomSelects();
   setTimeout(() => {
     document.getElementById('expTitle')?.focus();
@@ -109,14 +114,31 @@ window.enterLedgerTransferMode = function () {
 };
 
 window.exitLedgerTransferMode = function () {
-  const isEdit = Boolean(document.getElementById('expenseId')?.value || state.editingTransferId);
-  if (isEdit) return;
+  const formEl = document.getElementById('expenseForm');
+  const isPairedTransferEdit = Boolean(
+    state.editingTransferId || formEl?.dataset?.origTxType === 'ledger-transfer'
+  );
+  if (isPairedTransferEdit) return;
+  const isEdit = Boolean(document.getElementById('expenseId')?.value);
   state.expTxType = 'expense';
   if (state.expPaymentMethod === 'transfer' || !state.expPaymentMethod) {
     state.expPaymentMethod = 'card';
   }
+  const c1Sel = document.getElementById('expCategory1');
+  if (c1Sel && (!c1Sel.value || !Array.from(c1Sel.options).some((o) => o.value === c1Sel.value))) {
+    const firstNonSaving = Array.from(c1Sel.options).find((o) => o.value && o.value !== '저축');
+    if (firstNonSaving) {
+      c1Sel.value = firstNonSaving.value;
+      updateExpCategory2Options();
+    }
+  }
+  const noticeEl = document.getElementById('expEditInstallmentNotice');
+  if (noticeEl && formEl?.dataset?.origTxType === 'legacy-transfer') {
+    noticeEl.textContent = '';
+    noticeEl.classList.add('hidden');
+  }
   hideExpTitleSuggestions();
-  syncExpModalFieldsByType({ isEdit: false, isInbox: false });
+  syncExpModalFieldsByType({ isEdit, isInbox: false });
   syncAllCustomSelects();
 };
 
@@ -414,22 +436,31 @@ function syncExpModalFieldsByType({ isEdit = false, isInbox = false } = {}) {
   const submitBtn = document.getElementById('expenseSubmitBtn');
   const dupBtn = document.getElementById('expenseModalDuplicateBtn');
 
+  const formEl = document.getElementById('expenseForm');
+  const origTxType = formEl?.dataset?.origTxType || '';
+  const isPairedTransferEdit = Boolean(state.editingTransferId || origTxType === 'ledger-transfer');
+  const canSwitchType = !isInbox && !isPairedTransferEdit;
+
   if (typeSwitcher) {
-    typeSwitcher.classList.toggle('hidden', isEdit || isLedgerTransferMode || isLegacyTransfer);
+    typeSwitcher.classList.toggle(
+      'hidden',
+      isLedgerTransferMode || (isLegacyTransfer && isInbox) || isPairedTransferEdit
+    );
     typeSwitcher.querySelectorAll('[data-tx-type]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.txType === txType);
-      if (!isInbox) btn.disabled = false;
+      if (!isInbox) btn.disabled = !canSwitchType;
     });
   }
 
   if (transferModeBar) {
-    transferModeBar.classList.toggle('hidden', isEdit || isInbox || isLegacyTransfer);
+    transferModeBar.classList.toggle('hidden', !canSwitchType || (isLegacyTransfer && isInbox));
   }
   if (enterTransferBtn) {
     enterTransferBtn.classList.toggle('hidden', !(isExpense || isIncome));
+    enterTransferBtn.innerHTML = `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg><span>${isEdit ? '가계부 간 이체로 전환하기' : '가계부 간 이체로 기록하기'}</span>`;
   }
   if (transferModeActiveHead) {
-    transferModeActiveHead.classList.toggle('hidden', !isLedgerTransferMode);
+    transferModeActiveHead.classList.toggle('hidden', !isLedgerTransferMode || isPairedTransferEdit);
   }
   if (ledgerTransferBox) {
     ledgerTransferBox.classList.toggle('hidden', !isLedgerTransferMode);
@@ -450,19 +481,17 @@ function syncExpModalFieldsByType({ isEdit = false, isInbox = false } = {}) {
   }
 
   if (lockBadge) {
-    if (isEdit) {
-      const label = isIncome
-        ? '수입'
-        : isLedgerTransferMode
-        ? '가계부 이체'
-        : isLegacyTransfer
-        ? (isSaving ? '저축 이체' : '일반 이체')
-        : isSaving
-        ? '저축'
-        : '지출';
-      const badgeTone = isLedgerTransferMode || isLegacyTransfer ? 'transfer' : isSaving ? 'transfer' : txType;
-      lockBadge.textContent = label;
-      lockBadge.className = `tx-type-lock-badge is-${badgeTone}`;
+    if (isPairedTransferEdit) {
+      lockBadge.textContent = '가계부 이체';
+      lockBadge.className = 'tx-type-lock-badge is-transfer';
+      lockBadge.classList.remove('hidden');
+    } else if (isEdit && origTxType === 'legacy-transfer') {
+      lockBadge.textContent = '기존 이체';
+      lockBadge.className = 'tx-type-lock-badge is-transfer';
+      lockBadge.classList.remove('hidden');
+    } else if (isEdit && isLegacyTransfer && isInbox) {
+      lockBadge.textContent = isSaving ? '저축 이체' : '일반 이체';
+      lockBadge.className = 'tx-type-lock-badge is-transfer';
       lockBadge.classList.remove('hidden');
     } else {
       lockBadge.classList.add('hidden');
@@ -471,7 +500,7 @@ function syncExpModalFieldsByType({ isEdit = false, isInbox = false } = {}) {
   }
 
   if (transferSubWrap) {
-    transferSubWrap.classList.toggle('hidden', !isLegacyTransfer);
+    transferSubWrap.classList.toggle('hidden', !(isInbox && isLegacyTransfer));
   }
   if (transferSubSwitcher) {
     transferSubSwitcher.querySelectorAll('[data-transfer-sub]').forEach((btn) => {
@@ -554,9 +583,12 @@ window.setExpTxType = function (nextType) {
       ? nextType
       : 'expense';
   const formEl = document.getElementById('expenseForm');
-  const isEdit = Boolean(document.getElementById('expenseId')?.value || state.editingTransferId);
+  const isEdit = Boolean(document.getElementById('expenseId')?.value);
+  const isPairedTransferEdit = Boolean(
+    state.editingTransferId || formEl?.dataset?.origTxType === 'ledger-transfer'
+  );
   const isInbox = Boolean(formEl?.dataset?.inboxItemId);
-  if (isEdit) return;
+  if (isPairedTransferEdit) return;
 
   state.expTxType = valid;
   if (valid === 'ledger-transfer' || valid === 'transfer') {
@@ -566,12 +598,20 @@ window.setExpTxType = function (nextType) {
     if (state.expPaymentMethod === 'transfer' || !state.expPaymentMethod) {
       state.expPaymentMethod = 'card';
     }
+    const c1Sel = document.getElementById('expCategory1');
+    if (c1Sel && (!c1Sel.value || !Array.from(c1Sel.options).some((o) => o.value === c1Sel.value))) {
+      const firstNonSaving = Array.from(c1Sel.options).find((o) => o.value && o.value !== '저축');
+      if (firstNonSaving) {
+        c1Sel.value = firstNonSaving.value;
+        updateExpCategory2Options();
+      }
+    }
   } else {
     state.expPaymentMethod = '';
     state.expLegacyRawPm = '';
   }
   hideExpTitleSuggestions();
-  syncExpModalFieldsByType({ isEdit: false, isInbox });
+  syncExpModalFieldsByType({ isEdit, isInbox });
 };
 
 window.setExpTransferSub = function (sub) {
@@ -2078,6 +2118,7 @@ window.startEditLedgerTransfer = function (transferId) {
     formEl.dataset.ownerKey = fromId || toId || state.currentUser;
     formEl.dataset.editingInstallment = 'false';
     formEl.dataset.inboxItemId = '';
+    formEl.dataset.origTxType = 'ledger-transfer';
   }
 
   document.getElementById('expenseId').value = transferId;
@@ -2195,6 +2236,7 @@ function closeExpenseModal() {
     formEl.dataset.inboxItemId = '';
     formEl.dataset.context = 'ledger';
     formEl.dataset.editingInstallment = 'false';
+    formEl.dataset.origTxType = '';
   }
   state.editingInboxItemId = '';
   state.expModalContext = 'ledger';
@@ -2244,6 +2286,7 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
       formEl.dataset.context = 'ledger';
       formEl.dataset.editingInstallment = 'false';
       formEl.dataset.inboxItemId = '';
+      formEl.dataset.origTxType = 'income';
     }
 
     document.getElementById('expenseId').value = inc.id;
@@ -2282,19 +2325,22 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
   const entryType = resolveEntryType(exp);
   const isTransfer = entryType === 'transfer';
   const isSaving = isSavingTransfer(exp);
+  const isLegacyNormalTransfer = isTransfer && !isSaving;
   const instMonths = Number(exp.installmentMonths || 1);
   const instCurr = Number(exp.installmentCurrent || 1);
 
   state.expModalContext = 'ledger';
-  state.editingTxType = entryType;
-  state.expTxType = entryType;
+  state.editingTxType = isLegacyNormalTransfer ? 'legacy-transfer' : 'expense';
+  state.expTxType = isLegacyNormalTransfer ? 'ledger-transfer' : 'expense';
   state.expTransferSub = isSaving ? 'saving' : 'normal';
+  state.editingTransferId = '';
 
   if (formEl) {
     formEl.dataset.ownerKey = exactOwner;
     formEl.dataset.context = 'ledger';
     formEl.dataset.editingInstallment = !isTransfer && instMonths > 1 ? 'true' : 'false';
     formEl.dataset.inboxItemId = '';
+    formEl.dataset.origTxType = isLegacyNormalTransfer ? 'legacy-transfer' : 'expense';
   }
 
   const instCheck = document.getElementById('expInstallmentCheck');
@@ -2325,20 +2371,25 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
 
   document.getElementById('expenseId').value = exp.id;
   document.getElementById('expTitle').value = exp.title;
-  if (!isTransfer) {
+
+  if (isLegacyNormalTransfer) {
+    const defaultPair = getDefaultTransferLedgerPair(exactOwner);
+    populateTransferLedgerSelects(defaultPair.fromId, defaultPair.toId);
+  } else if (isSaving) {
+    const c1Sel = document.getElementById('expCategory1');
+    if (c1Sel && c1Sel.querySelector('option[value="저축"]')) {
+      c1Sel.value = '저축';
+    }
+    updateExpCategory2Options(exp.category2);
+  } else {
     document.getElementById('expCategory1').value = exp.category1;
     updateExpCategory2Options(exp.category2);
-  } else if (isSaving) {
-    document.getElementById('expCategory1').value = '저축';
-    updateExpCategory2Options(exp.category2);
-  } else if (typeof populateExpTransferCategorySelect === 'function') {
-    populateExpTransferCategorySelect(exp.category2 || getTransferCategoriesList()[0]);
   }
 
   const editPm = typeof getEffectivePaymentMethod === 'function' ? getEffectivePaymentMethod(exp) : '';
   const hasCardMaster = Boolean(exp.cardId && typeof getCardById === 'function' && getCardById(exp.cardId));
   state.expLegacyRawPm = !isTransfer && (editPm === 'pay' || editPm === 'other') ? editPm : '';
-  state.expPaymentMethod = isTransfer ? 'transfer' : editPm;
+  state.expPaymentMethod = isLegacyNormalTransfer || isSaving ? 'transfer' : editPm;
   state.expDeletedCardSnapshotName = !hasCardMaster && exp.cardName ? exp.cardName : '';
   state.expClearCardSnapshot = false;
 
@@ -2349,7 +2400,7 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
     if (instSel) instSel.value = String(isInst ? instMonths : 2);
   }
   if (isSaving) {
-    populateLinkedAssetSelect(exp.linkedAssetId || '');
+    populateLinkedAssetSelect(exp.linkedAssetId || '', exactOwner);
     const linkedSel = document.getElementById('expLinkedAsset');
     if (linkedSel) linkedSel.value = exp.linkedAssetId || '';
   }
@@ -2364,6 +2415,9 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
   setCustomDatetimeValue(baseDt);
   document.getElementById('expPlace').value = exp.place || '';
   document.getElementById('expMemo').value = exp.memo || '';
+  if (isLegacyNormalTransfer) {
+    renderExpTransferPreview();
+  }
   syncExpPaymentMethodUI({ preserveInstallment: true });
   updateInstallmentPreview();
   syncAllCustomSelects();
@@ -2372,6 +2426,9 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
   if (noticeEl) {
     if (isInst) {
       noticeEl.textContent = `할부 ${instMonths}개월 수정 시 전체 회차 반영`;
+      noticeEl.classList.remove('hidden');
+    } else if (isLegacyNormalTransfer) {
+      noticeEl.textContent = '기존 단일 이체 내역입니다. 저장 시 보내는 가계부(지출)와 받는 가계부(수입) 쌍으로 전환됩니다.';
       noticeEl.classList.remove('hidden');
     } else {
       noticeEl.textContent = '';
@@ -2384,7 +2441,7 @@ window.startEditTransaction = function (id, txType = 'expense', ownerKey = state
     extraActionsEl.classList.remove('hidden');
   }
 
-  document.getElementById('expenseFormTitle').textContent = '거래 수정';
+  document.getElementById('expenseFormTitle').textContent = isLegacyNormalTransfer ? '이체 수정' : '거래 수정';
   document.getElementById('expenseSubmitBtn').textContent = '저장';
   if (typeof syncExpenseModalLedgerBadge === 'function') syncExpenseModalLedgerBadge();
   hideExpTitleSuggestions();
@@ -2398,6 +2455,7 @@ function resetExpenseForm() {
     formEl.dataset.context = 'ledger';
     formEl.dataset.editingInstallment = 'false';
     formEl.dataset.inboxItemId = '';
+    formEl.dataset.origTxType = '';
   }
   state.editingInboxItemId = '';
   state.expModalContext = 'ledger';
