@@ -69,6 +69,9 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
   let currSaving = 0;
   let prevSaving = 0;
   let totalSavingAsset = 0;
+  let totalPrincipalAsset = 0;
+  let totalInvestReturn = 0;
+  let hasAnyInvestment = false;
   let totalAccountsCount = 0;
   let totalIncludedMonthExpCount = 0;
 
@@ -122,10 +125,22 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
     let lPrevSaving = 0;
     let lMonthExpCount = 0;
     let lSavingUpToYm = 0;
+    let lInvestReturnUpToYm = 0;
+    let lHasInvestment = false;
     let lInternalCurrConsume = 0;
     let lInternalPrevConsume = 0;
 
-    const lInitialAsset = assets.reduce((s, a) => s + Number(a.initialAmount || 0), 0);
+    assets.forEach((a) => {
+      if (a.isInvestment) {
+        lHasInvestment = true;
+        const mr = a.monthlyReturns && typeof a.monthlyReturns === 'object' ? a.monthlyReturns : {};
+        Object.entries(mr).forEach(([k, v]) => {
+          if (!ym || k <= ym) {
+            lInvestReturnUpToYm += Number(v || 0);
+          }
+        });
+      }
+    });
 
     expenses.forEach((e) => {
       const amt = Number(e.amount || 0);
@@ -149,10 +164,12 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
       }
 
       if (expYm === ym) {
-        lCurrTotal += amt;
-        lMonthExpCount += 1;
-        if (isSaving) {
-          lCurrSaving += amt;
+        if (!e.isLegacyInitial) {
+          lCurrTotal += amt;
+          lMonthExpCount += 1;
+          if (isSaving) {
+            lCurrSaving += amt;
+          }
         }
         if (isInternalInScope && !isSaving) {
           lInternalCurrConsume += amt;
@@ -178,12 +195,14 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
           else instGroupIds.add(`${ledger.id}:${e.id}`);
         }
       } else if (expYm === prevYm) {
-        lPrevTotal += amt;
-        if (isSaving) {
-          lPrevSaving += amt;
-        }
-        if (isInternalInScope && !isSaving) {
-          lInternalPrevConsume += amt;
+        if (!e.isLegacyInitial) {
+          lPrevTotal += amt;
+          if (isSaving) {
+            lPrevSaving += amt;
+          }
+          if (isInternalInScope && !isSaving) {
+            lInternalPrevConsume += amt;
+          }
         }
       }
 
@@ -216,14 +235,17 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
 
     const lCurrConsume = lCurrTotal - lCurrSaving;
     const lPrevConsume = lPrevTotal - lPrevSaving;
-    const lAssetBalance = lInitialAsset + lSavingUpToYm;
+    const lAssetBalance = lSavingUpToYm + lInvestReturnUpToYm;
 
     if (isIncluded) {
       currTotal += lCurrTotal - lInternalCurrConsume;
       prevTotal += lPrevTotal - lInternalPrevConsume;
       currSaving += lCurrSaving;
       prevSaving += lPrevSaving;
+      totalPrincipalAsset += lSavingUpToYm;
+      totalInvestReturn += lInvestReturnUpToYm;
       totalSavingAsset += lAssetBalance;
+      if (lHasInvestment) hasAnyInvestment = true;
       totalAccountsCount += assets.length;
       totalIncludedMonthExpCount += lMonthExpCount;
 
@@ -350,6 +372,9 @@ function aggregateHomeMetrics(ym, scopePref = state.homeScope) {
     netTotal,
     cardTracking,
     totalSavingAsset,
+    totalPrincipalAsset,
+    totalInvestReturn,
+    hasAnyInvestment,
     totalAccountsCount,
     totalIncludedMonthExpCount,
     consumeTarget,
@@ -444,9 +469,14 @@ function buildHomeHeroHtml(m, ym) {
   const savingValueText = m.currSaving > 0 ? `+${formatKRW(m.currSaving)}` : formatKRW(0);
   const safeYm = escapeJsArg(ym);
   const spendTip = helpTipHtml('저축·일반 이체를 제외한 순수 소비 합계입니다. 클릭하면 모든 가계부 합산 거래 내역으로 이동합니다.');
-  const savingTip = helpTipHtml('시작 전 보유액과 선택 월까지 누적 저축의 합계입니다. 클릭하면 모든 가계부 합산 자산 현황으로 이동합니다.');
+  const savingTip = helpTipHtml('첫 납입일 이후 누적 납입 원금과 투자 수익의 합계입니다. 클릭하면 모든 가계부 합산 자산 현황으로 이동합니다.');
   const incomeTip = helpTipHtml('선택 월에 기록된 수입 합계입니다.');
   const monthSavingTip = helpTipHtml('선택 월에 저축으로 이체된 금액 합계입니다.');
+  const showAssetBreakdown = Boolean(m.hasAnyInvestment || m.totalInvestReturn !== 0);
+  const returnToneClass = m.totalInvestReturn > 0 ? 'is-plus' : m.totalInvestReturn < 0 ? 'is-minus' : 'is-flat';
+  const assetBreakdownHtml = showAssetBreakdown
+    ? `<div class="home-hero-asset-breakdown">원금 ${formatKRW(m.totalPrincipalAsset)} · 수익 <span class="${returnToneClass}">${formatSignedKRW(m.totalInvestReturn)}</span></div>`
+    : '';
 
   return `
     <div class="home-hero-dual">
@@ -485,7 +515,7 @@ function buildHomeHeroHtml(m, ym) {
         <div class="home-hero-top">
           <div class="home-hero-label-row">
             <span class="home-hero-label-dot" aria-hidden="true"></span>
-            <span class="home-hero-label">누적 저축</span>
+            <span class="home-hero-label">누적 자산</span>
             ${savingTip}
             <span class="home-hero-meta-pill">${escapeHtml(accountPillText)}</span>
           </div>
@@ -497,6 +527,7 @@ function buildHomeHeroHtml(m, ym) {
         <div class="home-hero-amount-wrap">
           <strong class="home-hero-amount is-saving-total">${formatKRW(m.totalSavingAsset)}</strong>
         </div>
+        ${assetBreakdownHtml}
       </div>
     </div>
     <div class="home-hero-metrics">

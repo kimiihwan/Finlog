@@ -1,7 +1,7 @@
 const express = require('express');
 const { ALL_LEDGERS_KEY, CARD_TYPES, MAX_CARDS } = require('../lib/constants');
 const { getSampleProfileData } = require('../lib/seed');
-const { readDb, buildClientState, ensureCategoryPair, cleanBudgetsMap, getValidLedgerIds } = require('../lib/db');
+const { readDb, buildClientState, ensureCategoryPair, cleanBudgetsMap, getValidLedgerIds, normalizeProfileAssets } = require('../lib/db');
 const { HttpError, getRawUserParam, getUserKey, withDb } = require('../lib/http');
 
 const router = express.Router();
@@ -104,6 +104,7 @@ router.post(
       ? incomes
       : (Array.isArray(db.profiles[userKey]?.incomes) ? db.profiles[userKey].incomes : []);
     db.profiles[userKey] = { assets, expenses, incomes: nextIncomes, budgets: cleanBudgets };
+    normalizeProfileAssets(db.profiles[userKey], db);
   })
 );
 

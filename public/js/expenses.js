@@ -782,15 +782,26 @@ function getLedgerAssetTotalMap(ledgerId) {
   const profile = state.allProfiles?.[ledgerId];
   const assets = Array.isArray(profile?.assets) ? profile.assets : [];
   const expenses = Array.isArray(profile?.expenses) ? profile.expenses : [];
+  const upToYm = state.selectedMonth || '';
   const map = {};
   assets.forEach((a) => {
-    map[a.id] = { totalAmount: Number(a.initialAmount || 0) };
+    let cumReturn = 0;
+    if (a.isInvestment && a.monthlyReturns && typeof a.monthlyReturns === 'object') {
+      Object.entries(a.monthlyReturns).forEach(([k, v]) => {
+        if (!upToYm || k <= upToYm) {
+          cumReturn += Number(v || 0);
+        }
+      });
+    }
+    map[a.id] = { principal: 0, cumulativeReturn: cumReturn, totalAmount: cumReturn };
   });
   expenses
-    .filter((e) => e.category1 === '저축' && (!state.selectedMonth || (e.datetime || '').slice(0, 7) <= state.selectedMonth))
+    .filter((e) => isSavingTransfer(e) && (!upToYm || (e.datetime || '').slice(0, 7) <= upToYm))
     .forEach((e) => {
       if (e.linkedAssetId && map[e.linkedAssetId]) {
-        map[e.linkedAssetId].totalAmount += Number(e.amount || 0);
+        const amt = Number(e.amount || 0);
+        map[e.linkedAssetId].principal += amt;
+        map[e.linkedAssetId].totalAmount += amt;
       }
     });
   return map;
@@ -1354,6 +1365,7 @@ function buildExpenseFeedItemHtml(e, assetMap) {
           <div class="feed-info">
             <div class="feed-title-row">
               <span class="feed-title">${escapeHtml(e.title)}</span>
+              ${e.isLegacyInitial ? `<span class="saving-legacy-badge">초기 잔액</span>` : ''}
               <span class="transfer-badge-inline ${isSaving ? 'is-saving' : ''}">${escapeHtml(transferSubLabel)}</span>
               ${
                 isSaving
@@ -1655,7 +1667,7 @@ function renderExpenseList(ym) {
     )
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const savingSum = list
-    .filter((e) => isSavingTransfer(e))
+    .filter((e) => isSavingTransfer(e) && !e.isLegacyInitial)
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const listSummaryEl = document.getElementById('expenseListSummaryText');
   if (listSummaryEl) {
@@ -1707,8 +1719,9 @@ function renderExpenseList(ym) {
     }
     const amt = Number(e.amount || 0);
     if (e._txType === 'income') grp.incomeSum += amt;
-    else if (e._txType === 'transfer') grp.transferSum += amt;
-    else grp.expenseSum += amt;
+    else if (e._txType === 'transfer') {
+      if (!e.isLegacyInitial) grp.transferSum += amt;
+    } else grp.expenseSum += amt;
   });
 
   feedEl.innerHTML = dayGroups
@@ -2078,7 +2091,16 @@ window.pickExpTitleSuggestion = function (idx) {
 };
 
 // Unified Transaction Popup Modal & CRUD (지출 | 수입 | 가계부 간 이체)
-function openNewExpenseModal({ txType = 'expense', presetCategory1 = '', context = 'ledger', month = '', focusNew = true } = {}) {
+function openNewExpenseModal({
+  txType = 'expense',
+  presetCategory1 = '',
+  context = 'ledger',
+  month = '',
+  focusNew = true,
+  presetLinkedAssetId = '',
+  presetAmount = 0,
+  presetOwnerKey = ''
+} = {}) {
   if (typeof clearPassiveToasts === 'function') clearPassiveToasts();
   resetExpenseForm();
 
@@ -2108,9 +2130,12 @@ function openNewExpenseModal({ txType = 'expense', presetCategory1 = '', context
   state.editingTransferId = '';
 
   const ledgers = getLedgersList();
-  const defaultTargetLedger = ledgers.some((l) => l.id === state.currentUser)
-    ? state.currentUser
-    : ledgers[0]?.id || 'heehwan';
+  const defaultTargetLedger =
+    presetOwnerKey && ledgers.some((l) => l.id === presetOwnerKey)
+      ? presetOwnerKey
+      : ledgers.some((l) => l.id === state.currentUser)
+      ? state.currentUser
+      : ledgers[0]?.id || 'heehwan';
 
   const formEl = document.getElementById('expenseForm');
   if (formEl) {
@@ -2167,13 +2192,44 @@ function openNewExpenseModal({ txType = 'expense', presetCategory1 = '', context
   }
 
   if (typeof syncExpenseModalLedgerBadge === 'function') syncExpenseModalLedgerBadge();
-  populateLinkedAssetSelect('', defaultTargetLedger);
+  populateLinkedAssetSelect(presetLinkedAssetId || '', defaultTargetLedger);
   syncExpModalFieldsByType({ isEdit: false, isInbox: false });
+
+  // Apply explicit saving account & amount prefills after syncExpModalFieldsByType (prevents auto-match overwrite)
+  if (resolvedType === 'saving' && presetLinkedAssetId) {
+    const ledgerAssets =
+      typeof getAssetsForLedger === 'function' ? getAssetsForLedger(defaultTargetLedger) : state.assets || [];
+    const targetAsset = ledgerAssets.find((a) => a.id === presetLinkedAssetId);
+    if (targetAsset) {
+      const c2Sel = document.getElementById('expCategory2');
+      if (c2Sel && targetAsset.type && Array.from(c2Sel.options).some((o) => o.value === targetAsset.type)) {
+        c2Sel.value = targetAsset.type;
+      }
+      populateLinkedAssetSelect(presetLinkedAssetId, defaultTargetLedger);
+      const linkedSel = document.getElementById('expLinkedAsset');
+      if (linkedSel) linkedSel.value = presetLinkedAssetId;
+      const titleInp = document.getElementById('expTitle');
+      if (titleInp && !titleInp.value.trim()) {
+        titleInp.value = `${targetAsset.rawName || targetAsset.name} 납입`;
+      }
+    }
+  }
+  if (presetAmount && Number(presetAmount) > 0) {
+    const amtInp = document.getElementById('expAmount');
+    if (amtInp) amtInp.value = formatCommaNumber(Math.round(Number(presetAmount)));
+  }
+
   syncAllCustomSelects();
   document.getElementById('expenseModal').classList.remove('hidden');
   if (focusNew) {
     setTimeout(() => {
-      document.getElementById('expTitle')?.focus();
+      if (resolvedType === 'saving' && presetLinkedAssetId && Number(presetAmount) > 0) {
+        document.getElementById('expTitle')?.focus();
+      } else if (resolvedType === 'saving' && presetLinkedAssetId) {
+        document.getElementById('expAmount')?.focus();
+      } else {
+        document.getElementById('expTitle')?.focus();
+      }
     }, 50);
   }
 }

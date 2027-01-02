@@ -83,7 +83,17 @@ const state = {
   cardFormOpen: false,
   editingCardId: '',
   cardEditColor: '#2563eb',
-  cardManageTypeFilter: 'ALL' // 'ALL' | 'credit' | 'check'
+  cardManageTypeFilter: 'ALL', // 'ALL' | 'credit' | 'check'
+  // Assets tab & modals state
+  assetChartMode: 'growth', // 'growth' | 'returns'
+  returnModalAssetId: '',
+  returnModalOwnerKey: '',
+  returnModalYm: '',
+  returnSign: 'plus', // 'plus' | 'minus'
+  backfillModalAssetId: '',
+  backfillModalOwnerKey: '',
+  backfillMode: 'monthly', // 'monthly' | 'single'
+  assetIsInvestmentManual: false
 };
 
 let cat1PieChartInstance = null;

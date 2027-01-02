@@ -120,7 +120,7 @@ function renderExpenseIncomeStrip(ym = state.selectedMonth) {
     )
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const savingTotal = currAll
-    .filter((e) => isSavingTransfer(e))
+    .filter((e) => isSavingTransfer(e) && !e.isLegacyInitial)
     .reduce((s, e) => s + Number(e.amount || 0), 0);
   const normalTransferTotal = currAll
     .filter((e) => isNormalTransfer(e))

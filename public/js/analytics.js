@@ -69,6 +69,7 @@ function getComparisonBaselineData(ym, periodKey) {
     const mExps = getMonthExpenses(mYm).filter(
       (e) =>
         !isNormalTransfer(e) &&
+        !e.isLegacyInitial &&
         !(isAllMode && typeof isInternalTransferInScope === 'function' && isInternalTransferInScope(e, allScopeSet))
     );
     if (mExps.length > 0) {
@@ -207,6 +208,7 @@ function renderAnalyticsTab(ym, prevYm) {
   const currExps = getMonthExpenses(ym).filter(
     (e) =>
       !isNormalTransfer(e) &&
+      !e.isLegacyInitial &&
       !(isAllMode && typeof isInternalTransferInScope === 'function' && isInternalTransferInScope(e, allScopeSet))
   );
   const scopeExpsCurr =

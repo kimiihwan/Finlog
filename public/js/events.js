@@ -648,7 +648,12 @@ function bindExpenseEvents() {
         const res = await apiCall('/api/assets', {
           method: 'POST',
           headers: { 'X-Finlog-User': targetLedgerId },
-          body: JSON.stringify({ name, type, initialAmount: 0, memo })
+          body: JSON.stringify({
+            name,
+            type,
+            firstDepositDate: state.dtSelectedDate || '',
+            memo
+          })
         });
         if (res.state) {
           if (res.state.allProfiles) state.allProfiles = res.state.allProfiles;
@@ -680,8 +685,12 @@ function bindExpenseEvents() {
 
   // Comma formatting on amount inputs
   bindCommaAmountInput(document.getElementById('expAmount'));
-  bindCommaAmountInput(document.getElementById('assetInitialAmount'));
+  bindCommaAmountInput(document.getElementById('assetMonthlyTarget'));
   bindCommaAmountInput(document.getElementById('assetTargetAmount'));
+  bindCommaAmountInput(document.getElementById('backfillMonthlyAmount'));
+  bindCommaAmountInput(document.getElementById('backfillSingleAmount'));
+  bindCommaAmountInput(document.getElementById('returnAmountInput'));
+  bindCommaAmountInput(document.getElementById('valuationCurrentInput'));
 
   const expAmountInp = document.getElementById('expAmount');
   if (expAmountInp) {
@@ -1189,17 +1198,33 @@ function bindAnalyticsEvents() {
 }
 
 function bindAssetEvents() {
-  // Toggle Account Form
-  document.getElementById('toggleAssetFormBtn').addEventListener('click', () => {
-    const form = document.getElementById('assetForm');
-    if (form.classList.contains('hidden')) {
-      resetAssetForm();
-      form.classList.remove('hidden');
-      document.getElementById('assetName').focus();
-    } else {
-      resetAssetForm();
+  // Open Account Create Modal
+  document.getElementById('toggleAssetFormBtn')?.addEventListener('click', () => {
+    if (typeof window.openNewAssetModal === 'function') window.openNewAssetModal();
+  });
+
+  // Asset Chart Mode Switcher (자산 추이 | 월별 투자수익)
+  document.getElementById('assetChartModeSwitcher')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-asset-chart-mode]');
+    if (!btn) return;
+    if (typeof window.selectAssetChartMode === 'function') {
+      window.selectAssetChartMode(btn.dataset.assetChartMode);
     }
   });
+
+  // Asset Modal Close / Backdrop
+  const assetModal = document.getElementById('assetModal');
+  document.getElementById('closeAssetModalBtn')?.addEventListener('click', () => {
+    if (typeof window.closeAssetModal === 'function') window.closeAssetModal();
+  });
+  document.getElementById('assetCancelEditBtn')?.addEventListener('click', () => {
+    if (typeof window.closeAssetModal === 'function') window.closeAssetModal();
+  });
+  if (assetModal) {
+    bindModalBackdropClose(assetModal, () => {
+      if (typeof window.closeAssetModal === 'function') window.closeAssetModal();
+    });
+  }
 
   // Account Form Owner Ledger Sync
   document.getElementById('assetOwnerLedger')?.addEventListener('change', (e) => {
@@ -1209,11 +1234,45 @@ function bindAssetEvents() {
     }
   });
 
-  // Account Form Submit
-  document.getElementById('assetForm').addEventListener('submit', async (e) => {
+  // Auto-toggle investment tracking on type change (new account only, until manually changed)
+  document.getElementById('assetType')?.addEventListener('change', (e) => {
+    const id = document.getElementById('assetId')?.value || '';
+    if (!id && !state.assetIsInvestmentManual) {
+      const invChk = document.getElementById('assetIsInvestment');
+      if (invChk) {
+        invChk.checked = ['주식/ETF', '연금저축'].includes(e.target.value);
+      }
+    }
+  });
+  document.getElementById('assetIsInvestment')?.addEventListener('change', () => {
+    state.assetIsInvestmentManual = true;
+  });
+
+  // Dynamic Goal Suggestion & Backfill-After-Save Checkbox Visibility
+  ['assetFirstDepositDate', 'assetMaturityDate'].forEach((elId) => {
+    document.getElementById(elId)?.addEventListener('change', () => {
+      if (typeof window.updateAssetGoalSuggestion === 'function') window.updateAssetGoalSuggestion();
+      if (typeof window.syncAssetOpenBackfillRow === 'function') window.syncAssetOpenBackfillRow();
+    });
+  });
+  document.getElementById('assetMonthlyTarget')?.addEventListener('input', () => {
+    if (typeof window.updateAssetGoalSuggestion === 'function') window.updateAssetGoalSuggestion();
+  });
+
+  // Open Backfill Helper directly from Edit Account Modal
+  document.getElementById('openBackfillFromEditBtn')?.addEventListener('click', () => {
+    const id = document.getElementById('assetId')?.value || '';
+    const ownerKey = document.getElementById('assetForm')?.dataset?.ownerKey || state.currentUser;
+    if (!id) return;
+    if (typeof window.closeAssetModal === 'function') window.closeAssetModal();
+    if (typeof window.openAssetBackfillModal === 'function') window.openAssetBackfillModal(id, ownerKey);
+  });
+
+  // Account Form Submit (Create / Update)
+  document.getElementById('assetForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const formEl = document.getElementById('assetForm');
-    const id = document.getElementById('assetId').value;
+    const id = document.getElementById('assetId')?.value || '';
     const isAllMode = typeof isAllLedgersMode === 'function' && isAllLedgersMode();
     const fallbackLedgerId = getLedgersList()[0]?.id || 'heehwan';
     const targetUser = id
@@ -1221,25 +1280,36 @@ function bindAssetEvents() {
       : isAllMode
       ? document.getElementById('assetOwnerLedger')?.value || fallbackLedgerId
       : state.currentUser;
-    const assetName = (document.getElementById('assetName').value || '').trim();
+    const assetName = (document.getElementById('assetName')?.value || '').trim();
     if (!assetName) {
       showToast('계좌명을 입력해주세요.');
       document.getElementById('assetName')?.focus();
       return;
     }
+    const firstDepositDate = document.getElementById('assetFirstDepositDate')?.value || '';
+    const maturityDate = document.getElementById('assetMaturityDate')?.value || '';
+    if (maturityDate && firstDepositDate && maturityDate < firstDepositDate) {
+      showToast('만기일은 첫 납입일보다 빠를 수 없습니다.');
+      document.getElementById('assetMaturityDate')?.focus();
+      return;
+    }
+    const openBackfillAfter = !id && Boolean(document.getElementById('assetOpenBackfillAfterSave')?.checked);
     const payload = {
       name: assetName,
-      type: document.getElementById('assetType').value,
-      initialAmount: parseCommaNumber(document.getElementById('assetInitialAmount').value),
+      type: document.getElementById('assetType')?.value || '예금/비상금',
+      monthlyTarget: parseCommaNumber(document.getElementById('assetMonthlyTarget')?.value || ''),
       targetAmount: parseCommaNumber(document.getElementById('assetTargetAmount')?.value || ''),
-      memo: document.getElementById('assetMemo').value
+      firstDepositDate,
+      maturityDate,
+      isInvestment: Boolean(document.getElementById('assetIsInvestment')?.checked),
+      memo: document.getElementById('assetMemo')?.value || ''
     };
 
     await withButtonLoading(document.getElementById('assetSubmitBtn'), async () => {
       try {
         let res;
         if (id) {
-          res = await apiCall(`/api/assets/${id}`, {
+          res = await apiCall(`/api/assets/${encodeURIComponent(id)}`, {
             method: 'PUT',
             headers: { 'X-Finlog-User': targetUser },
             body: JSON.stringify(payload)
@@ -1254,14 +1324,179 @@ function bindAssetEvents() {
           showToast('계좌 추가 완료');
         }
         resetAssetForm();
+        if (typeof window.closeAssetModal === 'function') window.closeAssetModal();
         applyServerState(res.state);
+        if (openBackfillAfter && res.asset?.id && typeof window.openAssetBackfillModal === 'function') {
+          window.openAssetBackfillModal(res.asset.id, targetUser);
+        }
       } catch (err) {
         showToast(err.message);
       }
     });
   });
 
-  document.getElementById('assetCancelEditBtn').addEventListener('click', resetAssetForm);
+  // Backfill Modal Events (#assetBackfillModal)
+  const backfillModal = document.getElementById('assetBackfillModal');
+  document.getElementById('closeAssetBackfillModalBtn')?.addEventListener('click', () => {
+    if (typeof window.closeAssetBackfillModal === 'function') window.closeAssetBackfillModal();
+  });
+  document.getElementById('cancelAssetBackfillModalBtn')?.addEventListener('click', () => {
+    if (typeof window.closeAssetBackfillModal === 'function') window.closeAssetBackfillModal();
+  });
+  if (backfillModal) {
+    bindModalBackdropClose(backfillModal, () => {
+      if (typeof window.closeAssetBackfillModal === 'function') window.closeAssetBackfillModal();
+    });
+  }
+  document.getElementById('backfillModeSwitcher')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-backfill-mode]');
+    if (!btn) return;
+    if (typeof window.setBackfillMode === 'function') window.setBackfillMode(btn.dataset.backfillMode);
+  });
+  ['backfillStartDate', 'backfillEndMonth', 'backfillSkipExisting', 'backfillSingleDate'].forEach((elId) => {
+    document.getElementById(elId)?.addEventListener('change', () => {
+      if (typeof window.updateBackfillPreview === 'function') window.updateBackfillPreview();
+    });
+  });
+  ['backfillMonthlyAmount', 'backfillSingleAmount'].forEach((elId) => {
+    document.getElementById(elId)?.addEventListener('input', () => {
+      if (typeof window.updateBackfillPreview === 'function') window.updateBackfillPreview();
+    });
+  });
+  document.getElementById('assetBackfillForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const assetId = state.backfillModalAssetId;
+    const targetUser = state.backfillModalOwnerKey || state.currentUser;
+    if (!assetId) return;
+
+    let payload;
+    if (state.backfillMode === 'single') {
+      const date = document.getElementById('backfillSingleDate')?.value || '';
+      const amount = parseCommaNumber(document.getElementById('backfillSingleAmount')?.value || '');
+      const title = (document.getElementById('backfillSingleTitle')?.value || '').trim();
+      if (!date) {
+        showToast('납입일을 선택해주세요.');
+        return;
+      }
+      if (!amount || amount <= 0) {
+        showToast('총 기납입 금액을 1원 이상 입력해주세요.');
+        document.getElementById('backfillSingleAmount')?.focus();
+        return;
+      }
+      payload = { mode: 'single', date, amount, ...(title ? { title } : {}) };
+    } else {
+      const startDate = document.getElementById('backfillStartDate')?.value || '';
+      const endMonth = document.getElementById('backfillEndMonth')?.value || '';
+      const amount = parseCommaNumber(document.getElementById('backfillMonthlyAmount')?.value || '');
+      const skipExistingMonths = Boolean(document.getElementById('backfillSkipExisting')?.checked);
+      if (!startDate || !endMonth) {
+        showToast('시작일과 종료 월을 모두 선택해주세요.');
+        return;
+      }
+      if (endMonth < startDate.slice(0, 7)) {
+        showToast('종료 월은 시작일보다 빠를 수 없습니다.');
+        return;
+      }
+      if (!amount || amount <= 0) {
+        showToast('월 납입액을 1원 이상 입력해주세요.');
+        document.getElementById('backfillMonthlyAmount')?.focus();
+        return;
+      }
+      payload = { mode: 'monthly', startDate, endMonth, amount, skipExistingMonths };
+    }
+
+    await withButtonLoading(document.getElementById('backfillSubmitBtn'), async () => {
+      try {
+        const res = await apiCall(`/api/assets/${encodeURIComponent(assetId)}/backfill`, {
+          method: 'POST',
+          headers: { 'X-Finlog-User': targetUser },
+          body: JSON.stringify(payload)
+        });
+        if (typeof window.closeAssetBackfillModal === 'function') window.closeAssetBackfillModal();
+        applyServerState(res.state);
+        const created = Number(res.createdCount || 0);
+        const skippedCount = Array.isArray(res.skippedMonths) ? res.skippedMonths.length : 0;
+        showToast(
+          skippedCount > 0
+            ? `${created}건 등록 완료 (${skippedCount}개월 건너뜀)`
+            : `${created}건 등록 완료`
+        );
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+
+  // Investment Monthly Return Modal Events (#assetReturnModal)
+  const returnModal = document.getElementById('assetReturnModal');
+  document.getElementById('closeAssetReturnModalBtn')?.addEventListener('click', () => {
+    if (typeof window.closeAssetReturnModal === 'function') window.closeAssetReturnModal();
+  });
+  if (returnModal) {
+    bindModalBackdropClose(returnModal, () => {
+      if (typeof window.closeAssetReturnModal === 'function') window.closeAssetReturnModal();
+    });
+  }
+  document.getElementById('returnPrevMonthBtn')?.addEventListener('click', () => {
+    if (typeof window.shiftReturnModalMonth === 'function') window.shiftReturnModalMonth(-1);
+  });
+  document.getElementById('returnNextMonthBtn')?.addEventListener('click', () => {
+    if (typeof window.shiftReturnModalMonth === 'function') window.shiftReturnModalMonth(1);
+  });
+  document.getElementById('returnSignSwitcher')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-return-sign]');
+    if (!btn) return;
+    if (typeof window.setReturnSign === 'function') window.setReturnSign(btn.dataset.returnSign);
+  });
+  document.getElementById('toggleValuationCalcBtn')?.addEventListener('click', () => {
+    if (typeof window.toggleValuationCalcPanel === 'function') window.toggleValuationCalcPanel();
+  });
+  document.getElementById('valuationCurrentInput')?.addEventListener('input', () => {
+    if (typeof window.updateValuationCalcPreview === 'function') window.updateValuationCalcPreview();
+  });
+  document.getElementById('applyValuationCalcBtn')?.addEventListener('click', () => {
+    if (typeof window.applyValuationCalcResult === 'function') window.applyValuationCalcResult();
+  });
+  document.getElementById('returnDeleteCurrentBtn')?.addEventListener('click', () => {
+    if (typeof window.deleteAssetReturn === 'function') {
+      window.deleteAssetReturn(state.returnModalAssetId, state.returnModalOwnerKey, state.returnModalYm);
+    }
+  });
+  document.getElementById('assetReturnForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const assetId = state.returnModalAssetId;
+    const targetUser = state.returnModalOwnerKey || state.currentUser;
+    const ym = state.returnModalYm;
+    if (!assetId || !ym) return;
+    const rawStr = (document.getElementById('returnAmountInput')?.value || '').trim();
+    if (!rawStr) {
+      showToast('수익 또는 손실 금액을 입력해주세요. (보합은 0 입력)');
+      document.getElementById('returnAmountInput')?.focus();
+      return;
+    }
+    const absVal = parseCommaNumber(rawStr);
+    const signedAmt = absVal === 0 ? 0 : state.returnSign === 'minus' ? -absVal : absVal;
+
+    await withButtonLoading(document.getElementById('returnSubmitBtn'), async () => {
+      try {
+        const res = await apiCall(
+          `/api/assets/${encodeURIComponent(assetId)}/returns/${encodeURIComponent(ym)}`,
+          {
+            method: 'PUT',
+            headers: { 'X-Finlog-User': targetUser },
+            body: JSON.stringify({ amount: signedAmt })
+          }
+        );
+        applyServerState(res.state);
+        if (typeof window.openAssetReturnModal === 'function') {
+          window.openAssetReturnModal(assetId, targetUser, ym);
+        }
+        showToast(`${formatMonthLabel(ym)} 투자 수익(${formatSignedKRW(signedAmt)}) 저장 완료`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
 }
 
 function bindCategoryAndSettingsEvents() {
@@ -2025,6 +2260,24 @@ function bindGlobalModalEvents() {
     }
 
     // z-1000: Base modals
+    const assetReturnModalEl = document.getElementById('assetReturnModal');
+    if (assetReturnModalEl && !assetReturnModalEl.classList.contains('hidden')) {
+      if (typeof window.closeAssetReturnModal === 'function') window.closeAssetReturnModal();
+      return;
+    }
+
+    const assetBackfillModalEl = document.getElementById('assetBackfillModal');
+    if (assetBackfillModalEl && !assetBackfillModalEl.classList.contains('hidden')) {
+      if (typeof window.closeAssetBackfillModal === 'function') window.closeAssetBackfillModal();
+      return;
+    }
+
+    const assetModalEl = document.getElementById('assetModal');
+    if (assetModalEl && !assetModalEl.classList.contains('hidden')) {
+      if (typeof window.closeAssetModal === 'function') window.closeAssetModal();
+      return;
+    }
+
     const gmailSyncModalEl = document.getElementById('gmailSyncModal');
     if (gmailSyncModalEl && !gmailSyncModalEl.classList.contains('hidden')) {
       closeGmailSyncModal();

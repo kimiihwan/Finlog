@@ -267,6 +267,9 @@ router.put(
         months,
         allowLegacyPay
       });
+      if (prevExp.isLegacyInitial === true && updatedItems.length > 0) {
+        updatedItems[0].isLegacyInitial = true;
+      }
       profile.expenses.push(...updatedItems);
       if (shouldEnsureCategory) {
         ensureCategoryPair(db, finalC1, finalC2);
@@ -289,7 +292,8 @@ router.put(
       memo: memo !== undefined ? (memo ? String(memo).trim() : '') : (prevExp.memo || ''),
       paymentMethod: resolvedPayment.paymentMethod,
       cardId: resolvedPayment.cardId,
-      cardName: resolvedPayment.cardName
+      cardName: resolvedPayment.cardName,
+      ...(prevExp.isLegacyInitial === true ? { isLegacyInitial: true } : {})
     };
     delete updated.alsoShared;
     delete updated.paidBy;
