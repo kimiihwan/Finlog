@@ -413,7 +413,11 @@ async function saveQuickNewCard() {
       syncAllCustomSelects();
 
       if (nameInp) nameInp.value = '';
+      if (typeSel) typeSel.value = 'credit';
       if (targetInp) targetInp.value = '';
+      if (typeof renderCustomSelectVisual === 'function') {
+        renderCustomSelectVisual('quickCardTypeVal');
+      }
       document.getElementById('quickNewCardBox')?.classList.add('hidden');
       showToast(`'${name}' 카드가 등록되었습니다.`);
     } catch (err) {

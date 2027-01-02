@@ -1211,7 +1211,9 @@ function resetAssetForm() {
   updateAssetGoalSuggestion();
   syncAssetOpenBackfillRow();
   closeAllCustomSelects();
+  if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
   syncAllCustomSelects();
+  if (typeof syncAllCustomDatePickers === 'function') syncAllCustomDatePickers();
 }
 
 window.openNewAssetModal = function () {
@@ -1225,6 +1227,7 @@ window.openNewAssetModal = function () {
 
 window.closeAssetModal = function () {
   closeAllCustomSelects();
+  if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
   const modal = document.getElementById('assetModal');
   if (modal) modal.classList.add('hidden');
 };
@@ -1269,6 +1272,7 @@ window.startEditAsset = function (id, ownerKey = state.currentUser) {
 
   updateAssetGoalSuggestion();
   syncAllCustomSelects();
+  if (typeof syncAllCustomDatePickers === 'function') syncAllCustomDatePickers();
   document.getElementById('assetModal')?.classList.remove('hidden');
   setTimeout(() => {
     document.getElementById('assetName')?.focus();
@@ -1385,11 +1389,13 @@ window.openAssetBackfillModal = function (id, ownerKey = state.currentUser) {
   if (sAmtInp) sAmtInp.value = '';
   if (sTitleInp) sTitleInp.value = `${asset.rawName || asset.name} 기납입 합계`;
 
+  if (typeof syncAllCustomDatePickers === 'function') syncAllCustomDatePickers();
   window.setBackfillMode('monthly');
   document.getElementById('assetBackfillModal')?.classList.remove('hidden');
 };
 
 window.closeAssetBackfillModal = function () {
+  if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
   document.getElementById('assetBackfillModal')?.classList.add('hidden');
   state.backfillModalAssetId = '';
   state.backfillModalOwnerKey = '';

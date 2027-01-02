@@ -357,6 +357,9 @@ function bindNavigationAndPickerEvents() {
     if (!e.target.closest('.finlog-select')) {
       closeAllCustomSelects();
     }
+    if (!e.target.closest('.finlog-date-field') && !e.target.closest('#finlogDatePickerPortal')) {
+      if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
+    }
     if (!e.target.closest('#expTitleAutocompleteWrap')) {
       hideExpTitleSuggestions();
     }
@@ -1290,7 +1293,7 @@ function bindAssetEvents() {
     const maturityDate = document.getElementById('assetMaturityDate')?.value || '';
     if (maturityDate && firstDepositDate && maturityDate < firstDepositDate) {
       showToast('만기일은 첫 납입일보다 빠를 수 없습니다.');
-      document.getElementById('assetMaturityDate')?.focus();
+      document.getElementById('finlogDateTrigger-assetMaturityDate')?.focus();
       return;
     }
     const openBackfillAfter = !id && Boolean(document.getElementById('assetOpenBackfillAfterSave')?.checked);
@@ -2188,6 +2191,13 @@ function bindGlobalModalEvents() {
     // z-1500: Custom Confirm Modal
     if (confirmModalEl && !confirmModalEl.classList.contains('hidden')) {
       closeConfirmModal(false);
+      return;
+    }
+
+    // z-1350: Custom Date/Month Picker Portal (above modals)
+    const dpPortalEl = document.getElementById('finlogDatePickerPortal');
+    if (dpPortalEl && !dpPortalEl.classList.contains('hidden')) {
+      if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
       return;
     }
 

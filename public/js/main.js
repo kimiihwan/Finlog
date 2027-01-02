@@ -8,6 +8,7 @@ async function initApp() {
 
   setCustomDatetimeValue(getCurrentLocalDatetime());
   initCustomSelects();
+  initCustomDatePickers();
   initKoreanDefaultInput();
   if (typeof initHelpTooltips === 'function') initHelpTooltips();
   initInactivityAutoLock();

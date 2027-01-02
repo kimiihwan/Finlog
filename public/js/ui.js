@@ -109,6 +109,9 @@ function applyColorTheme(mode, shouldRender = true) {
     if (typeof syncAllCustomSelects === 'function') {
       syncAllCustomSelects();
     }
+    if (typeof syncAllCustomDatePickers === 'function') {
+      syncAllCustomDatePickers();
+    }
     if (typeof renderHeaderUserPopover === 'function') {
       renderHeaderUserPopover();
     }
@@ -301,6 +304,7 @@ const CUSTOM_SELECT_IDS = [
   'expCardId',
   'expInstallmentMonths',
   'cardType',
+  'quickCardTypeVal',
   'cardOwnerLedger',
   'inboxFilterMonth',
   'inboxFilterSender',
@@ -321,6 +325,7 @@ const SINGLE_COL_SELECT_IDS = new Set([
   'assetOwnerLedger',
   'budgetTargetLedgerSelect',
   'cardType',
+  'quickCardTypeVal',
   'cardOwnerLedger',
   'filterPaymentMethod',
   'inboxFilterSender',
@@ -408,7 +413,7 @@ function getCustomSelectOptionVisual(selectId, optValue, optText) {
     };
   }
 
-  if (selectId === 'cardType') {
+  if (selectId === 'cardType' || selectId === 'quickCardTypeVal') {
     const isCheck = optValue === 'check';
     return {
       iconHtml: `<span class="finlog-trigger-icon" style="background:${isCheck ? 'var(--emerald-soft)' : 'var(--user-accent-soft)'}; color:${isCheck ? 'var(--emerald)' : 'var(--user-accent-text)'};">${ACTION_SVGS.cardSm}</span>`,
@@ -665,6 +670,7 @@ function toggleCustomSelectMenu(selectId) {
 
   if (isOpening) {
     if (typeof closeDtPopover === 'function') closeDtPopover();
+    if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
     if (typeof hideExpTitleSuggestions === 'function') hideExpTitleSuggestions();
     if (typeof closeHeaderUserPopover === 'function') closeHeaderUserPopover();
     if (typeof closeMonthPopover === 'function') closeMonthPopover();
@@ -760,6 +766,7 @@ function toggleMonthPopover() {
   if (pop.classList.contains('hidden')) {
     if (typeof closeHeaderUserPopover === 'function') closeHeaderUserPopover();
     if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
+    if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
     const [y] = state.selectedMonth.split('-').map(Number);
     state.pickerYear = y;
     renderMonthPopover();
@@ -911,6 +918,7 @@ function toggleDtPopover() {
   const btn = document.getElementById('dtPickerTriggerBtn');
   if (pop.classList.contains('hidden')) {
     if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
+    if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
     if (typeof hideExpTitleSuggestions === 'function') hideExpTitleSuggestions();
     renderCustomDtPopover();
     pop.classList.remove('hidden');
@@ -923,6 +931,592 @@ function toggleDtPopover() {
 function closeDtPopover() {
   document.getElementById('dtPickerPopover').classList.add('hidden');
   document.getElementById('dtPickerTriggerBtn').classList.remove('open');
+}
+
+// === Shared Finlog Custom Date & Month Picker Portal ===
+const CUSTOM_DATE_PICKER_CONFIGS = {
+  assetFirstDepositDate: { mode: 'date', placeholder: '날짜 선택', clearable: true, preset: 'past-or-today' },
+  assetMaturityDate: { mode: 'date', placeholder: '만기일 선택', clearable: true, preset: 'maturity' },
+  backfillStartDate: { mode: 'date', placeholder: '시작일 선택', clearable: false, preset: 'backfill-start' },
+  backfillSingleDate: { mode: 'date', placeholder: '납입일 선택', clearable: false, preset: 'past-or-today' },
+  backfillEndMonth: { mode: 'month', placeholder: '종료 월 선택', clearable: false, preset: 'month' }
+};
+
+const DATE_PICKER_CAL_SVG = `<svg class="finlog-date-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`;
+const DATE_PICKER_DOUBLE_LEFT_SVG = `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg>`;
+const DATE_PICKER_LEFT_SVG = `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>`;
+const DATE_PICKER_RIGHT_SVG = `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`;
+const DATE_PICKER_DOUBLE_RIGHT_SVG = `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>`;
+const DATE_PICKER_CLEAR_SVG = `<svg class="svg-icon xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+
+const customDatePickerState = {
+  activeId: '',
+  viewYear: new Date().getFullYear(),
+  viewMonth: new Date().getMonth() + 1,
+  subView: 'days',
+  listenersBound: false
+};
+
+function isValidIsoDateStr(str) {
+  if (!str || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const [y, m, d] = str.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1) return false;
+  const maxDay = new Date(y, m, 0).getDate();
+  return d <= maxDay;
+}
+
+function isValidIsoMonthStr(str) {
+  if (!str || !/^\d{4}-\d{2}$/.test(str)) return false;
+  const [, m] = str.split('-').map(Number);
+  return m >= 1 && m <= 12;
+}
+
+function formatCustomDatePickerDisplay(val, mode) {
+  if (mode === 'month') {
+    if (!isValidIsoMonthStr(val)) return '';
+    const [y, m] = val.split('-').map(Number);
+    return `${y}년 ${m}월`;
+  }
+  if (!isValidIsoDateStr(val)) return '';
+  const [y, m, d] = val.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const wk = typeof WEEKDAYS_KO !== 'undefined' ? WEEKDAYS_KO[dt.getDay()] : ['일', '월', '화', '수', '목', '금', '토'][dt.getDay()];
+  return `${y}.${String(m).padStart(2, '0')}.${String(d).padStart(2, '0')} (${wk})`;
+}
+
+function shiftIsoDateYearsClamped(dateStr, yearDelta) {
+  const base = isValidIsoDateStr(dateStr) ? dateStr : getTodayDateStr();
+  const [y, m, d] = base.split('-').map(Number);
+  const targetY = Math.max(1900, Math.min(2100, y + Number(yearDelta || 0)));
+  const maxDay = new Date(targetY, m, 0).getDate();
+  return `${targetY}-${String(m).padStart(2, '0')}-${String(Math.min(d, maxDay)).padStart(2, '0')}`;
+}
+
+function getFirstDayOfMonthStr(ym) {
+  if (isValidIsoMonthStr(ym)) return `${ym}-01`;
+  return `${getCurrentYearMonth()}-01`;
+}
+
+function syncCustomDatePickerVisual(id) {
+  const cfg = CUSTOM_DATE_PICKER_CONFIGS[id];
+  const input = document.getElementById(id);
+  const trigger = document.getElementById(`finlogDateTrigger-${id}`);
+  if (!cfg || !input || !trigger) return;
+
+  const val = String(input.value || '').trim();
+  const isValid = cfg.mode === 'month' ? isValidIsoMonthStr(val) : isValidIsoDateStr(val);
+  const textEl = trigger.querySelector('.finlog-date-trigger-text');
+  if (textEl) {
+    textEl.textContent = isValid ? formatCustomDatePickerDisplay(val, cfg.mode) : cfg.placeholder;
+    textEl.classList.toggle('has-value', isValid);
+    textEl.classList.toggle('is-placeholder', !isValid);
+  }
+  trigger.classList.toggle('has-value', isValid);
+  trigger.classList.toggle('has-clear', Boolean(cfg.clearable && isValid));
+
+  const clearBtn = document.getElementById(`finlogDateClear-${id}`);
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !(cfg.clearable && isValid));
+  }
+}
+
+function syncAllCustomDatePickers() {
+  Object.keys(CUSTOM_DATE_PICKER_CONFIGS).forEach((id) => syncCustomDatePickerVisual(id));
+}
+
+function setCustomDatePickerValue(id, val, { emit = false } = {}) {
+  const input = document.getElementById(id);
+  if (!input) return;
+  input.value = val || '';
+  syncCustomDatePickerVisual(id);
+  if (emit) {
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+
+function bindCustomDatePickerPortalEvents() {
+  if (customDatePickerState.listenersBound) return;
+  customDatePickerState.listenersBound = true;
+
+  const portal = document.getElementById('finlogDatePickerPortal');
+  if (portal) {
+    portal.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+    });
+    portal.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const activeId = customDatePickerState.activeId;
+      const cfg = CUSTOM_DATE_PICKER_CONFIGS[activeId];
+      if (!activeId || !cfg) return;
+
+      const btn = e.target.closest('button[data-dp-action]');
+      if (!btn || btn.disabled) return;
+      const action = btn.dataset.dpAction;
+
+      if (action === 'prev-year') {
+        customDatePickerState.viewYear = Math.max(1900, customDatePickerState.viewYear - 1);
+        renderCustomDatePickerPortal();
+        positionCustomDatePickerPortal();
+        return;
+      }
+      if (action === 'next-year') {
+        customDatePickerState.viewYear = Math.min(2100, customDatePickerState.viewYear + 1);
+        renderCustomDatePickerPortal();
+        positionCustomDatePickerPortal();
+        return;
+      }
+      if (action === 'prev-month') {
+        customDatePickerState.viewMonth -= 1;
+        if (customDatePickerState.viewMonth < 1) {
+          customDatePickerState.viewMonth = 12;
+          customDatePickerState.viewYear = Math.max(1900, customDatePickerState.viewYear - 1);
+        }
+        renderCustomDatePickerPortal();
+        positionCustomDatePickerPortal();
+        return;
+      }
+      if (action === 'next-month') {
+        customDatePickerState.viewMonth += 1;
+        if (customDatePickerState.viewMonth > 12) {
+          customDatePickerState.viewMonth = 1;
+          customDatePickerState.viewYear = Math.min(2100, customDatePickerState.viewYear + 1);
+        }
+        renderCustomDatePickerPortal();
+        positionCustomDatePickerPortal();
+        return;
+      }
+      if (action === 'toggle-ym') {
+        customDatePickerState.subView = customDatePickerState.subView === 'ym' ? 'days' : 'ym';
+        renderCustomDatePickerPortal();
+        positionCustomDatePickerPortal();
+        return;
+      }
+      if (action === 'pick-day') {
+        const dateVal = btn.dataset.dpValue || '';
+        if (isValidIsoDateStr(dateVal)) {
+          setCustomDatePickerValue(activeId, dateVal, { emit: true });
+          closeCustomDatePicker();
+        }
+        return;
+      }
+      if (action === 'pick-month') {
+        const ymVal = btn.dataset.dpValue || '';
+        if (cfg.mode === 'month') {
+          if (isValidIsoMonthStr(ymVal)) {
+            setCustomDatePickerValue(activeId, ymVal, { emit: true });
+            closeCustomDatePicker();
+          }
+        } else {
+          const mNum = Number(btn.dataset.dpMonth || 0);
+          if (mNum >= 1 && mNum <= 12) {
+            customDatePickerState.viewMonth = mNum;
+            customDatePickerState.subView = 'days';
+            renderCustomDatePickerPortal();
+            positionCustomDatePickerPortal();
+          }
+        }
+        return;
+      }
+      if (action === 'quick') {
+        const qVal = btn.dataset.dpValue || '';
+        if (qVal === '__CLEAR__') {
+          setCustomDatePickerValue(activeId, '', { emit: true });
+          closeCustomDatePicker();
+          return;
+        }
+        if (cfg.mode === 'month' && isValidIsoMonthStr(qVal)) {
+          setCustomDatePickerValue(activeId, qVal, { emit: true });
+          closeCustomDatePicker();
+          return;
+        }
+        if (cfg.mode === 'date' && isValidIsoDateStr(qVal)) {
+          setCustomDatePickerValue(activeId, qVal, { emit: true });
+          closeCustomDatePicker();
+        }
+      }
+    });
+  }
+
+  window.addEventListener(
+    'resize',
+    () => {
+      if (customDatePickerState.activeId) {
+        positionCustomDatePickerPortal();
+      }
+    },
+    { passive: true }
+  );
+
+  window.addEventListener(
+    'scroll',
+    (e) => {
+      if (!customDatePickerState.activeId) return;
+      const p = document.getElementById('finlogDatePickerPortal');
+      if (p && e.target && p.contains(e.target)) return;
+      const trigger = document.getElementById(`finlogDateTrigger-${customDatePickerState.activeId}`);
+      if (!trigger || trigger.offsetParent === null) {
+        closeCustomDatePicker();
+        return;
+      }
+      const rect = trigger.getBoundingClientRect();
+      const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+      if (rect.bottom < 0 || rect.top > vh) {
+        closeCustomDatePicker();
+        return;
+      }
+      positionCustomDatePickerPortal();
+    },
+    { capture: true, passive: true }
+  );
+}
+
+function initCustomDatePickers() {
+  Object.entries(CUSTOM_DATE_PICKER_CONFIGS).forEach(([id, cfg]) => {
+    const input = document.getElementById(id);
+    if (!input) return;
+
+    let field = document.querySelector(`.finlog-date-field[data-picker-id="${id}"]`);
+    if (!field) {
+      field = document.createElement('div');
+      field.className = 'finlog-date-field';
+      field.dataset.pickerId = id;
+      field.innerHTML = `
+        <button type="button" class="finlog-date-trigger" id="finlogDateTrigger-${escapeHtml(id)}" aria-haspopup="dialog" aria-expanded="false">
+          <span class="finlog-date-trigger-left">
+            ${DATE_PICKER_CAL_SVG}
+            <span class="finlog-date-trigger-text is-placeholder">${escapeHtml(cfg.placeholder)}</span>
+          </span>
+          ${CARET_SVG}
+        </button>
+        ${
+          cfg.clearable
+            ? `<button type="button" class="finlog-date-clear-btn hidden" id="finlogDateClear-${escapeHtml(id)}" title="날짜 지우기" aria-label="날짜 지우기">${DATE_PICKER_CLEAR_SVG}</button>`
+            : ''
+        }
+      `;
+      input.insertAdjacentElement('afterend', field);
+
+      const triggerBtn = field.querySelector('.finlog-date-trigger');
+      if (triggerBtn) {
+        triggerBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleCustomDatePicker(id);
+        });
+      }
+
+      const clearBtn = field.querySelector('.finlog-date-clear-btn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setCustomDatePickerValue(id, '', { emit: true });
+          if (customDatePickerState.activeId === id) {
+            closeCustomDatePicker();
+          }
+        });
+      }
+    }
+
+    const label = document.querySelector(`label[for="${id}"]`);
+    if (label && label.dataset.dpBound !== '1') {
+      label.dataset.dpBound = '1';
+      label.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleCustomDatePicker(id);
+      });
+    }
+  });
+
+  bindCustomDatePickerPortalEvents();
+  syncAllCustomDatePickers();
+}
+
+function getCustomDatePickerQuickChips(cfg) {
+  const todayStr = getTodayDateStr();
+  const currYm = getCurrentYearMonth();
+  const prevYm = getPrevMonth(currYm);
+
+  if (cfg.mode === 'month') {
+    return [
+      { label: '지난달', value: prevYm },
+      { label: '이번 달', value: currYm }
+    ];
+  }
+
+  if (cfg.preset === 'maturity') {
+    const firstDateVal = document.getElementById('assetFirstDepositDate')?.value || '';
+    const baseDate = isValidIsoDateStr(firstDateVal) ? firstDateVal : todayStr;
+    return [
+      { label: '+1년', value: shiftIsoDateYearsClamped(baseDate, 1) },
+      { label: '+2년', value: shiftIsoDateYearsClamped(baseDate, 2) },
+      { label: '+3년', value: shiftIsoDateYearsClamped(baseDate, 3) },
+      ...(cfg.clearable ? [{ label: '지우기', value: '__CLEAR__', isClear: true }] : [])
+    ];
+  }
+
+  if (cfg.preset === 'backfill-start') {
+    return [
+      { label: '오늘', value: todayStr },
+      { label: '이번 달 1일', value: getFirstDayOfMonthStr(currYm) },
+      { label: '1년 전', value: shiftIsoDateYearsClamped(todayStr, -1) }
+    ];
+  }
+
+  return [
+    { label: '오늘', value: todayStr },
+    { label: '이번 달 1일', value: getFirstDayOfMonthStr(currYm) },
+    { label: '지난달 1일', value: getFirstDayOfMonthStr(prevYm) },
+    ...(cfg.clearable ? [{ label: '지우기', value: '__CLEAR__', isClear: true }] : [])
+  ];
+}
+
+function renderCustomDatePickerPortal() {
+  const portal = document.getElementById('finlogDatePickerPortal');
+  const id = customDatePickerState.activeId;
+  const cfg = CUSTOM_DATE_PICKER_CONFIGS[id];
+  const input = document.getElementById(id);
+  if (!portal || !cfg || !input) return;
+
+  const selectedVal = String(input.value || '').trim();
+  const todayStr = getTodayDateStr();
+  const y = customDatePickerState.viewYear;
+  const m = customDatePickerState.viewMonth;
+  const quickChips = getCustomDatePickerQuickChips(cfg);
+
+  const quickRowHtml = `
+    <div class="finlog-dp-quick-row">
+      ${quickChips
+        .map(
+          (chip) => `
+          <button
+            type="button"
+            class="finlog-dp-quick-chip ${chip.isClear ? 'is-clear' : ''}"
+            data-dp-action="quick"
+            data-dp-value="${escapeHtml(chip.value)}"
+          >${escapeHtml(chip.label)}</button>
+        `
+        )
+        .join('')}
+    </div>
+  `;
+
+  let bodyHtml = '';
+
+  if (cfg.mode === 'month') {
+    const currYm = getCurrentYearMonth();
+    const selYm = isValidIsoMonthStr(selectedVal) ? selectedVal : '';
+    let monthsHtml = '';
+    for (let monthNum = 1; monthNum <= 12; monthNum++) {
+      const ymVal = `${y}-${String(monthNum).padStart(2, '0')}`;
+      const isSelected = ymVal === selYm;
+      const isCurrent = ymVal === currYm;
+      monthsHtml += `
+        <button
+          type="button"
+          class="month-cell-btn finlog-dp-month-cell ${isSelected ? 'active' : ''} ${isCurrent ? 'is-current' : ''}"
+          data-dp-action="pick-month"
+          data-dp-value="${ymVal}"
+          data-dp-month="${monthNum}"
+        >${monthNum}월</button>
+      `;
+    }
+    bodyHtml = `
+      <div class="finlog-dp-header">
+        <button type="button" class="icon-btn finlog-dp-nav-btn" data-dp-action="prev-year" aria-label="이전 연도">${DATE_PICKER_LEFT_SVG}</button>
+        <span class="finlog-dp-header-label">${y}년</span>
+        <button type="button" class="icon-btn finlog-dp-nav-btn" data-dp-action="next-year" aria-label="다음 연도">${DATE_PICKER_RIGHT_SVG}</button>
+      </div>
+      <div class="month-grid-12 finlog-dp-month-grid">${monthsHtml}</div>
+    `;
+  } else if (customDatePickerState.subView === 'ym') {
+    const selY = isValidIsoDateStr(selectedVal) ? Number(selectedVal.slice(0, 4)) : -1;
+    const selM = isValidIsoDateStr(selectedVal) ? Number(selectedVal.slice(5, 7)) : -1;
+    let monthsHtml = '';
+    for (let monthNum = 1; monthNum <= 12; monthNum++) {
+      const isViewing = monthNum === m;
+      const isSelected = y === selY && monthNum === selM;
+      monthsHtml += `
+        <button
+          type="button"
+          class="month-cell-btn finlog-dp-month-cell ${isSelected ? 'active' : ''} ${isViewing && !isSelected ? 'is-current' : ''}"
+          data-dp-action="pick-month"
+          data-dp-month="${monthNum}"
+        >${monthNum}월</button>
+      `;
+    }
+    bodyHtml = `
+      <div class="finlog-dp-header">
+        <button type="button" class="icon-btn finlog-dp-nav-btn" data-dp-action="prev-year" aria-label="이전 연도">${DATE_PICKER_LEFT_SVG}</button>
+        <button type="button" class="finlog-dp-title-btn is-open" data-dp-action="toggle-ym" aria-expanded="true">
+          <span>${y}년</span>
+          <span class="finlog-dp-title-caret">▾</span>
+        </button>
+        <button type="button" class="icon-btn finlog-dp-nav-btn" data-dp-action="next-year" aria-label="다음 연도">${DATE_PICKER_RIGHT_SVG}</button>
+      </div>
+      <div class="month-grid-12 finlog-dp-month-grid">${monthsHtml}</div>
+    `;
+  } else {
+    const firstDay = new Date(y, m - 1, 1).getDay();
+    const lastDate = new Date(y, m, 0).getDate();
+    const prevLastDate = new Date(y, m - 1, 0).getDate();
+
+    let daysHtml = '';
+    for (let i = firstDay - 1; i >= 0; i--) {
+      daysHtml += `<button type="button" class="cal-day-btn finlog-dp-cal-day muted" disabled>${prevLastDate - i}</button>`;
+    }
+    for (let d = 1; d <= lastDate; d++) {
+      const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const isSelected = dateStr === selectedVal;
+      const isToday = dateStr === todayStr;
+      daysHtml += `
+        <button
+          type="button"
+          class="cal-day-btn finlog-dp-cal-day ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}"
+          data-dp-action="pick-day"
+          data-dp-value="${dateStr}"
+          aria-pressed="${isSelected ? 'true' : 'false'}"
+        >${d}</button>
+      `;
+    }
+    const totalCells = firstDay + lastDate;
+    const trailingCount = (7 - (totalCells % 7)) % 7;
+    for (let n = 1; n <= trailingCount; n++) {
+      daysHtml += `<button type="button" class="cal-day-btn finlog-dp-cal-day muted" disabled>${n}</button>`;
+    }
+
+    bodyHtml = `
+      <div class="finlog-dp-header">
+        <div class="finlog-dp-nav-group">
+          <button type="button" class="icon-btn finlog-dp-nav-btn" data-dp-action="prev-year" aria-label="이전 연도">${DATE_PICKER_DOUBLE_LEFT_SVG}</button>
+          <button type="button" class="icon-btn finlog-dp-nav-btn" data-dp-action="prev-month" aria-label="이전 달">${DATE_PICKER_LEFT_SVG}</button>
+        </div>
+        <button type="button" class="finlog-dp-title-btn" data-dp-action="toggle-ym" aria-expanded="false" title="연·월 빠른 선택">
+          <span>${y}년 ${m}월</span>
+          <span class="finlog-dp-title-caret">▾</span>
+        </button>
+        <div class="finlog-dp-nav-group">
+          <button type="button" class="icon-btn finlog-dp-nav-btn" data-dp-action="next-month" aria-label="다음 달">${DATE_PICKER_RIGHT_SVG}</button>
+          <button type="button" class="icon-btn finlog-dp-nav-btn" data-dp-action="next-year" aria-label="다음 연도">${DATE_PICKER_DOUBLE_RIGHT_SVG}</button>
+        </div>
+      </div>
+      <div class="dt-cal-weekdays">
+        <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+      </div>
+      <div class="dt-cal-days">${daysHtml}</div>
+    `;
+  }
+
+  portal.setAttribute('aria-label', cfg.mode === 'month' ? '월 선택' : '날짜 선택');
+  portal.innerHTML = `${quickRowHtml}${bodyHtml}`;
+}
+
+function positionCustomDatePickerPortal() {
+  const portal = document.getElementById('finlogDatePickerPortal');
+  const id = customDatePickerState.activeId;
+  const trigger = id ? document.getElementById(`finlogDateTrigger-${id}`) : null;
+  if (!portal || !trigger || portal.classList.contains('hidden')) return;
+
+  const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+  const rect = trigger.getBoundingClientRect();
+
+  const popW = portal.offsetWidth || (vw <= 640 ? Math.min(328, vw - 24) : 308);
+  const popH = portal.offsetHeight || 320;
+
+  let left;
+  if (vw <= 640) {
+    left = Math.round((vw - popW) / 2);
+  } else {
+    left = Math.round(rect.left);
+    const maxLeft = Math.max(12, vw - popW - 12);
+    left = Math.min(maxLeft, Math.max(12, left));
+  }
+
+  const spaceBelow = vh - rect.bottom - 12;
+  const spaceAbove = rect.top - 12;
+  let isFlippedUp = false;
+  let top = Math.round(rect.bottom + 6);
+
+  if (spaceBelow < popH && spaceAbove > spaceBelow) {
+    isFlippedUp = true;
+    top = Math.round(rect.top - popH - 6);
+  }
+  const maxTop = Math.max(12, vh - popH - 12);
+  top = Math.min(maxTop, Math.max(12, top));
+
+  portal.classList.toggle('is-flipped-up', isFlippedUp);
+  portal.style.left = `${left}px`;
+  portal.style.top = `${top}px`;
+}
+
+function openCustomDatePicker(id) {
+  const cfg = CUSTOM_DATE_PICKER_CONFIGS[id];
+  const input = document.getElementById(id);
+  const trigger = document.getElementById(`finlogDateTrigger-${id}`);
+  const portal = document.getElementById('finlogDatePickerPortal');
+  if (!cfg || !input || !trigger || !portal) return;
+
+  if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
+  if (typeof closeDtPopover === 'function') closeDtPopover();
+  if (typeof closeMonthPopover === 'function') closeMonthPopover();
+  if (typeof closeHeaderUserPopover === 'function') closeHeaderUserPopover();
+  if (typeof hideExpTitleSuggestions === 'function') hideExpTitleSuggestions();
+
+  document.querySelectorAll('.finlog-date-trigger.open').forEach((btn) => {
+    btn.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  });
+
+  const val = String(input.value || '').trim();
+  const now = new Date();
+  let y = now.getFullYear();
+  let m = now.getMonth() + 1;
+  if (cfg.mode === 'month' && isValidIsoMonthStr(val)) {
+    [y, m] = val.split('-').map(Number);
+  } else if (cfg.mode === 'date' && isValidIsoDateStr(val)) {
+    [y, m] = val.split('-').map(Number);
+  }
+
+  customDatePickerState.activeId = id;
+  customDatePickerState.viewYear = y;
+  customDatePickerState.viewMonth = m;
+  customDatePickerState.subView = 'days';
+
+  trigger.classList.add('open');
+  trigger.setAttribute('aria-expanded', 'true');
+
+  renderCustomDatePickerPortal();
+  portal.classList.remove('hidden');
+  portal.style.left = '-9999px';
+  portal.style.top = '-9999px';
+  positionCustomDatePickerPortal();
+}
+
+function toggleCustomDatePicker(id) {
+  const portal = document.getElementById('finlogDatePickerPortal');
+  if (customDatePickerState.activeId === id && portal && !portal.classList.contains('hidden')) {
+    closeCustomDatePicker();
+  } else {
+    openCustomDatePicker(id);
+  }
+}
+
+function closeCustomDatePicker() {
+  const portal = document.getElementById('finlogDatePickerPortal');
+  if (portal) {
+    portal.classList.add('hidden');
+    portal.classList.remove('is-flipped-up');
+    portal.style.left = '';
+    portal.style.top = '';
+    portal.innerHTML = '';
+  }
+  document.querySelectorAll('.finlog-date-trigger.open').forEach((btn) => {
+    btn.classList.remove('open');
+    btn.setAttribute('aria-expanded', 'false');
+  });
+  customDatePickerState.activeId = '';
+  customDatePickerState.subView = 'days';
 }
 
 // === Global Help Tooltip Portal System (`?`) ===

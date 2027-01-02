@@ -159,6 +159,9 @@ function closeAllOverlaysForAuthTransition() {
   if (typeof closeAllCustomSelects === 'function') {
     closeAllCustomSelects();
   }
+  if (typeof closeCustomDatePicker === 'function') {
+    closeCustomDatePicker();
+  }
   if (typeof hideExpTitleSuggestions === 'function') {
     hideExpTitleSuggestions();
   }
@@ -441,6 +444,7 @@ function toggleHeaderUserPopover(forceOpen) {
   if (isOpening) {
     if (typeof closeMonthPopover === 'function') closeMonthPopover();
     if (typeof closeAllCustomSelects === 'function') closeAllCustomSelects();
+    if (typeof closeCustomDatePicker === 'function') closeCustomDatePicker();
     renderHeaderUserPopover();
     pop.classList.remove('hidden');
     btn.classList.add('open');

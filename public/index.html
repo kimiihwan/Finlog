@@ -1194,7 +1194,7 @@
             <div id="quickNewCardBox" class="quick-new-card-box hidden">
               <div class="form-row-2">
                 <input type="text" id="quickCardName" maxlength="30" placeholder="카드명 (예: 신한 Deep Dream)" />
-                <select id="quickCardTypeVal" class="quick-card-type-native" aria-label="카드 종류">
+                <select id="quickCardTypeVal" aria-label="카드 종류">
                   <option value="credit">신용카드</option>
                   <option value="check">체크카드</option>
                 </select>
@@ -1875,7 +1875,7 @@
         <div class="form-row-2">
           <div class="form-group">
             <label for="assetFirstDepositDate">첫 납입일 <span class="opt-label">(선택)</span></label>
-            <input type="date" id="assetFirstDepositDate" />
+            <input type="hidden" id="assetFirstDepositDate" />
           </div>
           <div class="form-group">
             <label for="assetMonthlyTarget">월 납입 목표 (원) <span class="opt-label">(선택)</span></label>
@@ -1888,7 +1888,7 @@
           <div class="form-row-2">
             <div class="form-group">
               <label for="assetMaturityDate">만기일</label>
-              <input type="date" id="assetMaturityDate" />
+              <input type="hidden" id="assetMaturityDate" />
             </div>
             <div class="form-group">
               <label for="assetTargetAmount">최종 목표 금액 (원)</label>
@@ -1955,11 +1955,11 @@
           <div class="form-row-2">
             <div class="form-group">
               <label for="backfillStartDate">시작일 <span class="req">*</span></label>
-              <input type="date" id="backfillStartDate" />
+              <input type="hidden" id="backfillStartDate" />
             </div>
             <div class="form-group">
               <label for="backfillEndMonth">종료 월 <span class="req">*</span></label>
-              <input type="month" id="backfillEndMonth" />
+              <input type="hidden" id="backfillEndMonth" />
             </div>
           </div>
           <div class="form-group">
@@ -1976,7 +1976,7 @@
           <div class="form-row-2">
             <div class="form-group">
               <label for="backfillSingleDate">납입일 <span class="req">*</span></label>
-              <input type="date" id="backfillSingleDate" />
+              <input type="hidden" id="backfillSingleDate" />
             </div>
             <div class="form-group">
               <label for="backfillSingleAmount">총 기납입 금액 (원) <span class="req">*</span></label>
@@ -2090,6 +2090,8 @@
   <div id="toastContainer" class="toast-container"></div>
   <!-- Global Help Tooltip Portal -->
   <div id="finlogTooltipPopover" class="finlog-tooltip-popover hidden" role="tooltip"></div>
+  <!-- Global Custom Date/Month Picker Portal -->
+  <div id="finlogDatePickerPortal" class="finlog-date-portal hidden" role="dialog" aria-modal="false" aria-label="날짜 선택"></div>
 
   <script defer src="/js/constants.js"></script>
   <script defer src="/js/utils.js"></script>
